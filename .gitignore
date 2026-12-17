@@ -1,0 +1,23 @@
+# Timetable PDFs contain teacher names: keep them local (re-download from data/raw/timetable_sources.csv)
+data/raw/timetables/
+# Course material (professor's documents, not ours to publish)
+course/
+*.rar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.bbl
+*.blg
