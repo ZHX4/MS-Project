@@ -30,6 +30,10 @@ def test_conservation_of_people_in_the_faculty_model(day):
     assert r["entered"] == r["left"] and all((o >= 0).all() for o in r["occupancy"].values())
     assert sum(r["occupancy"].values())[M.minute(600)] == r["present"][M.minute(600)]
 
+def test_queue_series_counts_the_people_waiting():
+    q = M.queue_series([(480, 480, 485), (481, 485, 490), (482, 490, 495)])
+    assert list(q[M.minute(480):M.minute(491)]) == [0, 1, 2, 2, 2, 1, 1, 1, 1, 1, 0]
+
 def test_brief_model_arrivals_follow_lambda():
     n = [M.simulate_brief(seed=s)["entered"] for s in range(12)]
     assert np.mean(n) == pytest.approx(2160, abs=4 * np.sqrt(2160 / 12))

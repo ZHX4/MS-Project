@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & arrive & leave & reserve & evict & start & end & call & back \\
+\midrule
+Open & 0 & 0 & $-$1 & 0 & 0 & 1 & 0 & 0 \\
+Reserved & 0 & 0 & 1 & 0 & $-$1 & 0 & 0 & 0 \\
+Session & 0 & 0 & 0 & 0 & 1 & $-$1 & 0 & 0 \\
+Idle & $-$1 & 1 & 0 & 1 & $-$2 & 2 & 0 & 0 \\
+InUse & 1 & $-$1 & 0 & $-$1 & 0 & 0 & 0 & 0 \\
+Tech & 0 & 0 & 0 & 0 & $-$1 & 1 & $-$1 & 1 \\
+Away & 0 & 0 & 0 & 0 & 0 & 0 & 1 & $-$1 \\
+\bottomrule
+\end{tabular}

@@ -50,7 +50,8 @@ def page_map():
 
 
 @st.cache_data(show_spinner=False)
-def one_day(day, k, over): return {x: v for x, v in M.simulate_day(day, SEED, k, over=dict(over)).items() if x in ("kpi", "present", "occupancy")}
+def one_day(day, k, over):
+    r = M.simulate_day(day, SEED, k, over=dict(over)); return {x: v for x, v in r.items() if x in ("kpi", "present")} | {"queue": M.queue_series(r["caf_log"])}
 
 
 def page_try():
@@ -76,7 +77,7 @@ def page_try():
                      "Difference (95% CI)": ("{:+,.0f} ± {:,.0f}" if q == "peak_present" else "{:+.2f} ± {:.2f}").format(d, h), "Conclusion": "No clear effect" if abs(d) <= h or (d == 0 and h == 0) else "Higher" if d > 0 else "Lower"})
     st.subheader(DAY[day]); st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     l, r = st.columns(2); t = np.arange(M.N_MIN) + M.START
-    for col, title, get in ((l, "Students on campus", lambda z: z["present"]), (r, "Students in the cafeteria", lambda z: z["occupancy"]["cafeteria"])):
+    for col, title, get in ((l, "Students on campus", lambda z: z["present"]), (r, "Students waiting at the cafeteria", lambda z: z["queue"])):
         with col:
             st.markdown(f"**{title}**"); f = go.Figure()
             for n, Z, c in (("Today", X, "#9fb0c1"), ("With your change", Y, BLUE)): f.add_scatter(x=t, y=np.mean([get(z) for z in Z], 0), name=n, line=dict(color=c, width=2.5), hovertemplate="%{y:,.0f}")
@@ -89,7 +90,10 @@ def page_results():
     D = s["days"][day]; names = [n for n in D if n != "Base"][::-1]; v = np.array([D[n]["diff"][q] for n in names]) * m
     f = go.Figure(go.Scatter(x=v[:, 0], y=names, mode="markers", marker=dict(size=11, color=BLUE), error_x=dict(array=v[:, 1], color=BLUE, thickness=2), hovertemplate="%{y}: %{x:+.2f} ± %{error_x.array:.2f}<extra></extra>")); f.add_vline(x=0, line=dict(color=INK, width=1))
     chart(f, 360, "Difference from today, 95% confidence interval, 20 paired days")
-    with st.expander("Table"): st.dataframe(pd.DataFrame([{"Scenario": n, "Mean": round(D[n]["kpi"][q][0] * m, 2), "± 95%": round(D[n]["kpi"][q][1] * m, 2), "Difference": None if n == "Base" else round(D[n]["diff"][q][0] * m, 2)} for n in D]), hide_index=True)
+    st.subheader(f"Queues during the day, {DAY[day]}"); f = go.Figure(); B = res("base")[day]["queue"]; t = list(range(450, 1081, 5))
+    for k, n, col in (("caf", "Cafeteria, 18 counters", BLUE), ("print", "Printing service, 6 printers", ORANGE)): f.add_scatter(x=t, y=B[k], name=n, line=dict(color=col, width=2.5), hovertemplate="%{y:.1f}")
+    hours(f); chart(f, 260, y="Students waiting", hovermode="x unified"); st.caption("Average of 30 simulated days.")
+    with st.expander("Table of the scenarios"): st.dataframe(pd.DataFrame([{"Scenario": n, "Mean": round(D[n]["kpi"][q][0] * m, 2), "± 95%": round(D[n]["kpi"][q][1] * m, 2), "Difference": None if n == "Base" else round(D[n]["diff"][q][0] * m, 2)} for n in D]), hide_index=True)
     l, r = st.columns(2)
     with l:
         st.subheader("How many counters?"); c = res("counters"); f = go.Figure()

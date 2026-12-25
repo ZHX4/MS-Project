@@ -132,8 +132,15 @@ def simulate_brief(seed, k=0, scale=1.0, labs=3, counters=None):
     kpi = dict(peak_present=float(present.max()), caf_wait=_mean(peak), caf_p95=_p95(peak), caf_max_queue=cafeteria.max_q,
                print_wait=_mean(printer.waits), print_loss=printer.rejected / max(len(printer.arrivals), 1), lab_loss=lab_use.rejected / max(len(lab_use.arrivals), 1),
                library_full=turned["library"])
-    return dict(kpi=kpi, present=present, occupancy={s: tally.series(s) for s in states}, entered=count["entered"], left=count["left"],
+    return dict(kpi=kpi, caf_log=cafeteria.log, print_log=printer.log, present=present, occupancy={s: tally.series(s) for s in states}, entered=count["entered"], left=count["left"],
                 still_present=count["entered"] - count["left"])
+
+
+def queue_series(log):
+    """People waiting (not yet served) minute by minute, from (arrival, start, end) records."""
+    t = Tally()
+    for a, b, _ in log: t.add("q", a, 1); t.add("q", b, -1)
+    return t.series("q")
 
 
 def _mean(x): return float(np.mean(x)) if len(x) else 0.0
@@ -270,4 +277,4 @@ def simulate_day(day, seed, k=0, member=None, groups=None, over=None, trace=Fals
                print_wait=_mean(printer.waits), print_loss=printer.rejected / max(len(printer.arrivals), 1),
                lab_loss=refused["lab"] / max(tries["lab"], 1), library_loss=refused["library"] / max(tries["library"], 1))
     return dict(kpi=kpi, present=present, teachers=tally.series("teachers"), occupancy={p: tally.series(p) for p in places}, entered=count["entered"], left=count["left"], trace=log,
-                caf_arrivals=np.array(cafeteria.arrivals), caf_log=cafeteria.log)
+                caf_arrivals=np.array(cafeteria.arrivals), caf_log=cafeteria.log, print_log=printer.log)

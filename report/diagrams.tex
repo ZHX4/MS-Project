@@ -1,0 +1,35 @@
+% Diagrams shared by the report, the paper and the slides
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\definecolor{fsnavy}{HTML}{17325C}\definecolor{fsorange}{HTML}{E08A1E}\definecolor{fsblue}{HTML}{1B64BE}
+\tikzset{st/.style={draw=fsnavy,fill=fsblue!8,rounded corners=2pt,minimum height=7mm,minimum width=17mm,font=\small,align=center},
+ ev/.style={font=\footnotesize,align=center,inner sep=1.5pt},go/.style={-{Stealth[length=2mm]},draw=fsnavy,semithick},
+ plc/.style={circle,draw=fsnavy,minimum size=8.5mm,inner sep=0pt,font=\footnotesize},tr/.style={rectangle,fill=fsnavy,minimum width=1.6mm,minimum height=7mm,inner sep=0pt},
+ box/.style={draw=fsnavy,fill=white,rounded corners=2pt,align=center,font=\footnotesize,minimum height=8mm}}
+\newcommand{\RoomFSM}{\begin{tikzpicture}
+ \node[st](f) at (0,0){Free};\node[st](r) at (5.4,0){Reserved};\node[st](o) at (10.6,0){Occupied};\node[st](c) at (10.6,-2.6){Cleaning};\node[st](x) at (0,-2.6){Out of service};
+ \draw[go](f)to[bend left=9]node[ev,above]{booking in the timetable}(r);\draw[go](r)to[bend left=9]node[ev,below]{session cancelled}(f);\draw[go](r)--node[ev,above]{teacher arrives,\\session starts}(o);
+ \draw[go](o)--node[ev,right]{session ends}(c);\draw[go](c)-|node[ev,above,pos=.25]{room ready}(1.9,-1.3)--(f);\draw[go](f)to[bend right=22]node[ev,left]{breakdown}(x);\draw[go](x)to[bend right=22]node[ev,right]{repaired}(f);
+ \draw[go](o)to[out=20,in=-20,looseness=5]node[ev,right]{late student\\enters}(o);\end{tikzpicture}}
+\newcommand{\PcFSM}{\begin{tikzpicture}
+ \node[st](i) at (0,0){Idle};\node[st](u) at (7.2,0){In free use};\node[st](s) at (7.2,-3){Used in a session};\node[st](b) at (0,-3){Broken};
+ \draw[go](i)to[bend left=9]node[ev,above]{student sits down}(u);\draw[go](u)to[bend left=6]node[ev,below,pos=.32]{student leaves}(i);\draw[go](u)--node[ev,right]{lab session announced,\\user must leave}(s);
+ \draw[go](i)to[bend left=7]node[ev,above,sloped,pos=.62]{lab session starts}(s);\draw[go](s)to[bend left=7]node[ev,below,sloped]{session ends}(i);\draw[go](i)to[bend right=20]node[ev,left]{failure}(b);\draw[go](b)to[bend right=20]node[ev,right]{repair}(i);\end{tikzpicture}}
+\newcommand{\MarkovGraph}{\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+ \foreach \n/\a/\l in {C/90/C,L/18/L,B/-54/B,F/-126/F,O/162/O}{\node[circle,draw=fsnavy,fill=fsblue!8,minimum size=9mm](\n) at (\a:26mm){\l};}
+ \foreach \n/\a/\p in {C/90/.60,L/18/.50,B/-54/.40,F/-126/.30,O/162/.20}{\draw[go](\n)to[out=\a+28,in=\a-28,looseness=6]node[fill=white,inner sep=1pt]{\p}(\n);}
+ \foreach \x/\y/\p in {C/L/.10,C/B/.10,C/F/.10,C/O/.10,L/C/.20,L/B/.10,L/F/.10,L/O/.10,B/C/.30,B/L/.10,B/F/.10,B/O/.10,F/C/.40,F/L/.10,F/B/.10,F/O/.10,O/C/.40,O/L/.10,O/B/.15,O/F/.15}{\draw[go,draw=fsnavy!65](\x)to[bend left=9]node[fill=white,inner sep=.6pt,pos=.27,font=\scriptsize]{\p}(\y);}\end{tikzpicture}}
+\newcommand{\LabNet}{\begin{tikzpicture}[x=11.5mm,y=10.5mm]
+ \node[plc,label=above:{\footnotesize Open}](op) at (0,3){$\bullet$};\node[plc,label=above:{\footnotesize Reserved}](re) at (4,3){};\node[plc,label=above:{\footnotesize Session}](se) at (8,3){};
+ \node[plc,label=below:{\footnotesize Idle}](id) at (4,.4){$N$};\node[plc,label=below:{\footnotesize InUse}](us) at (0,.4){};\node[plc,label=right:{\footnotesize Tech}](te) at (8,.4){$\bullet$};\node[plc,label=below:{\footnotesize Away}](aw) at (8,-1.7){};
+ \node[tr,label=above:{\footnotesize reserve}](t1) at (2,3){};\node[tr,label=above:{\footnotesize start}](t2) at (6,3){};\node[tr,label=above:{\footnotesize end}](t3) at (4,4.5){};
+ \node[tr,label=above:{\footnotesize arrive}](a) at (1.6,1.55){};\node[tr,label=below:{\footnotesize leave}](l) at (2,-.5){};\node[tr,label=right:{\footnotesize evict}](e) at (2.9,1.75){};
+ \node[tr,label=left:{\footnotesize call}](c) at (7.3,-.65){};\node[tr,label=right:{\footnotesize back}](b) at (8.7,-.65){};
+ \draw[go](op)--(t1);\draw[go](t1)--(re);\draw[go](re)--(t2);\draw[go](t2)--(se);\draw[go](se)to[out=125,in=0](t3);\draw[go](t3)to[out=180,in=55](op);
+ \draw[go](id)to[bend right=14]node[ev,right,pos=.35]{$N$}(t2);\draw[go](te)--(t2);\draw[go,densely dashed](t3)..controls(5.3,3.6)and(5.2,1.6)..node[ev,right,pos=.3]{$N$}(id);\draw[go,densely dashed](t3)..controls(7.1,4.6)and(7.2,2.2)..(te);
+ \draw[{Stealth[length=2mm]}-{Stealth[length=2mm]},draw=fsnavy,semithick](op)--(a);\draw[go](id)--(a);\draw[go](a)--(us);\draw[go](us)to[bend right=12](l);\draw[go](l)to[bend right=12](id);
+ \draw[{Stealth[length=2mm]}-{Stealth[length=2mm]},draw=fsnavy,semithick](re)--(e);\draw[go](us)to[bend right=8](e);\draw[go](e)to[bend left=8](id);
+ \draw[go](te)to[bend right=15](c);\draw[go](c)to[bend right=15](aw);\draw[go](aw)to[bend right=15](b);\draw[go](b)to[bend right=15](te);\end{tikzpicture}}
+\newcommand{\Architecture}{\begin{tikzpicture}[node distance=6mm and 9mm]
+ \node[box](x){Excel headcounts\\13 timetable PDFs};\node[box,right=of x](p){Reading, checks,\\reconstruction};\node[box,right=of p](s){SimPy simulator\\students, teachers,\\services};\node[box,right=of s](e){Experiments\\replications, CI,\\scenarios};\node[box,right=of e](o){Figures, tables,\\dashboard};
+ \node[box,above=of s](r){Own LCG and\\random variates};\node[box,below=of s](c){CO$_2$ model\\exact, Euler, RK4};\node[box,above=of e](a){Queues, Markov,\\Petri net, JMT};
+ \foreach \u/\v in {x/p,p/s,s/e,e/o,r/s,a/e}{\draw[go](\u)--(\v);}\draw[go](p)|-(c);\draw[go](c)-|(e);\end{tikzpicture}}

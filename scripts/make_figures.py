@@ -4,7 +4,7 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from scipy import stats
-from faculty_sim import co2, timetable as T
+from faculty_sim import co2, petri, rng, timetable as T, variates as V
 from faculty_sim.config import PARAMS, ROOT
 
 OUT = ROOT / "report/figures"; OUT.mkdir(parents=True, exist_ok=True)
@@ -19,7 +19,18 @@ t5 = np.arange(450, 1081, 5) / 60
 KIND = dict(amphi="Amphitheatres", classroom="Classrooms", computer_lab="Computer labs", science_lab="Science labs")
 
 
-def save(f, name): f.savefig(OUT / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None}); f.savefig(OUT / f"{name}.png", dpi=200, bbox_inches="tight"); plt.close(f)
+SLIDES = False                       # second pass: larger text and taller shape for the presentation
+_subplots = plt.subplots
+
+
+def subplots(*a, figsize, **k): return _subplots(*a, figsize=(figsize[0] * .82, figsize[1] * 1.12) if SLIDES else figsize, **k)
+plt.subplots = subplots
+
+
+def save(f, name):
+    if SLIDES: f.savefig(OUT / f"slide_{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    else: f.savefig(OUT / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None}); f.savefig(OUT / f"{name}.png", dpi=200, bbox_inches="tight")
+    plt.close(f)
 def hours(ax, step=2): h = range(8, 19, step); ax.set_xticks(list(h), [f"{x}:00" for x in h]); ax.set_xlim(7.5, 18)
 
 
@@ -35,7 +46,7 @@ def presence():
     for ax, d in zip(axs, DAYS):
         m, h = np.array(b[d]["present"]), np.array(b[d]["present_hw"]); ax.fill_between(t5, 0, m, color=BLUE, alpha=.14, lw=0); ax.plot(t5, m, color=BLUE)
         i = m.argmax(); ax.plot(t5[i], m[i], "o", ms=4, color=BLUE); ax.text(12.6, 6350, f"max {m[i]:,.0f}", ha="center", fontsize=7); ax.set_title(FULL[d]); hours(ax, 4)
-    ax = axs[5]; m = np.array(br["present"]); ax.fill_between(t5, 0, m, color=ORANGE, alpha=.14, lw=0); ax.plot(t5, m, color=ORANGE); ax.text(12.6, 1500, f"max {m.max():,.0f}", ha="center", fontsize=7); ax.set_title("Brief's faculty"); hours(ax, 4)
+    ax = axs[5]; m = np.array(br["present"]); ax.fill_between(t5, 0, m, color=ORANGE, alpha=.14, lw=0); ax.plot(t5, m, color=ORANGE); ax.text(12.6, 1500, f"max {m.max():,.0f}", ha="center", fontsize=7); ax.set_title("1200 students"); hours(ax, 4)
     axs[0].set(ylabel="Students present", ylim=(0, 7000)); f.tight_layout(w_pad=.4); save(f, "presence")
 
 
@@ -129,6 +140,38 @@ def recon():
     P = np.array([T.slot_presence(T.build_groups(m)) for m in range(30)])[:, 0]; ax = axs[1]; x = np.arange(6); ax.fill_between(x, P.min(0), P.max(0), color=BLUE, alpha=.2, lw=0, label="Range of 30 timetables"); ax.plot(x, P.mean(0), "o-", ms=4, color=BLUE, label="Mean"); ax.set_xticks(x, ["8:00", "9:30", "11:00", "12:30", "14:00", "15:30"]); ax.set(ylabel="In class, Sunday", ylim=(0, None)); ax.legend(loc="lower left", fontsize=7); f.tight_layout(); save(f, "reconstruction")
 
 
+def queue_lengths():
+    b, br = R("base"), R("brief"); f, axs = plt.subplots(1, 2, figsize=(7.0, 2.1)); ax = axs[0]
+    for d, c in zip(("Thu", "Tue", "Sun"), (ORANGE, AQUA, BLUE)): ax.plot(t5, b[d]["queue"]["caf"], color=c, label=FULL[d])
+    ax.set_title("Cafeteria, real faculty, 18 counters"); ax.set(ylabel="Students waiting", ylim=(0, None)); hours(ax); ax.legend(fontsize=7); ax = axs[1]
+    for k, c, n in (("caf", BLUE, "Cafeteria, 3 counters"), ("print", ORANGE, "Printer")): ax.plot(t5, br["queue"][k], color=c, label=n)
+    ax.set_title("1200 students"); ax.set(ylim=(0, None)); hours(ax); ax.legend(fontsize=7); f.tight_layout(); save(f, "queues")
+
+
+def variate_histograms():
+    g = rng.LCG(20262027); n = 20_000; f, axs = plt.subplots(1, 3, figsize=(7.2, 1.9))
+    x = V.exponential(g, 1.2, n); axs[0].hist(x, bins=50, range=(0, 8), density=True, color=BLUE, alpha=.35); h = np.linspace(0, 8, 200); axs[0].plot(h, stats.expon.pdf(h, 0, 1.2), color=ORANGE); axs[0].set_title("Exponential, mean 1.2")
+    x = V.normal(g, 5, 1.5, n); axs[1].hist(x, bins=50, range=(-1, 11), density=True, color=BLUE, alpha=.35); h = np.linspace(-1, 11, 200); axs[1].plot(h, stats.norm.pdf(h, 5, 1.5), color=ORANGE); axs[1].set_title("Normal, Box-Muller (5, 1.5)")
+    p = np.array(PARAMS["markov"]["P"][2]); x = np.bincount(V.discrete(g, p, n), minlength=5) / n; axs[2].bar(range(5), x, color=BLUE, alpha=.35, width=.6); axs[2].plot(range(5), p, "o", color=ORANGE, ms=5); axs[2].set_xticks(range(5), ["C", "L", "B", "F", "O"]); axs[2].set_title("Discrete, from the library"); axs[2].grid(axis="x", visible=False)
+    axs[0].set_ylabel("Density"); f.tight_layout(); save(f, "variates")
+
+
+def reach():
+    """Reachability graph of the lab net with 2 computers, laid out by phase, computers in use and technician."""
+    net = petri.lab_net(2); g = petri.reachability(net); pl = {p: i for i, p in enumerate(net.places)}; f, ax = plt.subplots(figsize=(7.2, 3.3))
+    def pos(m):
+        if m[pl["Session"]]: return 6.6, 1.5
+        return m[pl["InUse"]] * 1.9 + .55 * m[pl["Away"]] , (3 if m[pl["Open"]] else 1.0) - 1.0 * m[pl["Away"]] + (.35 if m[pl["Open"]] else 0)
+    XY = [pos(m) for m in g["markings"]]; col = {"arrive": BLUE, "leave": BLUE, "reserve": ORANGE, "evict": ORANGE, "start": GREEN, "end": GREEN, "call": "#a9a9a9", "back": "#a9a9a9"}
+    for a, t, b in g["edges"]:
+        n = net.transitions[t]; ax.annotate("", XY[b], XY[a], arrowprops=dict(arrowstyle="-|>", color=col[n], lw=1.1, shrinkA=13, shrinkB=13, connectionstyle="arc3,rad=.14", mutation_scale=8))
+    for i, (m, (x, y)) in enumerate(zip(g["markings"], XY)): ax.text(x, y, "".join(map(str, m)), ha="center", va="center", fontsize=6.8, bbox=dict(boxstyle="round,pad=.32", fc="white", ec=INK, lw=.8))
+    for c, n in ((BLUE, "arrive, leave"), (ORANGE, "reserve, evict"), (GREEN, "start, end"), ("#a9a9a9", "call, back")): ax.plot([], [], color=c, label=n)
+    ax.legend(loc="upper right", fontsize=7); ax.set(xlim=(-.6, 7.4), ylim=(-.45, 3.8)); ax.axis("off"); save(f, "reachability")
+
+
 if __name__ == "__main__":
-    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, counters, scen, sens, air, recon): fn()
+    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, counters, scen, sens, air, recon, queue_lengths, variate_histograms, reach): fn()
+    SLIDES = True
+    for fn in (where, chain, validation, scen, sens, recon, queue_lengths): fn()
     print("figures written to", OUT)

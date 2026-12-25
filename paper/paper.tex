@@ -1,0 +1,144 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,tikz,microtype,cite,xcolor}
+\usepackage[hidelinks]{hyperref}
+\input{../report/numbers.tex}\input{../report/diagrams.tex}
+\graphicspath{{../report/figures/}{../report/}}
+\newcommand{\cotwo}{CO$_2$}\newcommand{\wide}[1]{\resizebox{\linewidth}{!}{\input{../report/tables/#1.tex}}}
+\renewcommand{\topfraction}{.95}\renewcommand{\dbltopfraction}{.95}\renewcommand{\textfraction}{.05}\renewcommand{\floatpagefraction}{.85}\renewcommand{\dblfloatpagefraction}{.85}\setcounter{topnumber}{4}\setcounter{dbltopnumber}{4}
+\begin{document}
+\title{\includegraphics[height=1.55cm]{logo.png}\\[2mm]A Timetable-Driven Hybrid Simulation of a University Faculty: Occupancy, Queues and Indoor Air Quality}
+\author{\IEEEauthorblockN{Abed Zakaria Seif Alislem, Bachtouti Faouzi, Derguine Hachem, Tali Abdelwadoud, Ghizlane Khababa}
+\IEEEauthorblockA{Department of Computer Science, Faculty of Sciences, Universit\'e Ferhat Abbas S\'etif 1, S\'etif, Algeria\\
+zakaria.abedml@gmail.com, bachtoutifouzi94@gmail.com, me@wadiou.dev}}
+\maketitle
+\begin{abstract}
+Models of campus services often assume a smooth arrival rate that is the same every day. We drive a discrete-event simulation of a whole faculty with its official timetables instead: \nStudents{} students in \nGroups{} groups, \nOfficialSessions{} weekly sessions and \nRooms{} rooms. Each student follows the sessions of a group and uses a cafeteria, printers, free computers and a library in between, and the occupation of each room drives an ordinary differential equation for \cotwo. Two programmes with \nMissingShare\% of the students have no published timetable. We replace them by an ensemble of random timetables that respect the known constraints, and test this method by hiding known programmes: the faculty-wide error is \nLooFacMin{} to \nLooFacMax\%. The simulator reproduces \nValInside{} of \nValTotal{} exact queueing results within 95\% confidence intervals, and an independent tool agrees. Peak presence varies little over the week (\nPeakMin{} to \nPeakMax{} students), but the mean cafeteria wait varies by a factor of ten, and the longest wait occurs on the day with the fewest customers. Delaying the classes of half of the students by 15 minutes cuts that wait by \nOffsetCut\%, three times the effect of one more counter. Service capacities and student habits are assumed, not measured, so we report comparisons and sensitivities and not predictions of absolute waiting times.
+\end{abstract}
+\begin{IEEEkeywords}discrete-event simulation, hybrid simulation, university timetable, queueing, occupancy, indoor air quality\end{IEEEkeywords}
+
+\section{Introduction}
+A university faculty is a system of shared resources. Classrooms and labs are allocated in advance by a timetable, while the cafeteria, the library, the printers and the free computers are used on demand. The two parts interact: the timetable decides when thousands of students become free at the same time.
+
+A common way to model such a system is a Poisson process whose rate changes a few times a day, feeding independent queues. It is simple and can be checked against theory. It also hides the timetable, which is the one input that a faculty knows precisely and can change at little cost. We ask what is gained when the timetable itself drives the simulation.
+
+Our contributions are:
+\begin{itemize}
+\item a simulation of a complete faculty in which every student follows the official timetable of a real group, coupled to a \cotwo{} model of every room;
+\item a method for missing timetables, an ensemble of random feasible timetables, with a leave-one-out test of its error and its uncertainty carried into the results;
+\item a check of the same program against queueing theory and against JMT, in a configuration for which exact results exist;
+\item an analysis of seven scenarios with paired confidence intervals, including a 15-minute offset between two halves of the faculty and its cost in room conflicts.
+\end{itemize}
+The code, the cleaned data without teacher names, and all results are public\footnote{\url{https://github.com/ZHX4/MS-Project}}.
+
+\section{Related Work}
+Building simulation needs the number of people in each room. Page et al.\ generate the presence of one occupant with a Markov chain \cite{page}, and Chen et al.\ simulate the movements of all occupants of an office building \cite{chen}. Davis and Nutter measured the occupancy of university buildings and proposed profiles for classroom buildings \cite{davis}. These works aim at energy use, and the queues in front of services are outside their scope.
+
+Timetabling is a large field of its own \cite{schaerf}. It searches for a timetable that satisfies constraints. We use a small part of it in the opposite direction: we sample timetables that satisfy the constraints in order to represent one that we do not know.
+
+\cotwo{} is a usual indicator of ventilation in educational buildings, and it has been measured in university classrooms together with occupancy \cite{franco}. The generation per person depends on age and activity \cite{persily}. Here the occupancy comes from the simulated faculty and the concentration is computed.
+
+Methods for the output of simulations, such as replications, warm-up removal and common random numbers, are standard \cite{law,jain}, and we follow them.
+
+\section{Data}
+\subsection{Official sources}
+The faculty publishes an Excel file of headcounts (\nProgrammes{} programme rows, \nStudents{} students, \nGroups{} groups) and 13 PDF documents of timetables for the first semester of 2026--27 \cite{fsetif}. A week has five days, Sunday to Thursday, with six slots of 90 minutes from 8:00 to 17:00 and no break between slots. We extracted \nOfficialSessions{} sessions with day, slot, type (lecture, tutorial, lab), groups and rooms. Counts of tutorials and labs were cross-checked against an independent text extraction for three documents. Teacher names were removed.
+
+The two sources disagree in places. In at least five rows of the Excel file the weekly tutorials ``per group'' are in fact the total of the section and are then multiplied by the number of groups again. Where they disagree we use the timetable. In first-year Mathematics and Computer Science, the students are spread over the 38 groups of the timetable and not the 35 of the file.
+
+\subsection{Reconstruction of missing timetables}
+Two programmes (second and third year of Computer Systems, \nMissingStudents{} students) have no published timetable. For each we know the number of groups and the number of sessions. We sample timetables with these constraints: a room holds one session at a time and rooms used by the official timetable are excluded; lectures gather all groups in an amphitheatre; a group has at most one session per slot and five per day. Slots are drawn with the frequencies of the official timetable, with a preference for sessions next to each other. Replication $k$ of the simulation uses sample $k$ of an ensemble of 30.
+
+The sampling procedure for one programme is:
+\begin{enumerate}
+\item mark every room and slot used by the official timetable as occupied;
+\item place the lectures: draw a slot among those where an amphitheatre is free and all groups are free, with a probability proportional to the number of official sessions in that slot, multiplied by 3 if the previous or next slot already has a session of the same groups;
+\item place the tutorials and labs of all groups in random order in the same way, in classrooms and computer labs;
+\item if a session cannot be placed, start again.
+\end{enumerate}
+The weight 3 favours compact days, as real timetables do. It is a modelling choice, and the test below measures the error of the whole procedure.
+
+To estimate the error, we hid eight known programmes one at a time and rebuilt each 20 times. Let $x_{ds}$ be the expected number of students in class on day $d$, slot $s$. The mean absolute error is \nLooSlotMin{} to \nLooSlotMax\% of the programme's size, but \nLooFacMin{} to \nLooFacMax\% of the mean faculty presence (Table~\ref{tab:loo}). The method is adequate for faculty-level questions and not for one group.
+\begin{table}[t]\centering\caption{Leave-one-out test of the reconstruction}\label{tab:loo}\wide{loo}\end{table}
+
+\subsection{Assumed inputs}
+No measurement on campus was possible. Service laws come from the default values of the course project in which this study started (exponential service, mean 1.2 min at the cafeteria and 2 min at the printer; free computer use of mean 45 min). The numbers of counters (18), printers (6) and library seats (490) scale the 1200-student faculty of that project to the real size. Attendance is 70\% for lectures, 90\% for tutorials and 95\% for labs; 30\% of the students eat at the cafeteria, starting within 30 minutes after class. Section~\ref{sec:sens} studies the effect of these values.
+
+\section{Model}
+\begin{figure*}[t]\centering\resizebox{.86\linewidth}{!}{\Architecture}\caption{Structure of the study.}\label{fig:arch}\end{figure*}
+\subsection{Students and services}
+The discrete-event part uses process interaction in SimPy \cite{simpy}. Each student is a process. For a weekday, the student keeps each session of the group with the attendance probability of its type, arrives before the first one (normal lead time, mean 12 and standard deviation 8 minutes) and moves from room to room. During a gap the student may eat, and otherwise moves every 30 minutes at most between free computers, library and outdoor spaces, with a Markov chain. If the gap has two slots or more, the student goes home with probability 0.35 and comes back. After the last session the student may eat and then leaves.
+
+The cafeteria is a multi-server FIFO queue that customers abandon when their next class starts. The printers have a limited waiting line. The number of free computers at time $t$ is
+\begin{equation}c(t)=30\,\bigl(n_{lab}-b(t)\bigr),\end{equation}
+where $n_{lab}=\nNlabs$ and $b(t)$ is the number of labs booked by the timetable. A student who finds no computer or a full library goes elsewhere and tries again later.
+
+\subsection{Air quality}
+In a room of volume $V$ with $n$ people and ventilation $Q$,
+\begin{equation}\frac{dC}{dt}=\frac{nG\,10^6}{V}-\frac{Q}{V}\,(C-C_{out}),\end{equation}
+with $G=0.018$ m$^3$/h per student and $C_{out}=420$ ppm. For constant $n$ the solution is exponential, so the occupation of a room, slot by slot, gives $C(t)$ exactly. Euler and RK4 solvers were written as a check and show orders \nOrdE{} and \nOrdR. As $C$ is monotone during a class, the smallest $Q$ that keeps $C\le1000$ ppm follows by bisection.
+
+\begin{figure*}[t]\centering\includegraphics[width=.92\linewidth]{co2}\caption{Left: \cotwo{} in a classroom of 200 m$^3$ with 40 students. Centre: largest error of the numerical methods. Right: weekly sessions above 1000 ppm.}\label{fig:co2}\end{figure*}
+\subsection{Random numbers}
+We use our own multiplicative generator with multiplier 16807 and modulus $2^{31}-1$ \cite{parkmiller}, with distant streams for the replications. Uniformity and independence were tested by $\chi^2$, Kolmogorov--Smirnov and runs tests on 200 streams: rejection rates at 5\% lie between 4 and 6.5\%.
+
+\section{Verification and Validation}
+\begin{figure*}[t]\centering\includegraphics[width=.92\linewidth]{presence}\caption{Mean number of students present for each weekday, and for the 1200-student faculty with a piecewise-constant arrival rate.}\label{fig:pres}\end{figure*}
+\subsection{Verification}
+Automatic tests compare the program with small cases worked out by hand, check that arrivals equal departures and that the places sum to the number present. The expected number of students in class can also be computed without simulation; the simulated value differs by \nSlotErrMean\% on average over the 30 weekly slots, and by \nSlotErrMax\% at most.
+
+\subsection{Validation against theory and JMT}
+With constant rates the cafeteria is an M/M/3 queue ($\lambda=2$/min), the printer an M/M/1/10 queue and a room of 30 computers an M/M/30/30 loss system with 22.5 erlangs. Welch's method \cite{welch} gives a warm-up of \nWarmup{} customers for the first one; we dropped 1000. We also built the three queues in Java Modelling Tools \cite{jmt}. Table~\ref{tab:val} shows the comparison: \nValInside{} of \nValTotal{} exact values lie in our intervals and \nJmtInside{} of \nJmtTotal{} in those of JMT.
+\begin{table}[t]\centering\caption{Theory, our simulator (30 replications) and JMT}\label{tab:val}\wide{validation}\end{table}
+
+This validates the program and not the assumptions about behaviour. For the latter we have no data, and we return to this point in Section~\ref{sec:disc}.
+
+\section{Results}
+\begin{figure*}[t]\centering\includegraphics[width=.92\linewidth]{rooms_used}\caption{Share of the rooms in use in each slot (\%), from the timetables.}\label{fig:rooms}\end{figure*}
+\subsection{Design of the experiments}
+A day starts and ends with an empty faculty, so the simulation is terminating and no warm-up is removed. We simulated 30 independent days per weekday, each with its own random stream and its own reconstructed timetable. All intervals are 95\% Student intervals. To estimate the mean within 5\%, \nNeedPeakThu{} days are enough for peak presence, but \nNeedThu{} would be needed for the Thursday wait. We therefore report intervals and compare scenarios with common random numbers: for day $k$, the base case and the scenario share stream and timetable, and the interval is computed on the differences.
+\subsection{Base case}
+\begin{table*}[t]\centering\caption{Base case, 30 days per weekday, mean and 95\% interval}\label{tab:base}{\footnotesize\input{../report/tables/base.tex}}\end{table*}
+\textbf{Presence} (Fig.~\ref{fig:pres}) is high from 9:30 to 15:30, with short peaks when one group of students arrives before another has left. The daily maximum varies by about 10\% over the week.
+
+\textbf{Cafeteria.} The mean wait varies far more: \nWaitWed{} min on Wednesday and \nWaitThu{} on Thursday (Table~\ref{tab:base}). Thursday has the \emph{fewest} customers, \nCustThu{} against \nCustSun{} on Sunday. The difference is timing. About \nFinishThu{} students have their last class at 12:30 on Thursday, against at most \nFinishOther{} on the other days, and those who eat reach the queue within the same half hour (Fig.~\ref{fig:queue}). A model with one arrival profile for all days cannot show this.
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{queues}\caption{Mean queue length: the real faculty (left), and the 1200-student faculty (right).}\label{fig:queue}\end{figure}
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{sensitivity}\caption{Effect of a change of $\pm20\%$ in one input (8 days per case).}\label{fig:sens}\end{figure}
+\textbf{Number of counters.} A mean wait below 2 minutes needs \nMinCountersSun{} counters on Sunday and \nMinCountersThu{} on Thursday (Fig.~\ref{fig:cnt}). With 8 counters both days are saturated and the difference disappears.
+\begin{figure}[t]\centering\includegraphics[width=.9\linewidth]{counters}\caption{Mean cafeteria wait and number of counters (8 days per point).}\label{fig:cnt}\end{figure}
+
+\textbf{Free computers.} The Erlang formula predicts \nErlA\% of refusals for one lab of 30 computers and practically none for two or three. In the timetable-driven model \nLabThu{} to \nLabSun\% of the attempts fail, because the labs are booked for classes. The formula is correct; its assumption of permanently available servers is not.
+
+\textbf{Rooms.} Amphitheatres and classrooms are used in \nUseAmphi\% and \nUseClassroom\% of the slots and science labs in \nUseSciencelab\%. On several mornings no classroom is free (Fig.~\ref{fig:rooms}).
+
+\subsection{Scenarios}
+\begin{table*}[t]\centering\caption{Paired differences from the base case (20 days). Bold: the interval excludes zero}\label{tab:sc}{\footnotesize\input{../report/tables/scenarios.tex}}\end{table*}
+Each scenario reuses the random streams of the base case, and Table~\ref{tab:sc} gives paired differences for Thursday, the worst day for the cafeteria, and Sunday, the worst for the labs. With 20\% more students the Thursday wait nearly doubles. One more counter changes it by $\nDCounterWaitThu$ min. Delaying the classes of half of the students by 30 minutes removes the queue almost completely, and an offset of only 15 minutes changes it by $\nDOffsetWaitThu$ min, or \nOffsetCut\%. With 12 counters instead of 18 the wait is \nVTwelveWaitThu{} min, and the offset brings it to \nVTwelveOffsetWaitThu{} min.
+
+\textbf{Feasibility.} The six slots follow each other without a break. If a delayed class ends 15 minutes late in a room that a punctual class needs next, the two conflict. A local search over sets of programmes with about half of the students found a set with \nClashes{} conflicts among \nRoomSlots{} weekly bookings (\nClashShare\%); taking every second programme gives \nClashesAlt. The remaining conflicts need a room change. The search ignores teachers who work in both halves.
+
+\subsection{Sensitivity and uncertainty}\label{sec:sens}
+Figure~\ref{fig:sens} shows that the Thursday wait depends mainly on the number of counters, the share of students who eat at the cafeteria and the number of students, then on how long students take to reach the queue. Refusals for computers depend on the number of students and of computers.
+
+The unknown timetables matter less than these inputs, but more than chance. On Sunday the standard deviation of peak presence is \nSdMemberPeak{} students across reconstructed timetables with a fixed seed, and \nSdSeedPeak{} across seeds with a fixed timetable. Both are about 1\% of the peak or less.
+
+\subsection{Air quality}
+\begin{table}[t]\centering\caption{\cotwo{} at the end of \nCoSessions{} weekly room sessions: share above 1000 ppm with 100 (closed windows) and 1500 m$^3$/h (ventilated), and flow sufficient for 90\% of the sessions}\label{tab:air}\wide{air}\end{table}
+A classroom of 200 m$^3$ with 40 students reaches \nCoA{} ppm after 90 minutes with 100 m$^3$/h, and needs \nQmin{} m$^3$/h to stay below 1000 ppm. Over the week (Table~\ref{tab:air}), \nCoClosedAll\% of the sessions exceed the limit with closed windows. A flow of 1500 m$^3$/h solves the problem in nearly all classrooms and labs, and not in amphitheatres. Fig.~\ref{fig:co2} (right) shows the share of sessions above the limit as a function of the flow: most of the gain comes between 500 and 1200 m$^3$/h. These figures assume fresh air at the start of each session, which is optimistic because the timetable leaves no time for airing.
+
+\section{Discussion}\label{sec:disc}
+\textbf{What the timetable adds.} Three results depend on it: the contrast between weekdays, the lack of free computers, and the effect of an offset. None appears in the model with an average arrival rate, although that model passes every test against theory. Agreement with theory shows that a program is correct, and says little about whether its inputs describe the system.
+
+\textbf{Limits.} Capacities, attendance and eating habits are assumed. If the real cafeteria has fewer than 18 counters, waits are much longer than ours. The offset also helps with 12 counters, but we did not repeat the other scenarios with that capacity. The height of the Thursday peak depends on the assumed half hour between class and queue: 20\% more time lowers the mean wait from \nSensBaseWait{} min to about 1.4. Students decide independently, whereas friends who eat together would make peaks sharper. Finally, \nMissingShare\% of the students follow a reconstructed timetable.
+
+\textbf{Next step.} One hour of timing at the cafeteria on a Thursday and a count of the counters and seats would remove the largest uncertainties. The recording sheets are in the repository, and a measured value replaces an assumed one in a single file.
+
+\section{Conclusion}
+We simulated a faculty of \nStudents{} students from its published timetables. The same program matches exact queueing results and shows effects that a single arrival rate hides. The longest cafeteria queue forms on the day with the fewest customers, because many classes end together. A 15-minute offset between two halves of the faculty reduces the wait more than an extra counter, at the price of moving \nClashShare\% of the room bookings. The approach needs only documents that most universities already publish, and tolerates a few missing ones. Measurements of the services are the next step before any figure for absolute waiting times is used.
+
+\section*{Use of AI Tools}
+Claude Code (Anthropic) was used to write the software and to draft the text of this paper. The authors are responsible for its content.
+
+\bibliographystyle{IEEEtran}\bibliography{../report/refs}
+\end{document}

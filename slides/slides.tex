@@ -1,0 +1,71 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{booktabs,array,tikz}
+\input{../report/numbers.tex}\input{../report/diagrams.tex}
+\graphicspath{{../report/figures/}{../report/}}
+\usefonttheme{professionalfonts}\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=fsnavy}\setbeamercolor{title}{fg=fsnavy}\setbeamercolor{structure}{fg=fsblue}\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{footline}{\hfill\color{gray}\scriptsize\insertframenumber\hspace{4mm}\vspace{3mm}}
+\newcommand{\cotwo}{CO$_2$}
+\title{Simulating the Faculty}\subtitle{Arrivals and occupation of classrooms, labs and services}
+\author{Abed Zakaria Seif Alislem, Bachtouti Faouzi\\Derguine Hachem, Tali Abdelwadoud}
+\institute{Supervisor: Dr.\ Ghizlane Khababa\\Universit\'e Ferhat Abbas S\'etif 1, Faculty of Sciences}\date{2026--2027}\titlegraphic{\includegraphics[height=1.8cm]{logo.png}}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+% ---------------------------------------------------------------- part 1
+\begin{frame}{The longest queue forms on the day with the fewest customers}
+\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{slide_queues}\\[2mm]
+Thursday: \nCustThu{} customers, mean wait \nWaitThu{} min. Sunday: \nCustSun{} customers, \nWaitSun{} min.
+\note{Part 1, first speaker, about 4 minutes. Start with the surprise; explain it later.}
+\end{frame}
+\begin{frame}{We used the real faculty, not only the default one}
+\begin{columns}\begin{column}{.5\linewidth}\begin{itemize}\item \nStudents{} students, \nGroups{} groups\item 13 official timetable documents\item \nOfficialSessions{} sessions a week in \nRooms{} rooms\item Two timetables were never published\end{itemize}\end{column}
+\begin{column}{.5\linewidth}\textbf{Model B}: the brief, 1200 students\\We check it against theory.\\[4mm]\textbf{Model D}: the real faculty\\It answers the questions.\end{column}\end{columns}\vspace{6mm}\centering\resizebox{.95\linewidth}{!}{\Architecture}
+\end{frame}
+\begin{frame}{Missing timetables: rebuild 30 times, then test the method}
+\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{slide_reconstruction}\\[1mm]
+We hid eight known timetables. The error on the whole faculty is \nLooFacMin{} to \nLooFacMax\%.
+\end{frame}
+% ---------------------------------------------------------------- part 2
+\begin{frame}{Movements: a Markov chain that ignores the number of seats}
+\begin{columns}\begin{column}{.38\linewidth}\resizebox{\linewidth}{!}{\MarkovGraph}\end{column}\begin{column}{.6\linewidth}\includegraphics[width=\linewidth]{slide_markov}\end{column}\end{columns}\vspace{2mm}
+With 900 students it expects \nLibrary{} in a library of 80 seats.
+\note{Part 2, second speaker, about 4 minutes.}
+\end{frame}
+\begin{frame}{Queueing theory gives quick answers}
+\centering\begin{tabular}{@{}llll@{}}\toprule Service & Model & Result & Sizing\\\midrule Cafeteria & M/M/3 & wait \nCafWq{} min & 3 counters keep it below 2 min\\Printer & M/M/1/10 & \nPrLoss\% rejected & $K=\nPrK$ for less than 1\%\\Computers & M/M/30/30 & \nErlA\% refused & practically 0 with 60\\\bottomrule\end{tabular}\\[7mm]
+These numbers assume constant rates and services that are always open.
+\end{frame}
+\begin{frame}{Sharing a lab: Petri net}
+\begin{columns}\begin{column}{.56\linewidth}\resizebox{\linewidth}{!}{\LabNet}\end{column}\begin{column}{.42\linewidth}\begin{itemize}\item A session needs all computers \emph{and} the technician\item \nPnMarkings{} markings for two computers\item Bounded, live, no deadlock\item With rates: sessions take \nSpnFraction\% of the time; the timetable says \nLabBooked\%\end{itemize}\end{column}\end{columns}
+\end{frame}
+% ---------------------------------------------------------------- part 3
+\begin{frame}{The simulator agrees with theory and with JMT}
+\begin{columns}\begin{column}{.66\linewidth}\includegraphics[width=\linewidth]{slide_validation}\end{column}\begin{column}{.33\linewidth}\begin{itemize}\item \nValInside{} of \nValTotal{} exact values inside our intervals\item \nJmtInside{} of \nJmtTotal{} inside those of JMT\item Own random numbers, tested on 200 streams\end{itemize}\end{column}\end{columns}
+\note{Part 3, third speaker, about 3 minutes, then the live demo.}
+\end{frame}
+\begin{frame}{A week at the faculty}
+\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{presence}\\[3mm]Presence is similar every day. Waiting is not.
+\end{frame}
+\begin{frame}{Live demonstration}
+\begin{enumerate}\item Faculty map: play Sunday, stop at 12:30, switch to \cotwo\item Try a change: Thursday, 15-minute offset, 5 days\item Theory: move the counters of the M/M/c queue\end{enumerate}
+\note{run\_demo.bat, started before the talk. No internet needed. If it fails, show the next slides.}
+\end{frame}
+% ---------------------------------------------------------------- part 4
+\begin{frame}{Fifteen minutes do more than one counter}
+\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{slide_scenarios}\\[1mm]
+Thursday: an offset for half of the students cuts the wait by \nOffsetCut\%. It moves \nClashShare\% of the room bookings.
+\note{Part 4, fourth speaker, about 4 minutes. Intervals are for paired differences.}
+\end{frame}
+\begin{frame}{Free computers are the scarcest resource}
+\begin{columns}\begin{column}{.33\linewidth}\begin{itemize}\item Theory: \nErlA\% refused\item With the timetable: \nLabThu{} to \nLabSun\%\item Labs are booked by classes\end{itemize}\end{column}\begin{column}{.66\linewidth}\includegraphics[width=\linewidth]{slide_where_sunday}\end{column}\end{columns}
+\end{frame}
+\begin{frame}{Closed windows: \nCoClosedAll\% of sessions end above 1000 ppm}
+\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{co2}\\[1mm]A classroom with 40 students needs \nQmin{} m$^3$/h.
+\end{frame}
+\begin{frame}{What we do not know}
+\begin{columns}\begin{column}{.66\linewidth}\includegraphics[width=\linewidth]{slide_sensitivity}\end{column}\begin{column}{.33\linewidth}\begin{itemize}\item Nothing was measured on campus\item Counters and lunch habits are assumed, and they matter most\item Compare scenarios; do not quote the minutes\end{itemize}\end{column}\end{columns}
+\end{frame}
+\begin{frame}{Recommendations}
+\begin{enumerate}\item Try a 15-minute offset on Thursdays\item Keep some computers for free access\item Air the rooms during and between classes\item Correct the tutorial column of the statistics file\item Time the cafeteria for one hour: it removes the largest uncertainty\end{enumerate}
+\end{frame}
+\end{document}

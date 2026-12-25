@@ -21,3 +21,7 @@ venv/
 *.fls
 *.bbl
 *.blg
+*.nav
+*.snm
+*.vrb
+*.log

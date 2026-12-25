@@ -11,14 +11,17 @@ WARMUP = 1000                              # customers dropped, chosen from resu
 DAYS = T.DAYS
 
 
+def queues_of(r): return {q: M.queue_series(r[f"{q}_log"])[::5].tolist() for q in ("caf", "print")}
+
+
 def day_job(a):
     day, k, over, member = a
     r = M.simulate_day(day, SEED, k, member=member, over=over)
-    return dict(kpi=r["kpi"], present=r["present"][::5].tolist(), teachers=float(r["teachers"].max()),
+    return dict(kpi=r["kpi"], queue=queues_of(r), present=r["present"][::5].tolist(), teachers=float(r["teachers"].max()),
                 occ={p: v[::5].tolist() for p, v in r["occupancy"].items()}, slotmax={p: [float(v[M.minute(s[0] + 60)]) for s in M.SLOTS.values()] for p, v in r["occupancy"].items()})
 
 
-def brief_job(k): r = M.simulate_brief(SEED, k); return dict(kpi=r["kpi"], entered=r["entered"], present=r["present"][::5].tolist(), occ={p: v[::5].tolist() for p, v in r["occupancy"].items()})
+def brief_job(k): r = M.simulate_brief(SEED, k); return dict(kpi=r["kpi"], queue=queues_of(r), entered=r["entered"], present=r["present"][::5].tolist(), occ={p: v[::5].tolist() for p, v in r["occupancy"].items()})
 
 
 def queue_job(a):
@@ -69,7 +72,7 @@ def main():
     base = {d: R["base", d] for d in DAYS}
     save("base", {d: dict(kpi=summary(b), n_needed={k: A.replications_needed([r["kpi"][k] for r in b]) for k in ("peak_present", "caf_wait", "lab_loss")}, teachers=A.ci([r["teachers"] for r in b]),
                           present=np.mean([r["present"] for r in b], 0).tolist(), present_hw=[A.ci(c)[1] for c in np.array([r["present"] for r in b]).T],
-                          occ={p: np.mean([r["occ"][p] for r in b], 0).tolist() for p in b[0]["occ"]}, slots={p: np.mean([r["slotmax"][p] for r in b], 0).tolist() for p in b[0]["slotmax"]}) for d, b in base.items()})
+                          occ={p: np.mean([r["occ"][p] for r in b], 0).tolist() for p in b[0]["occ"]}, queue={p: np.mean([r["queue"][p] for r in b], 0).tolist() for p in ("caf", "print")}, slots={p: np.mean([r["slotmax"][p] for r in b], 0).tolist() for p in b[0]["slotmax"]}) for d, b in base.items()})
     sc = {}
     for d in two:
         b = base[d][:20]; sc[d] = {"Base": dict(kpi=summary(b), diff=None)}
@@ -85,7 +88,7 @@ def main():
                                 mean={k: float(np.mean([r["kpi"][k] for r in R["seed"]])) for k in ks},
                                 leave_one_out=[{k: v for k, v in T.leave_one_out(c, np.random.default_rng(5)).items() if not isinstance(v, np.ndarray)} for c in ("L1-SM", "L2-PHY", "L2-MAT", "L2-CHI", "L3-MAT", "L3-CHI", "ING1", "ING2")]))
     say("faculty model")
-    save("brief", dict(kpi=summary(brief), entered=A.ci([b["entered"] for b in brief]), present=np.mean([b["present"] for b in brief], 0).tolist(), occ={p: np.mean([b["occ"][p] for b in brief], 0).tolist() for p in brief[0]["occ"]}))
+    save("brief", dict(kpi=summary(brief), entered=A.ci([b["entered"] for b in brief]), present=np.mean([b["present"] for b in brief], 0).tolist(), occ={p: np.mean([b["occ"][p] for b in brief], 0).tolist() for p in brief[0]["occ"]}, queue={p: np.mean([b["queue"][p] for b in brief], 0).tolist() for p in ("caf", "print")}))
 
     # validation against theory
     c, k1 = queues.mmc(2.0, 1 / 1.2, 3), queues.mm1k(0.4, 0.5, 10)
