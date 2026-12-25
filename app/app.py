@@ -9,8 +9,9 @@ from faculty_sim.config import PARAMS
 BLUE, ORANGE, AQUA, INK, SOFT, GRID = "#257de0", "#f47230", "#00b894", "#14283d", "#5b6f84", "#e3eaf1"
 DAY = dict(Sun="Sunday", Mon="Monday", Tue="Tuesday", Wed="Wednesday", Thu="Thursday")
 KIND = dict(amphi="Amphitheatre", classroom="Classroom", computer_lab="Computer lab", science_lab="Science lab")
-KPI = {"caf_wait": ("Mean cafeteria wait (min)", 1), "caf_p95": ("95% of customers wait less than (min)", 1), "lab_loss": ("Students who find no free PC (%)", 100),
-       "library_loss": ("Students who find the library full (%)", 100), "peak_present": ("Most students on campus at once", 1)}
+KPI = {"moves10": ("Walks between places in the busiest 10 minutes", 1), "door10": ("People through the doors in the busiest 10 minutes", 1), "peak_present": ("Most students in the faculty at once", 1),
+       "garden_peak": ("Most students in the garden at once", 1), "kiosk_wait": ("Mean wait at the kiosk (min)", 1)}
+WHOLE = lambda q: q != "kiosk_wait"
 SEED = 20262027
 st.set_page_config("Simulating the Faculty", layout="wide")
 st.markdown("""<style>.block-container{padding-top:3.6rem;max-width:1320px}h1{font-size:1.9rem!important;font-weight:600!important;padding:.2rem 0 .3rem!important}h2,h3{font-weight:600!important}p{max-width:78ch}</style>""", unsafe_allow_html=True)
@@ -39,19 +40,19 @@ def map_data():
         ppm = {n: {d: [int(v) for v in co2.day_profile(ld[d], q, V=F["volume_m3"][k])[1]] for d in DAY} for n, q in (("closed", PARAMS["co2"]["q_closed"]), ("open", PARAMS["co2"]["q_open"]))}
         rooms.append(dict(label=r, kind=k, seats=F["seats"][k], load=ld, **ppm))
     occ = {d: {p: [round(v) for v in x] for p, x in base[d]["occ"].items()} for d in DAY}
-    return json.dumps(dict(rooms=rooms, occ=occ, present={d: [round(v) for v in base[d]["present"]] for d in DAY}, library=F["library_seats"]["value"]), separators=(",", ":"))
+    return json.dumps(dict(rooms=rooms, occ=occ, present={d: [round(v) for v in base[d]["present"]] for d in DAY}, lunch={d: [round(v) for v in base[d]["lunch"]] for d in DAY}, plan=json.loads((ROOT / "data/faculty_outline.json").read_text(encoding="utf-8"))), separators=(",", ":"))
 
 
 def page_map():
     st.title("One day at the Faculty of Sciences")
-    st.iframe((ROOT / "app/map.html").read_text(encoding="utf-8").replace("__DATA__", map_data()), height=790)
+    st.iframe((ROOT / "app/map.html").read_text(encoding="utf-8").replace("__DATA__", map_data()), height=900)
     st.caption("Average of 30 simulated days. Classes follow the official 2026–27 timetable, except L2 and L3 Systèmes Informatiques, whose timetables are not published and were reconstructed. "
-               "Attendance, seats and service capacities are assumptions. Dots show net movements between places.")
+               "Building outline: © OpenStreetMap contributors. The place of each room inside a block is only a drawing, and attendance, seats, lunch and kiosk habits are assumptions. Dots show net movements between places.")
 
 
 @st.cache_data(show_spinner=False)
 def one_day(day, k, over):
-    r = M.simulate_day(day, SEED, k, over=dict(over)); return {x: v for x, v in r.items() if x in ("kpi", "present")} | {"queue": M.queue_series(r["caf_log"])}
+    r = M.simulate_day(day, SEED, k, over=dict(over)); return dict(kpi=r["kpi"], present=r["present"], moves=np.add.reduceat(r["moves"], np.arange(0, M.N_MIN, 5)))
 
 
 def page_try():
@@ -59,52 +60,52 @@ def page_try():
     st.write("Both cases use the same random numbers, so the difference comes from your change and not from luck.")
     with st.form("f"):
         a, b, c = st.columns(3)
-        day = a.selectbox("Day", list(DAY), index=4, format_func=DAY.get); scale = a.slider("Students (%)", 80, 130, 100, 5)
-        count = b.slider("Cafeteria counters", 6, 26, 18); closed = b.slider("Computer labs closed", 0, 6, 0)
-        shift = c.select_slider("Later start for half of the students (min)", [0, 15, 30, 45], value=15); lunch = c.slider("Students who eat at the cafeteria (%)", 10, 60, 30, 5)
-        a, b = st.columns([1, 3]); reps = a.number_input("Simulated days", 3, 20, 5); b.write(""); b.write(""); go_ = b.form_submit_button("Simulate", type="primary")
-    if go_: st.session_state.run = (day, scale, count, closed, shift, lunch, int(reps))
+        day = a.selectbox("Day", list(DAY), format_func=DAY.get); scale = a.slider("Students (%)", 80, 130, 100, 5)
+        shift = b.select_slider("Later start for half of the students (min)", [0, 15, 30, 45], value=15); lunch = b.slider("Students who go out to eat in a free lunch slot (%)", 20, 100, 60, 10)
+        sellers = c.slider("Sellers at the kiosk", 1, 4, 2); share = c.slider("Students who buy at the kiosk (%)", 5, 25, 15, 5)
+        a, b = st.columns([1, 3]); reps = a.number_input("Simulated days", 3, 20, 5); b.write(""); keep = b.checkbox("Reassign classrooms so that groups keep their room between two classes"); go_ = b.form_submit_button("Simulate", type="primary")
+    if go_: st.session_state.run = (day, scale, shift, lunch, sellers, share, keep, int(reps))
     if "run" not in st.session_state: st.info("Move the sliders, then choose Simulate. Each simulated day takes about one second."); return
-    day, scale, count, closed, shift, lunch, reps = st.session_state.run
-    over = tuple(dict(scale=scale / 100, counters=count, closed_labs=closed, shift=shift, shifted=T.best_half() if shift else (), lunch=lunch / 100).items())
+    day, scale, shift, lunch, sellers, share, keep, reps = st.session_state.run
+    over = tuple(dict(scale=scale / 100, shift=shift, shifted=T.best_half() if shift else (), lunch=lunch / 100, sellers=sellers, kiosk=share / 100, keep_rooms=keep).items())
     bar, X, Y = st.progress(0.0, "Simulating"), [], []
     for k in range(reps):
         X.append(one_day(day, k, ())); bar.progress((2 * k + 1) / 2 / reps, f"Simulating day {k + 1} of {reps}"); Y.append(one_day(day, k, over)); bar.progress((k + 1) / reps, f"Simulating day {k + 1} of {reps}")
     bar.empty(); rows = []
     for q, (n, m) in KPI.items():
-        d, h = A.ci([(y["kpi"][q] - x["kpi"][q]) * m for x, y in zip(X, Y)]); f = "{:,.0f}" if q == "peak_present" else "{:.1f}"
+        d, h = A.ci([(y["kpi"][q] - x["kpi"][q]) * m for x, y in zip(X, Y)]); f = "{:,.0f}" if WHOLE(q) else "{:.1f}"
         rows.append({"Measure": n, "Today": f.format(np.mean([x["kpi"][q] for x in X]) * m), "With your change": f.format(np.mean([y["kpi"][q] for y in Y]) * m),
-                     "Difference (95% CI)": ("{:+,.0f} ± {:,.0f}" if q == "peak_present" else "{:+.2f} ± {:.2f}").format(d, h), "Conclusion": "No clear effect" if abs(d) <= h or (d == 0 and h == 0) else "Higher" if d > 0 else "Lower"})
-    st.subheader(DAY[day]); st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-    l, r = st.columns(2); t = np.arange(M.N_MIN) + M.START
-    for col, title, get in ((l, "Students on campus", lambda z: z["present"]), (r, "Students waiting at the cafeteria", lambda z: z["queue"])):
+                     "Difference (95% CI)": ("{:+,.0f} ± {:,.0f}" if WHOLE(q) else "{:+.2f} ± {:.2f}").format(d, h), "Conclusion": "No clear effect" if abs(d) <= h or (d == 0 and h == 0) else "Higher" if d > 0 else "Lower"})
+    st.subheader(DAY[day]); st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch"); st.caption("The kiosk wait depends on two guesses, the number of sellers and of customers. Do not read it as a prediction.")
+    l, r = st.columns(2)
+    for col, title, key, t in ((l, "Students in the faculty", "present", np.arange(M.N_MIN) + M.START), (r, "Walks between places, per 5 minutes", "moves", np.arange(M.START, M.END + 1, 5))):
         with col:
             st.markdown(f"**{title}**"); f = go.Figure()
-            for n, Z, c in (("Today", X, "#9fb0c1"), ("With your change", Y, BLUE)): f.add_scatter(x=t, y=np.mean([get(z) for z in Z], 0), name=n, line=dict(color=c, width=2.5), hovertemplate="%{y:,.0f}")
+            for n, Z, c in (("Today", X, "#9fb0c1"), ("With your change", Y, BLUE)): f.add_scatter(x=t, y=np.mean([z[key] for z in Z], 0), name=n, line=dict(color=c, width=2.5), hovertemplate="%{y:,.0f}")
             hours(f); chart(f, 300, hovermode="x unified")
 
 
 def page_results():
-    st.title("What changes the waiting?")
-    s = res("scenarios"); a, b = st.columns(2); day = a.radio("Day", ["Thu", "Sun"], format_func=DAY.get, horizontal=True); q = b.selectbox("Measure", list(KPI), format_func=lambda k: KPI[k][0]); m = KPI[q][1]
-    D = s["days"][day]; names = [n for n in D if n != "Base"][::-1]; v = np.array([D[n]["diff"][q] for n in names]) * m
-    f = go.Figure(go.Scatter(x=v[:, 0], y=names, mode="markers", marker=dict(size=11, color=BLUE), error_x=dict(array=v[:, 1], color=BLUE, thickness=2), hovertemplate="%{y}: %{x:+.2f} ± %{error_x.array:.2f}<extra></extra>")); f.add_vline(x=0, line=dict(color=INK, width=1))
-    chart(f, 360, "Difference from today, 95% confidence interval, 20 paired days")
-    st.subheader(f"Queues during the day, {DAY[day]}"); f = go.Figure(); B = res("base")[day]["queue"]; t = list(range(450, 1081, 5))
-    for k, n, col in (("caf", "Cafeteria, 18 counters", BLUE), ("print", "Printing service, 6 printers", ORANGE)): f.add_scatter(x=t, y=B[k], name=n, line=dict(color=col, width=2.5), hovertemplate="%{y:.1f}")
-    hours(f); chart(f, 260, y="Students waiting", hovermode="x unified"); st.caption("Average of 30 simulated days.")
-    with st.expander("Table of the scenarios"): st.dataframe(pd.DataFrame([{"Scenario": n, "Mean": round(D[n]["kpi"][q][0] * m, 2), "± 95%": round(D[n]["kpi"][q][1] * m, 2), "Difference": None if n == "Base" else round(D[n]["diff"][q][0] * m, 2)} for n in D]), hide_index=True)
+    st.title("What reduces the crowding?")
+    s = res("scenarios"); a, b = st.columns(2); day = a.radio("Day", list(DAY), format_func=DAY.get, horizontal=True); q = b.selectbox("Measure", list(KPI), format_func=lambda k: KPI[k][0])
+    D = s["days"][day]; names = [n for n in D if n != "Base"][::-1]; v = np.array([D[n]["diff"][q] for n in names])
+    f = go.Figure(go.Scatter(x=v[:, 0], y=names, mode="markers", marker=dict(size=11, color=BLUE), error_x=dict(array=v[:, 1], color=BLUE, thickness=2), hovertemplate="%{y}: %{x:+,.2f} ± %{error_x.array:,.2f}<extra></extra>")); f.add_vline(x=0, line=dict(color=INK, width=1))
+    chart(f, 340, "Difference from today, 95% confidence interval, 20 paired days")
+    with st.expander("Table of the scenarios"): st.dataframe(pd.DataFrame([{"Scenario": n, "Mean": round(D[n]["kpi"][q][0], 2), "± 95%": round(D[n]["kpi"][q][1], 2), "Difference": None if n == "Base" else round(D[n]["diff"][q][0], 2)} for n in D]), hide_index=True)
+    st.subheader(f"Walks and doors during the day, {DAY[day]}"); f = go.Figure(); B = res("base")[day]; t = list(range(450, 1081, 5))
+    for k, n, col in (("moves", "Walks between places", BLUE), ("door", "People through the doors", ORANGE)): f.add_scatter(x=t, y=B[k], name=n, line=dict(color=col, width=2.5), hovertemplate="%{y:,.0f}")
+    hours(f); chart(f, 280, y="People per 5 minutes", hovermode="x unified"); st.caption("Average of 30 simulated days. The timetable has no break between two slots, so everybody moves at the same minute.")
     l, r = st.columns(2)
     with l:
-        st.subheader("How many counters?"); c = res("counters"); f = go.Figure()
-        for d, col in (("Thu", ORANGE), ("Sun", BLUE)):
-            y = np.array([c[d][k]["caf_wait"] for k in c[d]]); f.add_scatter(x=[int(k) for k in c[d]], y=y[:, 0], error_y=dict(array=y[:, 1]), name=DAY[d], line=dict(color=col, width=2.5), marker_size=8)
-        f.add_hline(y=2, line=dict(color=INK, dash="dash", width=1), annotation_text="2 min"); chart(f, 330, "Counters", "Mean wait (min)")
+        st.subheader("If computer labs close"); L = s["rooms"]["labs"]; n = list(L); f = go.Figure()
+        f.add_bar(x=n, y=[L[i][1] for i in n], name="Moved to a free lab in the same slot", marker_color=BLUE); f.add_bar(x=n, y=[L[i][0] - L[i][1] for i in n], name="Without a lab", marker_color=ORANGE); chart(f, 330, "Labs closed, the busiest first", "Weekly sessions", barmode="stack")
     with r:
-        st.subheader("Which assumptions matter?"); z = res("sensitivity")[day]; b0 = z["base"][q] * m
-        it = sorted(((n, x["0.8"][q] * m - b0, x["1.2"][q] * m - b0) for n, x in z.items() if n != "base"), key=lambda x: abs(x[1] - x[2])); f = go.Figure()
+        st.subheader("Which assumptions matter? (Sunday)"); z = res("sensitivity"); b0 = z["base"][q]
+        it = sorted(((n, x["0.8"][q] - b0, x["1.2"][q] - b0) for n, x in z.items() if n != "base"), key=lambda x: abs(x[1] - x[2])); f = go.Figure()
         for i, n, col in ((1, "Input −20%", AQUA), (2, "Input +20%", ORANGE)): f.add_bar(y=[x[0] for x in it], x=[x[i] for x in it], orientation="h", name=n, marker_color=col)
         f.add_vline(x=0, line=dict(color=INK, width=1)); chart(f, 330, "Change of the measure", barmode="overlay", bargap=.4)
+    st.subheader("The kiosk: what we cannot know yet"); K = res("kiosk"); st.write("Mean wait in minutes on a Sunday, for each guess of the number of sellers and of the share of students who buy something (half a minute per sale).")
+    st.dataframe(pd.DataFrame([{"Students who buy": f"{float(p):.0%}", **{f"{c} seller" + ("s" if c != "1" else ""): f"{x['kiosk_wait'][0]:.1f}" for c, x in v.items()}} for p, v in K.items()]), hide_index=True)
 
 
 def page_air():
@@ -122,6 +123,7 @@ def page_air():
 
 def page_theory():
     st.title("Does the simulator agree with theory?")
+    st.write("This page uses the default faculty of the project brief, which has a cafeteria and a printer. The real faculty has neither in the model.")
     v = res("validation"); N = {"mm3.Wq": "Cafeteria: mean wait (min)", "mm3.p_wait": "Cafeteria: probability of waiting", "mm3.rho": "Cafeteria: utilisation", "mm3.Lq": "Cafeteria: people in the queue", "mm1k.loss": "Printer: share of jobs refused", "mm1k.Wq": "Printer: mean wait (min)", "mm1k.util": "Printer: utilisation", "mm1k.X": "Printer: jobs per minute", "erlang.loss": "30 computers: share of students refused"}
     st.write(f"{sum(x['inside'] for x in v.values())} of {len(v)} exact values lie inside the simulated 95% confidence interval (30 replications).")
     st.dataframe(pd.DataFrame([{"Measure": N[k], "Theory": f"{x['theory']:.4f}", "Simulation": f"{x['mean']:.4f} ± {x['hw']:.4f}", "Agree": "Yes" if x["inside"] else "No"} for k, x in v.items()]), hide_index=True, width="stretch")
@@ -140,7 +142,7 @@ def page_theory():
 
 def page_inputs():
     st.title("Where every number comes from")
-    st.write("Default values come from the project brief, official ones from the faculty's documents. Assumed values are ours, with the reason given. Nothing was measured on campus.")
+    st.write("Default values come from the project brief, official ones from the faculty's documents. Reported facts come from the team, who study there. Assumed values are ours, with the reason given. Nothing was measured on campus.")
     rows = []
     def walk(node, path, src, why):
         if isinstance(node, dict):

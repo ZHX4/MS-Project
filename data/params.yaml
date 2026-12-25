@@ -1,6 +1,6 @@
 # Every numeric input of the study, with its origin.
 # source: default = value given in the project brief; official = faculty document;
-#         assumed = our assumption (justified in 'why'); derived = computed from official data
+#         reported = told by the team, who study there; assumed = our assumption (justified in 'why')
 brief:                      # Model B: the brief, exactly
   population: {value: 1200, source: default}
   teachers: {value: 80, source: default}
@@ -30,6 +30,13 @@ markov:
     - [0.40, 0.10, 0.15, 0.15, 0.20]
 faculty:                    # Model D: the real faculty, driven by the official timetable
   sessions: {source: official, value: [[480, 570], [570, 660], [660, 750], [750, 840], [840, 930], [930, 1020]]}
+  services:
+    source: reported
+    why: What exists this semester. The faculty library is closed for maintenance. Nothing in the building serves lunch.
+    library: closed
+    cafeteria: none
+    kiosk: "hall: cakes, sweets, chocolate, juice, water; coffee from vending machines"
+    free_time: "garden in the middle of the building, and the hall"
   attendance:
     source: assumed
     why: No attendance register is available. Tutorials and labs are compulsory, lectures are not.
@@ -38,14 +45,14 @@ faculty:                    # Model D: the real faculty, driven by the official 
     TP: 0.95
   arrival_lead: {mean: 12.0, sd: 8.0, source: assumed, why: minutes before the first session (a negative draw is a late student)}
   leave_lag: {mean: 6.0, source: assumed, why: exponential minutes between the last activity and the exit}
-  lunch_probability: {value: 0.30, source: assumed, why: share of students on campus between 11:30 and 13:30 who use the cafeteria; varied in the sensitivity analysis}
-  lunch_delay: {max: 30.0, source: assumed, why: a student who leaves class at lunch time joins the queue 0 to 30 minutes later; a student in a free gap picks a uniform moment of it}
-  print_probability: {value: 0.05, source: assumed, why: share of present students who print on a given day}
-  leave_in_gap: {value: 0.35, source: assumed, why: probability of leaving campus when a free gap is at least two slots long}
-  cafeteria_counters: {value: 18, source: assumed, why: same counters per student as the brief (3 for 1 200) applied to 7 379 students; varied in the sensitivity analysis}
-  printers: {value: 6, source: assumed, why: same ratio as the brief (1 for 1 200)}
-  meal: {mean: 20.0, source: assumed, why: minutes spent eating after being served, exponential}
-  library_seats: {value: 490, source: assumed, why: same ratio as the brief (80 for 1 200)}
+  lunch_window: {start: 660, late: 840, source: reported, why: students go out to eat when a class ends at 11:00 or 12:30; those who had class from 11:00 to 14:00 go at 14:00; few go at 15:30}
+  lunch_out: {value: 0.60, source: assumed, why: probability of going out to eat in a free slot at 11:00 or 12:30 or after class from 11:00 to 14:00; varied in the sensitivity analysis}
+  lunch_late: {value: 0.10, source: assumed, why: same probability in the other free slots after 14:00 (reported as rare)}
+  lunch_trip: {mean: 60.0, sd: 15.0, source: assumed, why: minutes outside; the nearest university restaurant is about 570 m away in a straight line}
+  leave_in_gap: {value: 0.35, source: assumed, why: probability of going home and coming back when a free gap is at least two slots long}
+  kiosk_share: {value: 0.15, source: assumed, why: share of present students who buy once a day at the kiosk; varied from 5 to 25 percent}
+  kiosk_sellers: {value: 2, source: assumed, why: not known; varied from 1 to 4}
+  kiosk_service: {mean: 0.5, source: assumed, why: minutes to sell a drink or a cake, exponential}
   seats:
     source: assumed
     why: Brief values; real capacities were not provided, so occupation above 100 percent means the assumed size is too small

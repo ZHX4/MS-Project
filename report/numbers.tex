@@ -10,14 +10,14 @@
 \newcommand{\nLooSlotMax}{28}
 \newcommand{\nLooFacMin}{1.8}
 \newcommand{\nLooFacMax}{5.3}
-\newcommand{\nSdMemberPeak}{58}
-\newcommand{\nSdSeedPeak}{27}
-\newcommand{\nSdMemberWait}{0.22}
-\newcommand{\nSdSeedWait}{0.10}
-\newcommand{\nSdMemberLab}{5.7}
-\newcommand{\nSdSeedLab}{0.5}
+\newcommand{\nSdMemberPeak}{62}
+\newcommand{\nSdSeedPeak}{23}
+\newcommand{\nSdSharePeak}{1.1}
+\newcommand{\nSdMemberMoves}{81}
+\newcommand{\nSdSeedMoves}{25}
+\newcommand{\nSdShareMoves}{1.8}
 \newcommand{\nSlotErrMean}{0.1}
-\newcommand{\nSlotErrMax}{0.3}
+\newcommand{\nSlotErrMax}{0.4}
 \newcommand{\nCafRho}{0.80}
 \newcommand{\nCafPzero}{0.0562}
 \newcommand{\nCafPw}{0.6472}
@@ -48,8 +48,8 @@
 \newcommand{\nIaMean}{0.312}
 \newcommand{\nIaVar}{0.091}
 \newcommand{\nIaN}{200}
-\newcommand{\nSvMean}{1.243}
-\newcommand{\nSvVar}{1.622}
+\newcommand{\nSvMean}{1.092}
+\newcommand{\nSvVar}{1.095}
 \newcommand{\nSvN}{200}
 \newcommand{\nValInside}{9}
 \newcommand{\nValTotal}{9}
@@ -60,120 +60,83 @@
 \newcommand{\nBriefEntries}{2,160}
 \newcommand{\nArrMorning}{720}
 \newcommand{\nBriefLibFull}{1,306}
-\newcommand{\nPeakMax}{6,005}
+\newcommand{\nPeakMax}{5,999}
 \newcommand{\nPeakMin}{5,447}
 \newcommand{\nPeakDay}{Tuesday}
-\newcommand{\nWaitSun}{0.43}
-\newcommand{\nPctSun}{1.9}
-\newcommand{\nLabSun}{79}
-\newcommand{\nNeedSun}{660}
-\newcommand{\nNeedPeakSun}{3}
-\newcommand{\nNeedLabSun}{14}
-\newcommand{\nWaitMon}{0.33}
-\newcommand{\nPctMon}{1.5}
-\newcommand{\nLabMon}{52}
-\newcommand{\nNeedMon}{1,091}
-\newcommand{\nNeedPeakMon}{3}
-\newcommand{\nNeedLabMon}{38}
-\newcommand{\nWaitTue}{1.17}
-\newcommand{\nPctTue}{4.9}
-\newcommand{\nLabTue}{56}
-\newcommand{\nNeedTue}{383}
-\newcommand{\nNeedPeakTue}{3}
-\newcommand{\nNeedLabTue}{34}
-\newcommand{\nWaitWed}{0.23}
-\newcommand{\nPctWed}{1.2}
-\newcommand{\nLabWed}{62}
-\newcommand{\nNeedWed}{452}
-\newcommand{\nNeedPeakWed}{3}
-\newcommand{\nNeedLabWed}{19}
-\newcommand{\nWaitThu}{2.42}
-\newcommand{\nPctThu}{8.7}
-\newcommand{\nLabThu}{44}
-\newcommand{\nNeedThu}{233}
-\newcommand{\nNeedPeakThu}{3}
-\newcommand{\nNeedLabThu}{83}
-\newcommand{\nLibMax}{23}
-\newcommand{\nWaitHwMax}{0.35}
-\newcommand{\nCustSun}{1,561}
-\newcommand{\nCustThu}{1,357}
-\newcommand{\nFinishThu}{1,760}
-\newcommand{\nFinishOther}{880}
-\newcommand{\nDPlusWaitSun}{\ensuremath{+1.52 \pm 0.41}}
-\newcommand{\nDPlusLabSun}{\ensuremath{+3.0 \pm 0.6}}
-\newcommand{\nVPlusWaitSun}{1.87}
-\newcommand{\nVPlusPctSun}{5.9}
-\newcommand{\nVPlusLabSun}{82}
-\newcommand{\nDClosedWaitSun}{\ensuremath{+0.03 \pm 0.11}}
-\newcommand{\nDClosedLabSun}{\ensuremath{+4.6 \pm 0.8}}
-\newcommand{\nVClosedWaitSun}{0.38}
-\newcommand{\nVClosedPctSun}{1.8}
-\newcommand{\nVClosedLabSun}{84}
-\newcommand{\nDCounterWaitSun}{\ensuremath{-0.14 \pm 0.12}}
-\newcommand{\nDCounterLabSun}{\ensuremath{+0.1 \pm 0.3}}
-\newcommand{\nVCounterWaitSun}{0.21}
-\newcommand{\nVCounterPctSun}{1.1}
-\newcommand{\nVCounterLabSun}{79}
-\newcommand{\nDShiftWaitSun}{\ensuremath{-0.33 \pm 0.11}}
-\newcommand{\nDShiftLabSun}{\ensuremath{-1.9 \pm 0.6}}
-\newcommand{\nVShiftWaitSun}{0.02}
-\newcommand{\nVShiftPctSun}{0.2}
-\newcommand{\nVShiftLabSun}{77}
-\newcommand{\nDOffsetWaitSun}{\ensuremath{-0.26 \pm 0.12}}
-\newcommand{\nDOffsetLabSun}{\ensuremath{-0.8 \pm 0.5}}
-\newcommand{\nVOffsetWaitSun}{0.10}
-\newcommand{\nVOffsetPctSun}{0.7}
-\newcommand{\nVOffsetLabSun}{78}
-\newcommand{\nDTwelveWaitSun}{\ensuremath{+6.00 \pm 0.49}}
-\newcommand{\nDTwelveLabSun}{\ensuremath{-0.3 \pm 0.3}}
-\newcommand{\nVTwelveWaitSun}{6.35}
-\newcommand{\nVTwelvePctSun}{13.5}
-\newcommand{\nVTwelveLabSun}{79}
-\newcommand{\nDTwelveOffsetWaitSun}{\ensuremath{+2.67 \pm 0.34}}
-\newcommand{\nDTwelveOffsetLabSun}{\ensuremath{-0.9 \pm 0.5}}
-\newcommand{\nVTwelveOffsetWaitSun}{3.02}
-\newcommand{\nVTwelveOffsetPctSun}{8.3}
-\newcommand{\nVTwelveOffsetLabSun}{78}
-\newcommand{\nDPlusWaitThu}{\ensuremath{+2.33 \pm 0.60}}
-\newcommand{\nDPlusLabThu}{\ensuremath{+7.7 \pm 1.3}}
-\newcommand{\nVPlusWaitThu}{4.87}
-\newcommand{\nVPlusPctThu}{15.4}
-\newcommand{\nVPlusLabThu}{52}
-\newcommand{\nDClosedWaitThu}{\ensuremath{+0.01 \pm 0.34}}
-\newcommand{\nDClosedLabThu}{\ensuremath{+8.3 \pm 1.3}}
-\newcommand{\nVClosedWaitThu}{2.55}
-\newcommand{\nVClosedPctThu}{9.2}
-\newcommand{\nVClosedLabThu}{53}
-\newcommand{\nDCounterWaitThu}{\ensuremath{-0.60 \pm 0.32}}
-\newcommand{\nDCounterLabThu}{\ensuremath{+0.5 \pm 0.4}}
-\newcommand{\nVCounterWaitThu}{1.94}
-\newcommand{\nVCounterPctThu}{7.3}
-\newcommand{\nVCounterLabThu}{45}
-\newcommand{\nDShiftWaitThu}{\ensuremath{-2.51 \pm 0.48}}
-\newcommand{\nDShiftLabThu}{\ensuremath{-1.2 \pm 1.0}}
-\newcommand{\nVShiftWaitThu}{0.03}
-\newcommand{\nVShiftPctThu}{0.2}
-\newcommand{\nVShiftLabThu}{43}
-\newcommand{\nDOffsetWaitThu}{\ensuremath{-1.82 \pm 0.37}}
-\newcommand{\nDOffsetLabThu}{\ensuremath{-0.8 \pm 1.0}}
-\newcommand{\nVOffsetWaitThu}{0.72}
-\newcommand{\nVOffsetPctThu}{3.3}
-\newcommand{\nVOffsetLabThu}{44}
-\newcommand{\nDTwelveWaitThu}{\ensuremath{+7.91 \pm 0.38}}
-\newcommand{\nDTwelveLabThu}{\ensuremath{+0.0 \pm 0.5}}
-\newcommand{\nVTwelveWaitThu}{10.45}
-\newcommand{\nVTwelvePctThu}{26.9}
-\newcommand{\nVTwelveLabThu}{45}
-\newcommand{\nDTwelveOffsetWaitThu}{\ensuremath{+3.27 \pm 0.52}}
-\newcommand{\nDTwelveOffsetLabThu}{\ensuremath{-1.8 \pm 0.9}}
-\newcommand{\nVTwelveOffsetWaitThu}{5.81}
-\newcommand{\nVTwelveOffsetPctThu}{16.3}
-\newcommand{\nVTwelveOffsetLabThu}{43}
-\newcommand{\nOffsetCut}{72}
-\newcommand{\nScBaseWaitThu}{2.54}
-\newcommand{\nScBasePctThu}{9.2}
-\newcommand{\nScBaseLabThu}{45}
-\newcommand{\nScBaseLabSun}{79}
+\newcommand{\nMovesMax}{4,571}
+\newcommand{\nMovesMin}{4,150}
+\newcommand{\nMovesDay}{Tuesday}
+\newcommand{\nMovesMinDay}{Wednesday}
+\newcommand{\nDoorMax}{2,802}
+\newcommand{\nDoorMin}{1,799}
+\newcommand{\nDoorDay}{Sunday}
+\newcommand{\nDoorMinDay}{Thursday}
+\newcommand{\nGardenMax}{2,258}
+\newcommand{\nGardenMin}{1,192}
+\newcommand{\nGardenDay}{Sunday}
+\newcommand{\nGardenMinDay}{Thursday}
+\newcommand{\nLunchMax}{1,314}
+\newcommand{\nLunchMin}{585}
+\newcommand{\nLunchDay}{Sunday}
+\newcommand{\nLunchMinDay}{Thursday}
+\newcommand{\nMovesTimeSun}{14:00}
+\newcommand{\nMovesTimeThu}{11:00}
+\newcommand{\nDoorTimeSun}{17:00}
+\newcommand{\nDoorTimeThu}{12:30}
+\newcommand{\nNeedPeak}{4}
+\newcommand{\nNeedMoves}{4}
+\newcommand{\nNeedDoor}{7}
+\newcommand{\nNeedKiosk}{30}
+\newcommand{\nPlusMovesLo}{20}
+\newcommand{\nPlusMovesHi}{20}
+\newcommand{\nPlusDoorLo}{20}
+\newcommand{\nPlusDoorHi}{20}
+\newcommand{\nPlusPeakLo}{20}
+\newcommand{\nPlusPeakHi}{20}
+\newcommand{\nShiftMovesLo}{40}
+\newcommand{\nShiftMovesHi}{47}
+\newcommand{\nShiftDoorLo}{38}
+\newcommand{\nShiftDoorHi}{42}
+\newcommand{\nShiftPeakLo}{7}
+\newcommand{\nShiftPeakHi}{13}
+\newcommand{\nOffsetMovesLo}{31}
+\newcommand{\nOffsetMovesHi}{44}
+\newcommand{\nOffsetDoorLo}{31}
+\newcommand{\nOffsetDoorHi}{38}
+\newcommand{\nOffsetPeakLo}{4}
+\newcommand{\nOffsetPeakHi}{9}
+\newcommand{\nKeepMovesLo}{2}
+\newcommand{\nKeepMovesHi}{4}
+\newcommand{\nKeepDoorLo}{0}
+\newcommand{\nKeepDoorHi}{0}
+\newcommand{\nKeepPeakLo}{0}
+\newcommand{\nKeepPeakHi}{0}
+\newcommand{\nBothMovesLo}{32}
+\newcommand{\nBothMovesHi}{45}
+\newcommand{\nBothDoorLo}{31}
+\newcommand{\nBothDoorHi}{38}
+\newcommand{\nBothPeakLo}{4}
+\newcommand{\nBothPeakHi}{9}
+\newcommand{\nChangeShare}{52}
+\newcommand{\nChangeKept}{46}
+\newcommand{\nChangeCut}{11}
+\newcommand{\nChangeWeek}{3,900}
+\newcommand{\nRoomsMoved}{228}
+\newcommand{\nLabsOne}{30}
+\newcommand{\nLabsLostOne}{3}
+\newcommand{\nLabsLostShareOne}{9}
+\newcommand{\nLabsTwo}{59}
+\newcommand{\nLabsLostTwo}{7}
+\newcommand{\nLabsLostShareTwo}{12}
+\newcommand{\nLabsFour}{117}
+\newcommand{\nLabsLostFour}{22}
+\newcommand{\nLabsLostShareFour}{19}
+\newcommand{\nLabsSix}{173}
+\newcommand{\nLabsLostSix}{50}
+\newcommand{\nLabsLostShareSix}{29}
+\newcommand{\nLabsRatioFour}{5}
+\newcommand{\nLectAll}{574}
+\newcommand{\nLectClass}{375}
 \newcommand{\nClashes}{58}
 \newcommand{\nClashesAlt}{241}
 \newcommand{\nRoomSlots}{2,343}
@@ -181,10 +144,12 @@
 \newcommand{\nHalfStudents}{3,933}
 \newcommand{\nHalfProgrammes}{17}
 \newcommand{\nHalfList}{ING1, L1-MI, L1-QC, L1-SM, L2-MAT, L2-PHY, L3-MAT, L3-PHF, M1-AA, M1-AMA, M1-EDPA, M2-ALG, M2-AMA, M2-EDPA, M2-OPT, M2-PEER, M2-QC}
-\newcommand{\nMinCountersSun}{16}
-\newcommand{\nMinCountersThu}{20}
-\newcommand{\nSensBaseWait}{2.77}
-\newcommand{\nSensBaseLab}{78.8}
+\newcommand{\nKioskLo}{0.9}
+\newcommand{\nKioskHi}{17}
+\newcommand{\nFirstMoves}{1.5}
+\newcommand{\nEarlyCutLo}{36}
+\newcommand{\nEarlyCutHi}{45}
+\newcommand{\nGardenArea}{4,900}
 \newcommand{\nUseAmphi}{84}
 \newcommand{\nNAmphi}{7}
 \newcommand{\nUseClassroom}{82}

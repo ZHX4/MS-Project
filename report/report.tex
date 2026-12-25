@@ -17,19 +17,20 @@
 {\large Supervisor: Dr.\ Ghizlane Khababa\par}\vfill{\large 2026--2027\par}
 \end{titlepage}\hypersetup{pageanchor=true}
 \begin{abstract}\noindent
-We built a performance model of the Faculty of Sciences for one working day. The same simulator runs in two configurations: the small default faculty of the project brief, which we use to check the program against theory, and the real faculty, whose \nStudents{} students follow the official 2026--27 timetable. All \nValTotal{} exact queueing results we checked fall inside the simulated confidence intervals, and the JMT simulator agrees with both. In the real faculty between \nPeakMin{} and \nPeakMax{} students are present at the busiest moment of the day. Cafeteria waiting depends on the weekday more than on the average load: \nWaitWed{} minutes on Wednesday and \nWaitThu{} on Thursday with the same 18 counters. Starting the classes of half of the students 15 minutes later cuts the Thursday wait by \nOffsetCut\%, more than one extra counter does. Computer labs are the scarce resource: a student who looks for a free computer fails in \nLabThu\% to \nLabSun\% of the attempts. With closed windows, \nCoClosedAll\% of the class sessions end above 1000~ppm of \cotwo. Service capacities and student habits could not be measured and are assumptions, so the absolute waiting times are indicative; the comparisons between scenarios are more reliable.
+We built a performance model of the Faculty of Sciences for one working day. The same simulator runs in two configurations: the small default faculty of the project brief, which we use to check the program against theory, and the real faculty, whose \nStudents{} students follow the official 2026--27 timetable. All \nValTotal{} exact queueing results we checked fall inside the simulated confidence intervals, and the JMT simulator agrees with both. In the real faculty between \nPeakMin{} and \nPeakMax{} students are present at the busiest moment of the day. The timetable has no break between two slots, so they all move at the same minute: up to \nMovesMax{} walks between two places start within ten minutes, and up to \nDoorMax{} people pass the doors. Starting the classes of half of the students 15 minutes later cuts the first figure by \nOffsetMovesLo{} to \nOffsetMovesHi\%, depending on the day. Assigning the classrooms differently, with no change of the hours, removes \nChangeCut\% of the room changes between two consecutive classes. With closed windows, \nCoClosedAll\% of the class sessions end above 1000~ppm of \cotwo. The library is closed this semester and no lunch is sold in the building; the model respects both facts. Attendance, lunch habits and room sizes could not be measured and are assumptions, whose effect we test.
 \end{abstract}
 \setcounter{tocdepth}{1}\tableofcontents\newpage
 
 \section{Introduction}
 \subsection{Context}
-Every morning thousands of students arrive at the faculty within a short time. Some resources saturate, such as computer labs and the cafeteria at noon, while others stay empty for hours. The administration wants to know how the faculty behaves today and what would happen if something changed. Experimenting on the real faculty is not possible, so we use a model.
+Every morning thousands of students arrive at the faculty within a short time. Corridors and doors are crowded at every change of class, and some rooms are full in the morning while others stay empty for hours. The administration wants to know how the faculty behaves today and what would happen if something changed. Experimenting on the real faculty is not possible, so we use a model.
 
 \subsection{Questions of the study}
 \begin{enumerate}
 \item How many students are present, hour by hour, and how full is each type of room?
-\item How long do students wait at the cafeteria and at the printing service, and how often do they find no free computer?
-\item What happens with 20\% more students, with one lab closed, with one more counter, or if the timetable is shifted for half of the students?
+\item How many people move at the same moment, inside the building and through its doors, and how many rest in the garden or go out for lunch?
+\item What happens with 20\% more students, with computer labs closed, if the timetable is shifted for half of the students, or if classrooms are assigned differently?
+\item How long do customers wait at a service with a queue, and how many counters, places or computers does it need?
 \item Is the air of a full classroom acceptable during a session of 1h30, and how much ventilation is needed?
 \end{enumerate}
 
@@ -37,19 +38,25 @@ Every morning thousands of students arrive at the faculty within a short time. S
 \begin{center}\small\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}\toprule Question & Metric & Type of analysis\\\midrule
 1 & number of students present, peak presence & terminating (one day)\\
 1 & share of rooms in use, seats taken & terminating, per time slot\\
-2 & mean wait, 95th percentile, queue length & terminating; steady state for the noon peak alone\\
-2 & probability that a request is refused (printer, computers, library) & terminating\\
+2 & walks and door crossings in the busiest 10 minutes; people in the garden, out for lunch & terminating\\
 3 & difference from the base case with its confidence interval & terminating, paired\\
-4 & \cotwo{} at the end of a session, smallest sufficient ventilation & deterministic ODE\\\bottomrule\end{tabular}\end{center}
+4 & mean wait, 95th percentile, share of refused requests & terminating; steady state for the noon peak alone\\
+5 & \cotwo{} at the end of a session, smallest sufficient ventilation & deterministic ODE\\\bottomrule\end{tabular}\end{center}
 
 \subsection{Two configurations of one simulator}
 The brief gives default values for a faculty of 1200 students. We implemented them exactly and call this \textbf{Model~B}. We also obtained the official headcounts and timetables of the real faculty, which is six times larger. The configuration that uses them is \textbf{Model~D}. Model~B answers the questions of the brief and is simple enough to be compared with theory. Model~D answers the questions of the administration.
 
+The two faculties do not have the same services. The brief includes a library, a cafeteria and a printing service, so Model~B has them, and question~4 is studied there. The real faculty has no cafeteria, and its library is closed this semester. Model~D contains neither.
+
 \section{System description and assumptions}
 \subsection{The system}
-\textbf{Entities}: students and teachers. \textbf{Resources}: amphitheatres, classrooms, computer labs, science labs, library, cafeteria counters, printers. \textbf{Events}: arrival of a student, start and end of a session, start and end of a service, start and end of a free-access computer session, departure. \textbf{State variables}: number of people in each place, number of busy counters, length of each queue, number of free computers, \cotwo{} concentration of each room.
+\textbf{Entities}: students and teachers. \textbf{Resources}: amphitheatres, classrooms, computer labs and science labs; in Model~B also the library, the cafeteria counters and the printer; in Model~D the kiosk, the garden and the hall. \textbf{Events}: arrival of a student, start and end of a session, start and end of a service, start and end of a free-access computer session, departure. \textbf{State variables}: number of people in each place, number of busy counters, length of each queue, number of free computers, \cotwo{} concentration of each room.
 
 The system is \emph{dynamic}, because its state changes with time, and \emph{stochastic}, because arrivals, services and choices are random. It is \emph{discrete}, because people enter and leave one at a time, except for air quality, which is \emph{continuous}. The complete model is therefore hybrid. In our model the coupling goes one way: the number of people drives the \cotwo{}, but students do not leave a room because of bad air.
+
+\subsection{The real building}
+The faculty is one long building around a garden of about \nGardenArea{} m$^2$ (Figure~\ref{fig:plan}). Students climb the main stairs and enter the hall, with the administration on the right. A small kiosk in the hall sells cakes, sweets, juice and water, and coffee comes from vending machines. Nobody serves lunch. Lectures take place in amphitheatres and also in normal classrooms: \nLectClass{} of the \nLectAll{} lectures of the official timetable are in classrooms. In free slots students rest or eat something in the garden. Many leave the faculty to eat when a class ends at 11:00 or 12:30, or at 14:00 after two classes in a row, and come back; few do so at 15:30. The library, where students used to work, is closed for maintenance. We know these facts because we study there. They are marked \emph{reported} in the input table.
+\begin{figure}[h]\centering\includegraphics[width=.66\linewidth]{plan}\caption{The building. Outline: \copyright{} OpenStreetMap contributors. The garden was traced by hand from an aerial view and its area is approximate.}\label{fig:plan}\end{figure}
 
 \subsection{Finite state machines}
 \begin{figure}[h]\centering\resizebox{.86\linewidth}{!}{\RoomFSM}\\[4mm]\resizebox{.72\linewidth}{!}{\PcFSM}
@@ -59,6 +66,8 @@ The system is \emph{dynamic}, because its state changes with time, and \emph{sto
 \begin{itemize}
 \item \textbf{Headcounts}: the official Excel file for 2026--27, with \nProgrammes{} programme rows, \nStudents{} students and \nGroups{} groups. We recomputed every total and they are correct.
 \item \textbf{Timetables}: 13 PDF documents published by the faculty \cite{fsetif}. We read \nOfficialSessions{} weekly sessions in \nRooms{} rooms. Each PDF has its own layout, so we wrote one reader per layout and transcribed four documents from the page images.
+\item \textbf{Observation of the team}: services that exist, meal times, use of the garden.
+\item \textbf{Building}: outline from OpenStreetMap, checked against an aerial view.
 \item \textbf{Default values} of the brief for services, air quality and the Markov chain.
 \end{itemize}
 Checking one source against the other revealed problems worth reporting to the administration. In at least five rows of the Excel file, the column of weekly tutorials per group holds the total of the section; the next column multiplies it by the number of groups a second time, so the tutorial load is counted several times. The number of groups also differs for L1 Sciences de la Mati\`ere (27 against 24) and L1 Math\'ematiques-Informatique (35 against 38, because the timetable includes the first-year MIAGE and MBD groups). The full comparison is in \texttt{reports/data\_check.md}.
@@ -70,13 +79,14 @@ To test the method, we hid eight known timetables one at a time and rebuilt them
 \begin{figure}[h]\centering\includegraphics[width=.93\linewidth]{reconstruction}\caption{Left: error when a known timetable is hidden and rebuilt. Right: students in class on Sunday for the 30 rebuilt timetables.}\label{fig:recon}\end{figure}
 
 \subsection{Data collection plan}\label{sec:plan}
-We could not measure on campus. Every value is therefore official, taken from the brief, or assumed; none is measured. The following plan is ready to be carried out, with recording sheets in \texttt{data/measurements/}.
-\begin{center}\small\begin{tabular}{@{}lllp{3.5cm}@{}}\toprule Quantity & Method & Sample & Replaces\\\midrule
-Arrivals at the gate & count per 5 min & 7:30--8:30, two days & arrival lead time\\
-Cafeteria service & stopwatch per customer & 30 services at noon & exponential law, mean 1.2 min\\
-Library & free seats every 15 min & one morning & number of seats, use\\
-Lab & computers in use every 15 min & one free slot & free access, mean 45 min\\
-Counters, printers, seats & count once & all & scaled capacities\\\bottomrule\end{tabular}\end{center}
+We could not measure on campus. Every value is therefore official, reported by the team, taken from the brief, or assumed; none is measured. The following plan is ready to be carried out, with recording sheets in \texttt{data/measurements/}.
+\begin{center}\small\begin{tabular}{@{}lllp{4.2cm}@{}}\toprule Quantity & Method & Sample & Replaces\\\midrule
+Main entrance & people in and out, per 5 min & 7:30--8:30 and 10:45--11:15 & arrival lead, lunch exits\\
+Garden & people present every 15 min & one day & garden occupation\\
+Lunch & ask 50 students & one day & probability and time outside\\
+Kiosk & sellers; stopwatch per sale & 30 sales at a break & kiosk assumptions\\
+Attendance & count in 10 lectures & one week & attendance 0.70\\
+Seats & count once & all room types & seats of the brief\\\bottomrule\end{tabular}\end{center}
 
 \subsection{Assumptions}
 \begin{table}[h]\centering{\footnotesize\input{tables/inputs.tex}}\caption{Inputs of Model~D. Model~B uses only the default values of the brief, which are all in \texttt{data/params.yaml} with their origin.}\label{tab:inputs}\end{table}
@@ -84,16 +94,15 @@ The simplifying assumptions are the following.
 \begin{enumerate}
 \item Students attend the sessions of their own group and do not change rooms during a session.
 \item Each student decides independently for every session whether to attend.
-\item During a free gap, a student moves between lab, library and outdoor spaces with the brief's Markov chain, from which we removed the state ``Classroom'' and renormalised the rows. Meals are generated separately.
-\item A computer lab is open to everybody in every slot without a booking, and to nobody during a booked session.
-\item A student who finds the library full or no free computer goes outside and tries again later. Students leave the cafeteria queue when their next session starts.
-\item Students spread evenly over the counters of a single first-come first-served queue.
-\item Walking takes no time.
+\item In a free slot of Model~D, a student goes out to eat, goes home and comes back (gaps of two slots or more), or rests in the garden. Each student buys at most once a day at the kiosk.
+\item We do not know whether students may use an empty computer lab without a teacher, nor where they print. Model~D leaves both out rather than guess. They are studied in Model~B.
+\item Customers of a service form one first-come first-served queue. They leave it when their next session starts.
+\item Classes end on time (tested in Section~\ref{sec:sens}). Walking takes no time. We count how many walks start, not how long they last.
 \end{enumerate}
 
 \section{Input data analysis}
 \subsection{Fitted laws}
-Without measurements, we show the fitting procedure on \emph{synthetic observations}: \nIaN{} interarrival times drawn with the brief's rate for 8:00--9:30 and \nSvN{} service times recorded by the simulator. The procedure must recover the laws that produced the data, which checks our code and not reality. Real measurements can replace the two samples. The interarrival times have mean \nIaMean{} min and variance \nIaVar; the service times have mean \nSvMean{} min and variance \nSvVar. For an exponential law the variance equals the squared mean, which is close to what we see.
+Without measurements, we show the fitting procedure on \emph{synthetic observations}: \nIaN{} interarrival times drawn with the brief's rate for 8:00--9:30 and \nSvN{} cafeteria service times recorded in Model~B. The procedure must recover the laws that produced the data, which checks our code and not reality. Real measurements can replace the two samples. The interarrival times have mean \nIaMean{} min and variance \nIaVar; the service times have mean \nSvMean{} min and variance \nSvVar. For an exponential law the variance equals the squared mean, which is close to what we see.
 
 We estimated the parameters of three laws by maximum likelihood (the normal variance without bias) and tested them at $\alpha=0.05$. Because the parameters are estimated from the same sample, the usual K--S table is too tolerant; we computed the $p$-values by simulation, as Lilliefors did \cite{lilliefors}.
 \begin{figure}[h]\centering\includegraphics[width=.8\linewidth]{fits}\caption{Synthetic observations and fitted exponential densities.}\end{figure}
@@ -126,7 +135,7 @@ With $\lambda=0.4$, $\mu=0.5$, $r=0.8$ and $K=10$, $\pi_n=r^n(1-r)/(1-r^{K+1})$:
 A job is rejected with probability $\pi_{10}=\nPrLoss\%$. The throughput is $X=\lambda(1-\pi_{10})=\nPrX$ jobs per minute, and $W=L/X=\nPrL/\nPrX=\nPrW$ min. The rejection probability drops below 1\% from $K=\nPrK$.
 
 \subsection{Free-access computers: M/M/c/c}
-The offered load is $a=0.5\times45=22.5$ erlangs. The Erlang B recursion $B(k)=aB(k-1)/(k+aB(k-1))$ gives a refusal probability of \nErlA\% with 30 computers, $\nErlB$ with 60 and practically zero with 90. Under the brief's assumptions one lab is almost enough for free access. In the real faculty the labs are taken by classes, and Section~\ref{sec:results} shows a very different picture.
+The offered load is $a=0.5\times45=22.5$ erlangs. The Erlang B recursion $B(k)=aB(k-1)/(k+aB(k-1))$ gives a refusal probability of \nErlA\% with 30 computers, $\nErlB$ with 60 and practically zero with 90. Under the brief's assumptions one lab is almost enough for free access. The formula supposes that the computers are always available. In the real faculty classes book the labs for \nUseComputerlab\% of the slots, so it cannot be applied there.
 
 \subsection{Operational laws}
 We applied the laws to one simulated period of two hours at the cafeteria (three counters), as if it had been observed. The throughput was $X=\nOpX$ per minute and the mean service $S=\nOpS$ min. The utilisation law gives $U=XS/3=\nOpU$, equal to the measured value. Little's law \cite{little} gives $N=XR=\nOpX\times\nOpR=\nOpN$, equal to the measured mean number of customers. These identities hold for \emph{any} observation period that starts and ends empty. The M/M/3 values $\rho=\nCafRho$ and $L=\lambda W$ differ slightly, because they are long-run averages and two hours are a short sample.
@@ -169,10 +178,11 @@ In \textbf{Model~D}, one process represents each student of each group:
 \begin{enumerate}
 \item read the group's sessions of the day and keep those that he or she attends;
 \item arrive shortly before the first one and go from room to room;
-\item in a gap, eat (with a certain probability, between 11:00 and 14:00) and move between free computers, library and outdoor spaces; in a gap of two slots or more, perhaps go home and come back;
-\item after the last session, perhaps eat, then leave.
+\item if the next session is in another room, walk there;
+\item in a free slot, go out to eat if it is lunch time, go home if the gap is long, or stay in the garden, perhaps with a stop at the kiosk;
+\item after the last session, leave.
 \end{enumerate}
-A teacher is present in each occupied room. The cafeteria and the printers are SimPy resources. For computers and library seats, the number of free places changes with the timetable, so we count them directly.
+A teacher is present in each occupied room. The kiosk is a SimPy resource. Every door crossing and every walk between two places is recorded with its time. The Markov chain of the brief drives Model~B only: its states include a library and a cafeteria that the real faculty does not offer.
 
 \subsection{Air quality}
 In a room of volume $V$ with $n$ people and ventilation $Q$, with $G=0.018$ m$^3$/h per student (close to published values for seated adults \cite{persily}),
@@ -185,7 +195,7 @@ We solve it with Euler and RK4 and compare with the exact solution (Figure~\ref{
 \subsection{Verification: does the program do what we designed?}
 \textbf{Hand simulation.} Five customers, one counter, services of 2 minutes:
 \begin{center}\tab{trace}\end{center}
-Each value follows from the previous line: a customer starts when both the customer and the counter are ready. The program returns the same table. A second trace follows five students with one tutorial from 8:00 to 9:30 in one room: arrival at 7:48, room occupied by 5 people from 8:00 to 9:30, departure at 9:30.
+Each value follows from the previous line: a customer starts when both the customer and the counter are ready. The program returns the same table. A second trace follows five students with one tutorial from 8:00 to 9:30 in one room: arrival at 7:48, room occupied by 5 people from 8:00 to 9:30, departure at 9:30. Other traces check that a student with a free slot at 11:00 goes out and returns, that no walk is counted between two classes in the same room, and that a free slot at 9:30 is not a lunch break.
 
 \textbf{Conservation.} In each run, arrivals equal departures plus people still present, no place has a negative number of people, and the sum over the places equals the number present.
 
@@ -199,57 +209,66 @@ With constant rates and exponential laws, the simulator must reproduce Section~4
 \begin{table}[h]\centering\tab{validation}\caption{Theory, our simulator (30 replications, 95\% interval) and JMT. \nValInside{} of \nValTotal{} exact values are inside our intervals.}\label{tab:valid}\end{table}
 
 \subsection{Comparison with measurements}
-There are no measurements to compare with, and this is the main weakness of the study. The timetable part of Model~D rests on official data. The behaviour of students in their free time and the capacities of the services are not validated. Section~\ref{sec:sens} shows which of them matter, and so which should be measured first.
+There are no measurements to compare with, and this is the main weakness of the study. The timetable part of Model~D rests on official data. The behaviour of students in their free time follows what we see every day, but its probabilities are not measured. Section~\ref{sec:sens} shows which of them matter, and so which should be measured first.
 
 \section{Experiments and results}\label{sec:results}
 \subsection{Design}
 A day of the faculty has a natural beginning and end, and it starts empty: it is a \emph{terminating} simulation. We ran 30 independent days per weekday and report 95\% Student intervals. The noon queue with constant rates is the only steady-state study (Section~\ref{sec:valid}).
 
-To estimate the mean within 5\%, \nNeedPeakThu{} replications suffice for peak presence, but the mean wait needs \nNeedThu{} on Thursday and \nNeedWed{} on Wednesday. Waiting is much more variable than presence, and when it is close to zero a \emph{relative} precision of 5\% has little practical meaning. Our intervals for the wait are at most $\pm\nWaitHwMax$ minute, which is enough for decisions.
+To estimate the mean within 5\%, \nNeedPeak{} replications suffice for peak presence, \nNeedMoves{} for the walks and \nNeedDoor{} for the doors on the least favourable day. Thirty are more than enough for these measures. The wait at the kiosk would need \nNeedKiosk.
 
 \subsection{Base case}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{presence}\caption{Mean number of students present, for each weekday of the real faculty and for the brief's faculty. The maximum of this mean curve is slightly lower than the mean of the daily maxima in Table~\ref{tab:base}.}\label{fig:presence}\end{figure}
 \begin{table}[h]\centering{\footnotesize\setlength{\tabcolsep}{3.5pt}\input{tables/base.tex}}\caption{Real faculty, 30 days per weekday, mean and 95\% interval.}\label{tab:base}\end{table}
-Presence is high from 9:30 to 15:30 and highest on \nPeakDay, with \nPeakMax{} students. The peaks at the slot changes are students who arrive for the next session while others are leaving.
+Presence is highest on \nPeakDay, with \nPeakMax{} students. Students who arrive for the next session while others are leaving add short peaks at the slot changes.
 \begin{figure}[h]\centering\includegraphics[width=.86\linewidth]{where_sunday}\caption{Where the students are on Sunday.}\label{fig:where}\end{figure}
 
 \textbf{Rooms.} Amphitheatres and classrooms are in use during \nUseAmphi\% and \nUseClassroom\% of the slots, and reach 100\% at 8:00 or 9:30 on several days (Figure~\ref{fig:rooms}). Science labs are used only \nUseSciencelab\% of the time. The faculty is full in the morning and has free rooms late on Thursday.
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{rooms_used}\caption{Share of the rooms in use in each slot (\%), from the timetable.}\label{fig:rooms}\end{figure}
 \begin{table}[h]\centering\tab{roomuse}\caption{Use of the rooms over the week. Seats are assumed, so a value above 100\% means that the real rooms are larger than we assumed or that groups are too large for them.}\end{table}
 
-\textbf{Cafeteria.} With 18 counters the mean wait is short on most days, but on Thursday it reaches \nWaitThu{} minutes and 5\% of the customers wait more than \nPctThu{} minutes. The number of customers is not the cause, since Thursday has the fewest of the week: \nCustThu{} against \nCustSun{} on Sunday. The timing is. About \nFinishThu{} students have their last class at 12:30 on Thursday, against at most \nFinishOther{} on any other day, and those who eat join the queue within the same half hour. On the other days more students eat during a free slot and choose their moment. How sharp the Thursday peak is depends on this assumed half hour, which is the input ``Lunch spread'' of Section~\ref{sec:sens}.
-\begin{figure}[h]\centering\includegraphics[width=.9\linewidth]{queues}\caption{Mean number of students waiting.}\label{fig:queues}\end{figure}
-\begin{figure}[h]\centering\includegraphics[width=.56\linewidth]{counters}\caption{Mean wait and number of counters. A mean below 2 minutes needs \nMinCountersSun{} counters on Sunday and \nMinCountersThu{} on Thursday (even numbers tested).}\label{fig:counters}\end{figure}
+\textbf{Movements.} The six slots follow each other without a break. When a slot ends, everybody moves at once (Figure~\ref{fig:flows}). In the busiest ten minutes of the day, between \nMovesMin{} (\nMovesMinDay) and \nMovesMax{} (\nMovesDay) walks between two places begin; one person can count twice, for example from a class to the garden and then to the kiosk. On Sunday this happens at \nMovesTimeSun. The doors are busiest at \nDoorTimeSun{} on Sunday, when the last classes end and up to \nDoorMax{} people pass within ten minutes. People start at the same minute because of the timetable. The model assumes that classes end exactly on time; Section~\ref{sec:sens} tests classes that end earlier.
+\begin{figure}[h]\centering\includegraphics[width=.95\linewidth]{flows}\caption{Walks between places and people through the doors (both directions), mean of 30 days.}\label{fig:flows}\end{figure}
 
-\textbf{Computers.} Labs are booked for classes during \nUseComputerlab\% of the slots when the rebuilt timetables are included. A student who looks for a free computer fails in \nLabThu\% of the attempts on Thursday and \nLabSun\% on Sunday. This contradicts the comfortable result of the Erlang formula, which assumes that the computers are always available.
+\textbf{Garden and lunch.} The garden holds up to \nGardenMax{} students at once (\nGardenDay), and only \nGardenMin{} at most on \nGardenMinDay. Up to \nLunchMax{} students are out for lunch at the same time (Figure~\ref{fig:breaks}). Both numbers depend on the assumed probability of going out.
+\begin{figure}[h]\centering\includegraphics[width=.92\linewidth]{breaks}\caption{Students in the garden during free slots, and out of the faculty for lunch.}\label{fig:breaks}\end{figure}
 
-\textbf{Library and printing.} With seats at the brief's ratio, up to \nLibMax\% of the attempts to enter the library fail. The printers are never saturated under our assumption of 5\% of students printing per day.
+\textbf{Kiosk.} We know neither the number of sellers nor the number of customers. Table~\ref{tab:kiosk} therefore gives the wait for each combination instead of one result. It ranges from \nKioskLo{} to \nKioskHi{} minutes, so no conclusion about the kiosk is possible before someone counts for an hour.
+\begin{table}[h]\centering\tab{kiosk}\caption{Mean wait at the kiosk on Sunday (min), with half a minute per sale.}\label{tab:kiosk}\end{table}
 
 \textbf{Brief's faculty.} Model~B gives the values of Table~\ref{tab:brief}.
+The cafeteria queue forms at noon, and the printer stays far from its limit (Figure~\ref{fig:queues}).
 \begin{table}[h]\centering\tab{brief}\caption{Model~B, 30 days.}\label{tab:brief}\end{table}
+\begin{figure}[h]\centering\includegraphics[width=.55\linewidth]{queues}\caption{Model~B: mean number of students waiting.}\label{fig:queues}\end{figure}
 
 \subsection{Scenarios}
-Each scenario uses the same random streams as the base case, so we compare day by day and compute the interval of the \emph{paired} difference over 20 days. A difference is significant when its interval does not contain zero. We tested Thursday, the worst day for the cafeteria, and Sunday, the worst for the labs.
+Each scenario uses the same random streams as the base case, so we compare day by day and compute the interval of the \emph{paired} difference over 20 days. A difference is significant when its interval does not contain zero. We ran every scenario on the five weekdays. Table~\ref{tab:sc} shows Sunday, the busiest day at the doors, and Thursday, the calmest; Figure~\ref{fig:sc} shows all five.
 \begin{table}[h]\centering{\footnotesize\input{tables/scenarios.tex}}\caption{Difference from the base case, mean and 95\% interval. Significant differences are in bold.}\label{tab:sc}\end{table}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{scenarios}\caption{Change from the base case for each weekday, with 95\% intervals.}\label{fig:sc}\end{figure}
 \begin{itemize}
-\item \textbf{20\% more students} adds $\nDPlusWaitThu$ min to the Thursday wait: it nearly doubles, although the load grows by a fifth. Waiting is not proportional to load.
-\item \textbf{One lab closed} does not touch the cafeteria, but raises the refusals by $\nDClosedLabThu$ points on Thursday.
-\item \textbf{One more counter} changes the Thursday wait by $\nDCounterWaitThu$ min.
-\item \textbf{A 30-minute shift for half of the students} almost removes the queue ($\nDShiftWaitThu$ min).
-\item \textbf{Our scenario: an offset of only 15 minutes} for the same half gives $\nDOffsetWaitThu$ min, a cut of \nOffsetCut\%. It does three times as much as an extra counter and needs no staff.
-\item \textbf{With 12 counters} the Thursday wait is \nVTwelveWaitThu{} min; the offset brings it to \nVTwelveOffsetWaitThu{} min. The offset remains useful if our guess of 18 counters is too optimistic.
+\item \textbf{20\% more students} adds about \nPlusMovesHi\% to the walks and to the people at the doors: crowding grows like the number of students.
+\item \textbf{A 30-minute shift for half of the students} cuts the busiest ten minutes by \nShiftMovesLo{} to \nShiftMovesHi\% inside the building and by \nShiftDoorLo{} to \nShiftDoorHi\% at the doors.
+\item \textbf{Our first scenario, an offset of only 15 minutes}, gives most of this effect: \nOffsetMovesLo{} to \nOffsetMovesHi\% inside and \nOffsetDoorLo{} to \nOffsetDoorHi\% at the doors. Once the two halves no longer move in the same ten minutes, a longer delay adds only a few points.
+\item \textbf{Our second scenario keeps the hours and changes the rooms}. When a group has two classes in a row, \nChangeShare\% of its students change rooms today. We reassigned the classrooms slot by slot so that as many students as possible stay where they are. A room only receives groups no larger than the largest one it already hosts. This brings the share to \nChangeKept\%, which removes \nChangeWeek{} walks a week, or \nChangeCut\%, by moving about \nRoomsMoved{} sessions to another classroom. It reduces the peak itself by only \nKeepMovesLo{} to \nKeepMovesHi\%, because most walks at the peak go to the garden, to an amphitheatre, to a lab or to the exit.
+\item \textbf{Both together} give almost the same peak as the offset alone (\nBothMovesLo{} to \nBothMovesHi\% less), and save the room changes as well.
 \end{itemize}
+
+\textbf{Closing computer labs.} In the real faculty a closed lab matters for classes. We closed the busiest labs and looked for a free computer lab in the same slot (Figure~\ref{fig:labs}). With one lab closed, \nLabsLostOne{} of its \nLabsOne{} weekly sessions find none (\nLabsLostShareOne\%). With four closed, \nLabsLostFour{} of \nLabsFour{} do not (\nLabsLostShareFour\%). The faculty can lose one lab almost without damage, and not four.
+\begin{figure}[h]\centering\includegraphics[width=.52\linewidth]{labs_closed}\caption{Sessions of closed computer labs that find another one in the same slot, mean of the 30 timetables. The percentage is the share left without a lab.}\label{fig:labs}\end{figure}
 
 \textbf{Is the offset feasible?} If a delayed class uses a room that another class needs at the normal time, the two collide. We therefore did not choose the half at random. A local search looked for programmes with about half of the students and as few collisions as possible. It found \nHalfProgrammes{} programmes with \nHalfStudents{} students (\nHalfList) and \nClashes{} collisions among \nRoomSlots{} weekly room bookings, or \nClashShare\%; taking every second programme gives \nClashesAlt. These \nClashes{} bookings would have to move to another room. The search does not check teachers who work in both halves, nor subjects shared between programmes.
 
 \subsection{Sensitivity analysis}\label{sec:sens}
-We changed one input at a time by $\pm20\%$, with 8 days per case and the same random streams.
+We changed one assumed input at a time by $\pm20\%$ on Sunday, with 8 days per case and the same random streams.
 \begin{figure}[h]\centering\includegraphics[width=.93\linewidth]{sensitivity}\caption{Effect of a change of $\pm20\%$ in each input.}\label{fig:sens}\end{figure}
-\begin{table}[h]\centering{\footnotesize\input{tables/sensitivity.tex}}\caption{Same results in numbers. Base values: \nSensBaseWait{} min and \nSensBaseLab\%.}\end{table}
-The \textbf{number of counters}, the \textbf{share of students who eat at the cafeteria} and the \textbf{number of students} have the strongest effect on the wait, and neither of the first two is measured. The \textbf{lunch spread} comes next: if students take more time to reach the queue, the peak is lower. The \textbf{number of students} and of \textbf{computers per lab} have the strongest effect on lab saturation. These are the values to measure first. Small effects, such as those of the lower bars, are within the noise of 8 replications.
+\begin{table}[h]\centering{\footnotesize\input{tables/sensitivity.tex}}\caption{Change of the three main measures on Sunday. Attendance is limited to 100\%.}\label{tab:sens}\end{table}
+The number of students, which is official, and attendance, which is assumed, have by far the strongest effect. Lunch habits, long gaps, punctuality and the kiosk change the walks of the busiest ten minutes by at most \nFirstMoves\%. The door count also depends on how long students stay after their last class: 20\% more or less time changes it by about 8\%. The main results therefore rest on the timetable and on attendance. Attendance is the value to measure first.
+
+\textbf{Classes that end early.} In reality some teachers finish a few minutes before the end of the slot, which spreads the walks. We let each class end between 0 and 5, 10 or 15 minutes early, at random (Table~\ref{tab:early}). The peak changes, but the offset still cuts it by \nEarlyCutLo{} to \nEarlyCutHi\%. Our main recommendation does not depend on punctual teachers.
+\begin{table}[h]\centering\tab{early}\caption{Walks in the busiest ten minutes on Sunday when classes end early, with and without the 15-minute offset (8 days per case).}\label{tab:early}\end{table}
 
 \subsection{Effect of the missing timetables}
-We separated the two sources of variation on Sunday. With one fixed timetable and 20 different seeds, the standard deviation is \nSdSeedPeak{} students for peak presence. With one seed and 20 rebuilt timetables it is \nSdMemberPeak. For the wait the values are \nSdSeedWait{} and \nSdMemberWait{} min. The rebuilt timetables are thus the larger source of uncertainty, but \nSdMemberPeak{} students are only about 1\% of the peak.
+We separated the two sources of variation on Sunday. With one fixed timetable and 20 different seeds, the standard deviation is \nSdSeedPeak{} students for peak presence. With one seed and 20 rebuilt timetables it is \nSdMemberPeak. For the walks in ten minutes the values are \nSdSeedMoves{} and \nSdMemberMoves. The rebuilt timetables are the larger source of uncertainty, but they move these two results by only \nSdSharePeak\% and \nSdShareMoves\%.
 
 \subsection{Air quality in the real rooms}
 \begin{table}[h]\centering{\footnotesize\input{tables/air.tex}}\caption{\cotwo{} at the end of the \nCoSessions{} weekly room sessions, starting from fresh air: share above 1000 ppm with 100 m$^3$/h (closed windows) and 1500 m$^3$/h (ventilated), and flow $Q_{90}$ that is enough for 90\% of the sessions.}\label{tab:air}\end{table}
@@ -272,27 +291,28 @@ In this project & official documents only; plan ready & queues, Markov chain, Pe
 Cost & high: people on site & low: a page of formulas & high: program, tests, experiments\\
 Realism & highest, but only for today & low: constant rates, isolated services & good, limited by the inputs\\
 What-if questions & impossible & simple ones & all of them\\
-What it gave us & rooms, sessions, headcounts & exact references, quick sizing & weekday effect, interactions, scenarios\\\bottomrule\end{tabular}\end{center}
-Each technique corrected another one. The timetables contradicted the Excel file. The theory validated the simulator. The simulator showed where the theory misleads: Erlang B promises a refusal rate of \nErlA\% for free computers, and the labs, once shared with classes, refuse \nLabSun\% on Sunday.
+What it gave us & rooms, sessions, headcounts & exact references, quick sizing & movements, garden, scenarios\\\bottomrule\end{tabular}\end{center}
+Each technique corrected another one. The timetables contradicted the Excel file. The theory validated the simulator. The simulator showed what the formulas cannot: a constant arrival rate has no change of class, whereas the timetable sends thousands of people into the corridors at the same minute.
 
 \section{Recommendations and limits}
 \subsection{Recommendations to the administration}
 \begin{enumerate}
-\item \textbf{Start the classes of half of the students 15 minutes later}, beginning with a trial on Thursday. This is the cheapest way to shorten the cafeteria queue. About \nClashes{} room bookings a week must move.
-\item \textbf{Open more counters on Thursday between 12:30 and 13:15} rather than every day, if an offset is not possible.
-\item \textbf{Reserve some computers for free access.} Free computers are the scarcest resource. Closing one lab for maintenance should be planned for a day other than Sunday.
+\item \textbf{Start the classes of half of the students 15 minutes later.} This is the strongest measure against crowding in corridors and at the doors. About \nClashes{} room bookings a week must move.
+\item \textbf{Assign classrooms so that a group keeps its room between two classes.} It changes no hour and needs no new room. The effect is modest. Teachers and special equipment must be checked first, because the program does not know them.
+\item \textbf{Close at most one computer lab at a time} for maintenance. From four closed labs on, about one session in \nLabsRatioFour{} has no place in its slot.
 \item \textbf{Ventilate during and between classes.} A classroom with 40 students needs about \nQmin{} m$^3$/h, twelve times the flow with closed windows.
 \item \textbf{Correct the tutorial column of the statistics file}, and use the timetables as a reference.
-\item \textbf{Count the counters, seats and printers and time the cafeteria for one hour}, following the plan of Section~\ref{sec:plan}. This would remove the main uncertainty of the study.
+\item \textbf{Count attendance in ten lectures and people at the main entrance for one hour}, following the plan of Section~\ref{sec:plan}. This would remove the main uncertainty of the study.
 \end{enumerate}
 
 \subsection{Limits}
 \begin{itemize}
-\item Nothing was measured on campus. Capacities are scaled from the brief, so absolute waiting times are indicative. Comparisons between scenarios are more robust, and the offset also helps with 12 counters. The size of the Thursday peak depends on how quickly students go to eat after class, which is an assumption.
+\item Nothing was measured on campus. The facts about services and habits come from the team, and their probabilities are assumptions. Attendance matters most.
+\item We count walks, not density. The width of the corridors and stairs, the exact place of each room and the number of doors in use are unknown, so we cannot say how long a walk takes or where people get stuck.
+\item The kiosk, printing and the free use of computers are not decided by this study in the real faculty.
 \item \nMissingShare\% of the students follow a rebuilt timetable.
 \item The fits of Section~3 use synthetic data and prove only that the method works.
-\item The Markov chain of free time comes from the brief, not from a survey.
-\item Students decide independently; friends who eat together would make the peaks sharper.
+\item Students decide independently; friends who move together would make the peaks sharper.
 \item The model covers semester~1. The data of semester~2 can be loaded without changing the code.
 \end{itemize}
 
@@ -308,7 +328,7 @@ Install (once, with internet) & \texttt{setup.bat} & \texttt{make setup}\\
 Dashboard, works offline & \texttt{run\_demo.bat} & \texttt{make demo}\\
 All tests & \texttt{reproduce.bat test} & \texttt{make test}\\
 All results, figures and tables & \texttt{reproduce.bat} & \texttt{make all}\\\bottomrule\end{tabular}\end{center}
-The full reproduction takes about four minutes on four processor cores. The README lists the script behind each figure and table.
+The full reproduction takes about six minutes on four processor cores. The README lists the script behind each figure and table.
 \section{Use of AI tools and external code}
 We declare the use of \textbf{Claude Code} (Anthropic), an AI programming assistant. It was used to read the timetables, to write the program, its tests and the dashboard, to run the experiments, and to write drafts of this report, the paper and the slides. The team supplied the data, the scope and the requirements, and is responsible for the content. The file \texttt{docs/how\_it\_works.md} explains each part of the code for the team and for the examiners.
 

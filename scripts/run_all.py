@@ -11,13 +11,14 @@ WARMUP = 1000                              # customers dropped, chosen from resu
 DAYS = T.DAYS
 
 
-def queues_of(r): return {q: M.queue_series(r[f"{q}_log"])[::5].tolist() for q in ("caf", "print")}
+def queues_of(r): return {q: M.queue_series(r[f"{q}_log"])[::5].tolist() for q in ("caf", "print", "kiosk") if f"{q}_log" in r}
+def per5(x): return np.add.reduceat(x, np.arange(0, len(x), 5)).tolist()          # events per 5 minutes
 
 
 def day_job(a):
     day, k, over, member = a
     r = M.simulate_day(day, SEED, k, member=member, over=over)
-    return dict(kpi=r["kpi"], queue=queues_of(r), present=r["present"][::5].tolist(), teachers=float(r["teachers"].max()),
+    return dict(kpi=r["kpi"], queue=queues_of(r), present=r["present"][::5].tolist(), teachers=float(r["teachers"].max()), door=per5(r["door"]), moves=per5(r["moves"]), lunch=r["lunch"][::5].tolist(),
                 occ={p: v[::5].tolist() for p, v in r["occupancy"].items()}, slotmax={p: [float(v[M.minute(s[0] + 60)]) for s in M.SLOTS.values()] for p, v in r["occupancy"].items()})
 
 
@@ -40,27 +41,45 @@ def save(name, d): (OUT / f"{name}.json").write_text(json.dumps(d, indent=1, def
 
 
 def scenarios():
-    half, c = T.best_half(), M.default_options()["counters"]
-    return {"Base": {}, "+20% students": dict(scale=1.2), "One lab closed": dict(closed_labs=1), "One more counter": dict(counters=c + 1),
-            "30 min shift for half": dict(shift=30, shifted=half), "15 min offset for half": dict(shift=15, shifted=half),
-            "12 counters": dict(counters=12), "12 counters + 15 min offset": dict(counters=12, shift=15, shifted=half)}
+    half, o = T.best_half(), M.default_options()
+    return {"Base": {}, "+20% students": dict(scale=1.2), "30 min shift for half": dict(shift=30, shifted=half), "15 min offset for half": dict(shift=15, shifted=half),
+            "Groups keep their room": dict(keep_rooms=True), "Offset and kept rooms": dict(keep_rooms=True, shift=15, shifted=half), "One more kiosk seller": dict(sellers=o["sellers"] + 1)}
+
+
+EARLY = (0, 5, 10, 15)                     # classes end up to this many minutes before time
+SHARES, SELLERS = (.05, .10, .15, .20, .25), (1, 2, 3, 4)
+
+
+def rooms_job(m):
+    a, b = T.sessions(m), T.keep_rooms(m)
+    return [T.close_labs(n, m) for n in range(1, 7)], T.room_changes(T.build_groups(sess=a)), T.room_changes(T.build_groups(sess=b)), int((a.rooms != b.rooms).sum())
+
+
+def rooms_study(R):
+    """Results that need the timetable only: closed computer labs, and room changes before and after the reallocation of classrooms."""
+    return dict(labs={str(n): np.mean([r[0][n - 1] for r in R], 0).tolist() for n in range(1, 7)}, consecutive=float(np.mean([r[1][0] for r in R])), changes=float(np.mean([r[1][1] for r in R])),
+                changes_kept=float(np.mean([r[2][1] for r in R])), moved=float(np.mean([r[3] for r in R])))
 
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--reps", type=int, default=30); n = ap.parse_args().reps
     OUT.mkdir(exist_ok=True); t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f} s] {m}", flush=True)
-    base_o, two = M.default_options(), ["Sun", "Thu"]
-    sens = {"Lunch share": ("lunch", .3), "Counters": ("counters", 18), "Students": ("scale", 1.0), "Lunch spread": ("lunch_delay", 30.0), "PCs per lab": ("pc", 30), "Attendance": ("attendance", None), "Leaving in long gaps": ("leave_gap", .35)}
-    def vary(key, v, f): return {key: {t: min(x * f, 1.0) for t, x in base_o["attendance"].items()}} if key == "attendance" else {key: type(v)(round(v * f, 6)) if not isinstance(v, int) else round(v * f)}
+    base_o = M.default_options()
+    sens = {"Students": ("scale", 1.0), "Attendance": ("attendance", None), "Eating out": ("lunch", base_o["lunch"]), "Time outside": ("trip", base_o["trip"]), "Going home in long gaps": ("leave_gap", base_o["leave_gap"]),
+            "Spread of arrivals": ("lead", base_o["lead"]), "Delay before leaving": ("lag", base_o["lag"]), "Kiosk customers": ("kiosk", base_o["kiosk"])}
+    def vary(key, v, f):
+        if key == "attendance": return {key: {t: min(x * f, 1.0) for t, x in base_o["attendance"].items()}}
+        return {key: (v[0], v[1] * f) if key == "lead" else (v[0] * f, v[1]) if key == "trip" else v * f}
     jobs = {("base", d): [(d, k, {}, None) for k in range(n)] for d in DAYS}
     for name, o in scenarios().items():
         if name != "Base":
-            for d in two: jobs["scenario", name, d] = [(d, k, o, None) for k in range(20)]
+            for d in DAYS: jobs["scenario", name, d] = [(d, k, o, None) for k in range(20)]
     for name, (key, v) in sens.items():
-        for f in (0.8, 1.2):
-            for d in two: jobs["sens", name, f, d] = [(d, k, vary(key, v, f), None) for k in range(8)]
-    for c in (8, 10, 12, 14, 16, 18, 20):
-        for d in two: jobs["counters", c, d] = [(d, k, dict(counters=c), None) for k in range(8)]
+        for f in (0.8, 1.2): jobs["sens", name, f] = [("Sun", k, vary(key, v, f), None) for k in range(8)]
+    for p in SHARES:
+        for c in SELLERS: jobs["kiosk", p, c] = [("Sun", k, dict(kiosk=p, sellers=c), None) for k in range(8)]
+    for e in EARLY:
+        for name in ("Base", "15 min offset for half"): jobs["early", e, name] = [("Sun", k, {**scenarios()[name], "early": e}, None) for k in range(8)]
     jobs["member"] = [("Sun", 0, {}, m) for m in range(20)]; jobs["seed"] = [("Sun", k, {}, 0) for k in range(20)]
     flat = [(key, j) for key, js in jobs.items() for j in js]
     with Pool() as pool:
@@ -68,21 +87,22 @@ def main():
         for (key, _), r in zip(flat, res): R.setdefault(key, []).append(r)
         say(f"{len(flat)} simulated days")
         brief = pool.map(brief_job, range(30)); q = {m: pool.map(queue_job, [(m, k) for k in range(30)]) for m in ("mm3", "mm1k", "erlang")}
-        W = pool.map(queue_job, [("welch", k) for k in range(200)]); say("brief model and queues")
+        W = pool.map(queue_job, [("welch", k) for k in range(200)]); study = pool.map(rooms_job, range(30)); say("brief model, queues and rooms")
     base = {d: R["base", d] for d in DAYS}
-    save("base", {d: dict(kpi=summary(b), n_needed={k: A.replications_needed([r["kpi"][k] for r in b]) for k in ("peak_present", "caf_wait", "lab_loss")}, teachers=A.ci([r["teachers"] for r in b]),
+    save("base", {d: dict(kpi=summary(b), n_needed={k: A.replications_needed([r["kpi"][k] for r in b]) for k in ("peak_present", "door10", "moves10", "kiosk_wait")}, teachers=A.ci([r["teachers"] for r in b]),
                           present=np.mean([r["present"] for r in b], 0).tolist(), present_hw=[A.ci(c)[1] for c in np.array([r["present"] for r in b]).T],
-                          occ={p: np.mean([r["occ"][p] for r in b], 0).tolist() for p in b[0]["occ"]}, queue={p: np.mean([r["queue"][p] for r in b], 0).tolist() for p in ("caf", "print")}, slots={p: np.mean([r["slotmax"][p] for r in b], 0).tolist() for p in b[0]["slotmax"]}) for d, b in base.items()})
+                          occ={p: np.mean([r["occ"][p] for r in b], 0).tolist() for p in b[0]["occ"]}, queue={"kiosk": np.mean([r["queue"]["kiosk"] for r in b], 0).tolist()}, **{p: np.mean([r[p] for r in b], 0).tolist() for p in ("door", "moves", "lunch")}, slots={p: np.mean([r["slotmax"][p] for r in b], 0).tolist() for p in b[0]["slotmax"]}) for d, b in base.items()})
     sc = {}
-    for d in two:
+    for d in DAYS:
         b = base[d][:20]; sc[d] = {"Base": dict(kpi=summary(b), diff=None)}
         for name in scenarios():
             if name != "Base": sc[d][name] = dict(kpi=summary(R["scenario", name, d]), diff=paired(b, R["scenario", name, d]))
     half, codes = T.best_half(), list(T.formations().index)
     save("scenarios", dict(days=sc, half=half, half_students=int(T.formations().loc[list(half)].headcount.sum()), clashes=T.shift_clashes(set(half))[0],
-                           clashes_alternate=T.shift_clashes(set(codes[::2]))[0], room_slots=T.shift_clashes(set(half))[1]))
-    save("sensitivity", {d: {name: {str(f): {q: v[0] for q, v in summary(R["sens", name, f, d]).items()} for f in (0.8, 1.2)} for name in sens} | {"base": {q: v[0] for q, v in summary(base[d][:8]).items()}} for d in two})
-    save("counters", {d: {str(c): summary(R["counters", c, d]) for c in (8, 10, 12, 14, 16, 18, 20)} for d in two})
+                           clashes_alternate=T.shift_clashes(set(codes[::2]))[0], room_slots=T.shift_clashes(set(half))[1], rooms=rooms_study(study)))
+    save("sensitivity", {name: {str(f): {q: v[0] for q, v in summary(R["sens", name, f]).items()} for f in (0.8, 1.2)} for name in sens} | {"base": {q: v[0] for q, v in summary(base["Sun"][:8]).items()}})
+    save("early", {str(e): {name: summary(R["early", e, name]) for name in ("Base", "15 min offset for half")} for e in EARLY})
+    save("kiosk", {str(p): {str(c): summary(R["kiosk", p, c]) for c in SELLERS} for p in SHARES})
     ks = list(base["Sun"][0]["kpi"])
     save("reconstruction", dict(sd_member={k: float(np.std([r["kpi"][k] for r in R["member"]], ddof=1)) for k in ks}, sd_seed={k: float(np.std([r["kpi"][k] for r in R["seed"]], ddof=1)) for k in ks},
                                 mean={k: float(np.mean([r["kpi"][k] for r in R["seed"]])) for k in ks},
@@ -119,7 +139,7 @@ def main():
     for label, make in (("LCG", lambda k: rng.stream(SEED, k)), ("NumPy PCG64", lambda k: np.random.default_rng([SEED, k]))):
         ps = {t.__name__: [t(make(k).random(10_000))["p"] for k in range(200)] for t in (rng.chi2_uniform, rng.ks_uniform, rng.runs_up_down)}
         second[label] = {t: dict(rejected=float(np.mean(np.array(v) < .05)), p_uniform=rng.ks_uniform(np.array(v))["p"]) for t, v in ps.items()}
-    day = M.simulate_day("Mon", SEED + 50, 0); ent = np.diff(day["present"], prepend=0)
+    day = M.simulate_brief(SEED + 50, 0)
     obs = V.exponential(rng.stream(SEED + 60, 0), 1 / 3.0, 200); serv = np.array([e - b for _, b, e in day["caf_log"]][:200])
     save("inputs", dict(rng={"LCG": {t.__name__: t(own) for t in (rng.chi2_uniform, rng.ks_uniform, rng.runs_up_down)}, "NumPy PCG64": {t.__name__: t(ref) for t in (rng.chi2_uniform, rng.ks_uniform, rng.runs_up_down)}}, second_level=second, small_period=rng.period(3, 31),
                         fits={"Interarrival, 08:00-09:30 (min)": dict(n=200, mean=obs.mean(), var=obs.var(ddof=1), tests=[A.fit_tests(obs, l) for l in ("exponential", "normal", "uniform")]),

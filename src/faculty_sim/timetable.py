@@ -2,6 +2,7 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 import numpy as np, pandas as pd
+from scipy.optimize import linear_sum_assignment
 from .config import PARAMS, ROOT
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu"]
@@ -153,6 +154,55 @@ def shift_clashes(shifted, sess=None):
             if r != "?": use[r, x.day, x.slot].add(x.programme)
     split = sum(1 for v in use.values() if v & shifted and v - shifted)      # joint lectures cut in two
     return split + sum(1 for (r, d, s), v in use.items() if v & shifted and use.get((r, d, s + 1), set()) - shifted), len(use)
+
+
+def close_labs(n, member=0):
+    """Close the n busiest computer labs: (weekly sessions they host, sessions that find another free computer lab in the same slot)."""
+    s = sessions(member); use = defaultdict(set); every = set()
+    for x in s.itertuples():
+        for r in x.rooms.split("+"):
+            if kind(r) == "computer_lab": use[x.day, x.slot].add(r); every.add(r)
+    busy = lambda r: sum(r in v for v in use.values())
+    shut = set(sorted(every, key=lambda r: (-busy(r), r))[:n]); moved = sum(len(v & shut) for v in use.values())
+    return moved, sum(min(len(v & shut), len(every - shut - v)) for v in use.values())
+
+
+def keep_rooms(member=0):
+    """Same sessions, same times, other classrooms: groups with consecutive sessions keep their room when possible.
+
+    Slot by slot, an assignment problem maximises the number of students who stay where they are.  A room only
+    receives sessions that are no larger than the largest one it already hosts in the official week.  Amphitheatres
+    and labs do not change.  Returns the sessions with their new rooms.
+    """
+    s = sessions(member).copy(); size = {(g.programme, g.name): g.size for g in build_groups(sess=s)}; names = defaultdict(list)
+    for c, n in size: names[c].append(n)
+    who = [frozenset((x.programme, g) for g in (names[x.programme] if x.groups == "*" else x.groups.split("+")) if (x.programme, g) in size) for x in s.itertuples()]
+    s["_who"] = who; one = s[s.rooms.map(kind).eq("classroom") & ~s.rooms.str.contains("+", regex=False)]
+    booked = one.groupby(["day", "slot", "rooms"])["_who"].agg(lambda v: frozenset().union(*v)); people = booked.map(lambda v: sum(size[g] for g in v))
+    cap = people.groupby(level="rooms").max(); rooms = sorted(cap.index); new = {}
+    shared = {(x.day, x.slot, r) for x in s.itertuples() if "+" in x.rooms for r in x.rooms.split("+")}
+    for d in DAYS:
+        before = {}
+        for sl in range(1, 7):
+            if (d, sl) not in booked.index: before = {}; continue
+            b, free = booked[d, sl], [r for r in rooms if (d, sl, r) not in shared]
+            stay = np.array([[sum(size[g] for g in b[old] if before.get(g) == r) + .5 * (r == old) if people[d, sl, old] <= cap[r] else -1e6 for r in free] for old in b.index])
+            i, j = linear_sum_assignment(-stay); before = {}
+            for a, c in zip(i, j):
+                new[d, sl, b.index[a]] = free[c]
+                for g in b.iloc[a]: before[g] = free[c]
+    s["rooms"] = [new.get((x.day, x.slot, x.rooms), x.rooms) for x in s.itertuples()]
+    return s.drop(columns="_who")
+
+
+def room_changes(groups):
+    """Weekly number of times a student has two sessions in a row, and how often the second one is in another room."""
+    n = m = 0
+    for g in groups:
+        for (d, sl), (_, r) in g.plan.items():
+            nxt = g.plan.get((d, sl + 1))
+            if nxt: n += g.size; m += g.size * (nxt[1][0] != r[0] or r[0] == "?")
+    return n, m
 
 
 def best_half(seed=0, iters=4000):

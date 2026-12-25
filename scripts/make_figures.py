@@ -52,7 +52,7 @@ def presence():
 
 def where():
     b = R("base")["Sun"]["occ"]; f, ax = plt.subplots(figsize=(6.4, 2.8))
-    parts = [("amphi", "Amphitheatres", BLUE), ("classroom", "Classrooms", ORANGE), ("computer_lab", "Computer labs", AQUA), ("science_lab", "Science labs", YELLOW), ("free_lab", "Free-access PCs", PINK), ("library", "Library", GREEN), ("cafeteria", "Cafeteria", VIOLET), ("outdoor", "Outdoors, moving", "#c9c9c9")]
+    parts = [("amphi", "Amphitheatres", BLUE), ("classroom", "Classrooms", ORANGE), ("computer_lab", "Computer labs", AQUA), ("science_lab", "Science labs", YELLOW), ("garden", "Garden", GREEN), ("kiosk", "Kiosk", VIOLET), ("hall", "Hall, corridors", "#c9c9c9")]
     ax.stackplot(t5, [b[k] for k, *_ in parts], colors=[c for *_, c in parts], labels=[n for _, n, _ in parts], edgecolor="white", linewidth=.8)
     ax.set(ylabel="Students"); hours(ax, 1); h, l = ax.get_legend_handles_labels(); ax.legend(h[::-1], l[::-1], loc="center left", bbox_to_anchor=(1, .5)); save(f, "where_sunday")
 
@@ -94,29 +94,52 @@ def welch():
     ax.text(w["warmup"] + 25, .1, f"warm-up {w['warmup']}", fontsize=7); ax.set(xlabel="Customer number", ylabel="Wait (min)", xlim=(0, len(w["smooth"])), ylim=(0, None)); ax.legend(loc="lower right"); save(f, "welch")
 
 
-def counters():
-    c = R("counters"); f, ax = plt.subplots(figsize=(5.0, 2.3)); x = [int(k) for k in c["Sun"]]
-    for d, col in (("Thu", ORANGE), ("Sun", BLUE)):
-        m, h = np.array([c[d][str(k)]["caf_wait"] for k in x]).T; ax.errorbar(x, m, yerr=h, fmt="o-", ms=4, capsize=2, color=col, label=FULL[d])
-    ax.axhline(2, color=INK, lw=.9, ls="--"); ax.text(20.1, 2.4, "2 min", ha="right", fontsize=7); ax.set(xlabel="Cafeteria counters", ylabel="Mean wait (min)", ylim=(0, None), xticks=x); ax.legend(); save(f, "counters")
-
-
 def scen():
-    s = R("scenarios")["days"]; names = [n for n in s["Thu"] if n != "Base" and not n.startswith("12")][::-1]; f, axs = plt.subplots(1, 3, figsize=(7.4, 2.1), sharey=True)
-    for ax, (q, t, k) in zip(axs, (("caf_wait", "Cafeteria wait (min)", 1), ("lab_loss", "No free PC (points)", 100), ("peak_present", "Peak presence (students)", 1))):
-        for j, (d, c) in enumerate((("Thu", ORANGE), ("Sun", BLUE))):
-            m, h = np.array([s[d][n]["diff"][q] for n in names]).T * k; ax.errorbar(m, np.arange(len(names)) + (.14 if j else -.14), xerr=h, fmt="o", ms=4.5, capsize=2, color=c, label=FULL[d])
-        ax.axvline(0, color=INK, lw=.9); ax.set_title(t); ax.set_xlabel("Change from base case")
-    axs[0].set_yticks(range(len(names)), names); axs[0].set_ylim(-.6, len(names) - .4); axs[2].legend(loc="center right", fontsize=7); f.tight_layout(w_pad=.6); save(f, "scenarios")
+    s = R("scenarios")["days"]; names = [n for n in s["Sun"] if n not in ("Base", "One more kiosk seller")][::-1]; f, axs = plt.subplots(1, 3, figsize=(7.4, 2.3), sharey=True)
+    for ax, (q, t) in zip(axs, (("moves10", "Walks"), ("door10", "Doors"), ("peak_present", "Peak presence"))):
+        for j, d in enumerate(DAYS):
+            m, h = np.array([[v / s[d]["Base"]["kpi"][q][0] * 100 for v in s[d][n]["diff"][q]] for n in names]).T; ax.errorbar(m, np.arange(len(names)) + .24 - .12 * j, xerr=h, fmt="o", ms=3.2, capsize=1.5, lw=1, color=(BLUE, ORANGE, AQUA, YELLOW, PINK)[j], label=FULL[d])
+        ax.axvline(0, color=INK, lw=.9); ax.set_title(t); ax.set_xlabel("Change from base case (%)")
+    axs[0].set_yticks(range(len(names)), names); axs[0].set_ylim(-.6, len(names) - .4); f.legend(*axs[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(.55, -.09), ncol=5, fontsize=7); f.tight_layout(w_pad=.6); save(f, "scenarios")
+
+
+def flows():
+    b = R("base"); f, axs = plt.subplots(1, 2, figsize=(7.2, 2.3), sharey=True)
+    for ax, k, t in zip(axs, ("moves", "door"), ("Walks between places", "People through the doors")):
+        ax.fill_between(t5, 0, b["Sun"][k], color=BLUE, alpha=.18, lw=0); ax.plot(t5, b["Sun"][k], color=BLUE, lw=1.4, label="Sunday"); ax.plot(t5, b["Thu"][k], color=ORANGE, lw=1.4, label="Thursday"); ax.set_title(t); hours(ax)
+    axs[0].set(ylabel="People per 5 minutes", ylim=(0, None)); axs[1].legend(); f.tight_layout(); save(f, "flows")
+
+
+def breaks():
+    b = R("base"); f, axs = plt.subplots(1, 2, figsize=(7.0, 2.2))
+    for d, c in zip(DAYS, (BLUE, AQUA, YELLOW, PINK, ORANGE)): axs[0].plot(t5, b[d]["occ"]["garden"], color=c, lw=1.4, label=FULL[d]); axs[1].plot(t5, b[d]["lunch"], color=c, lw=1.4, label=FULL[d])
+    for ax, t in zip(axs, ("Resting in the garden", "Out of the faculty for lunch")): ax.set_title(t); ax.set_ylim(0, None); hours(ax)
+    axs[0].set_ylabel("Students"); axs[1].legend(fontsize=7); f.tight_layout(); save(f, "breaks")
+
+
+def labs():
+    L = R("scenarios")["rooms"]["labs"]; n = [int(k) for k in L]; a, b = np.array(list(L.values())).T; f, ax = plt.subplots(figsize=(4.6, 2.1))
+    ax.bar(n, b, color=BLUE, width=.6, label="Free lab in the same slot"); ax.bar(n, a - b, bottom=b, color=ORANGE, width=.6, label="No lab free", edgecolor="white")
+    for x, y, z in zip(n, a, b): ax.text(x, y + 3, f"{(1 - z / y) * 100:.0f}%", ha="center", fontsize=7)
+    ax.set(xlabel="Computer labs closed, the busiest first", ylabel="Weekly sessions", ylim=(0, a.max() * 1.12)); ax.grid(axis="x", visible=False); ax.legend(loc="upper left", fontsize=7); save(f, "labs_closed")
 
 
 def sens():
-    s = R("sensitivity"); f, axs = plt.subplots(1, 2, figsize=(7.0, 2.3))
-    for ax, (d, q, t, k) in zip(axs, (("Thu", "caf_wait", "Cafeteria wait, Thursday (min)", 1), ("Sun", "lab_loss", "No free PC, Sunday (%)", 100))):
-        b = s[d]["base"][q] * k; it = sorted(((n, v["0.8"][q] * k, v["1.2"][q] * k) for n, v in s[d].items() if n != "base"), key=lambda x: abs(x[1] - x[2]))
+    s = R("sensitivity"); f, axs = plt.subplots(1, 2, figsize=(6.2, 2.5), sharey=True); order = sorted((n for n in s if n != "base"), key=lambda n: sum(abs(s[n]["0.8"][q] - s[n]["1.2"][q]) for q in ("moves10", "door10")))
+    for ax, (q, t) in zip(axs, (("moves10", "Walks, busiest 10 min"), ("door10", "Doors, busiest 10 min"))):
+        b = s["base"][q]; it = [(n, s[n]["0.8"][q], s[n]["1.2"][q]) for n in order]
         for i, (n, lo, hi) in enumerate(it): ax.barh(i, lo - b, left=b, color=AQUA, height=.55, label="Input −20%" if not i else None); ax.barh(i, hi - b, left=b, color=ORANGE, height=.55, label="Input +20%" if not i else None)
-        ax.axvline(b, color=INK, lw=.9); ax.set_yticks(range(len(it)), [n for n, *_ in it]); ax.set_title(t); ax.grid(axis="y", visible=False)
+        ax.axvline(b, color=INK, lw=.9); ax.set_yticks(range(len(it)), [n for n, *_ in it]); ax.set_title(t); ax.grid(axis="y", visible=False); ax.margins(x=.08)
     axs[0].legend(loc="lower right", fontsize=7); f.tight_layout(); save(f, "sensitivity")
+
+
+def plan():
+    """The building: outline from OpenStreetMap, garden traced by hand."""
+    d = json.loads((ROOT / "data/faculty_outline.json").read_text(encoding="utf-8")); f, ax = plt.subplots(figsize=(5.6, 3.6))
+    ax.fill(*np.array(d["outline"]).T, facecolor="#dbe7f5", edgecolor="#17325c", lw=1.2); ax.fill(*np.array(d["garden"]).T, facecolor="#cfe6c9", edgecolor="#6a9a63", lw=1)
+    for x, y, t in ((102, 62, "Garden"), (167, 98, "Hall"), (203, 112, "Administration"), (165, 134, "Main entrance")): ax.text(x, y, t, ha="center", va="center", fontsize=8, fontweight="bold")
+    for x, y in ((105, 18), (100, 106), (26, 77), (41, 102), (162, 25), (182, 47)): ax.text(x, y, "teaching\nrooms", ha="center", va="center", fontsize=6.5, color=MUTED)
+    ax.plot([0, 50], [130, 130], color=INK, lw=2); ax.text(25, 127, "50 m", ha="center", fontsize=7); ax.invert_yaxis(); ax.set_aspect("equal"); ax.axis("off"); save(f, "plan")
 
 
 def air():
@@ -141,11 +164,9 @@ def recon():
 
 
 def queue_lengths():
-    b, br = R("base"), R("brief"); f, axs = plt.subplots(1, 2, figsize=(7.0, 2.1)); ax = axs[0]
-    for d, c in zip(("Thu", "Tue", "Sun"), (ORANGE, AQUA, BLUE)): ax.plot(t5, b[d]["queue"]["caf"], color=c, label=FULL[d])
-    ax.set_title("Cafeteria, real faculty, 18 counters"); ax.set(ylabel="Students waiting", ylim=(0, None)); hours(ax); ax.legend(fontsize=7); ax = axs[1]
+    br = R("brief"); f, ax = plt.subplots(figsize=(4.6, 2.1))
     for k, c, n in (("caf", BLUE, "Cafeteria, 3 counters"), ("print", ORANGE, "Printer")): ax.plot(t5, br["queue"][k], color=c, label=n)
-    ax.set_title("1200 students"); ax.set(ylim=(0, None)); hours(ax); ax.legend(fontsize=7); f.tight_layout(); save(f, "queues")
+    ax.set(ylabel="Students waiting", ylim=(0, None)); hours(ax); ax.legend(fontsize=7); save(f, "queues")
 
 
 def variate_histograms():
@@ -171,7 +192,7 @@ def reach():
 
 
 if __name__ == "__main__":
-    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, counters, scen, sens, air, recon, queue_lengths, variate_histograms, reach): fn()
+    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, scen, flows, breaks, labs, sens, plan, air, recon, queue_lengths, variate_histograms, reach): fn()
     SLIDES = True
-    for fn in (where, chain, validation, scen, sens, recon, queue_lengths): fn()
+    for fn in (where, chain, validation, scen, sens, recon, flows, breaks, labs): fn()
     print("figures written to", OUT)

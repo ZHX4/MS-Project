@@ -41,3 +41,19 @@ def test_subjects_of_the_global_planning_contain_course_words_only():
     from parse_timetables import COURSE_WORDS
     words = {w.lower() for x in S[S.source == "D13"].subject for w in x.split()}
     assert words <= COURSE_WORDS | {"?"}
+
+
+def test_closing_a_lab_never_rehouses_more_than_it_moves():
+    from faculty_sim import timetable as T
+    a, b = T.close_labs(1); c, d = T.close_labs(4)
+    assert 0 <= b <= a <= 30 and d <= c and c > a
+
+
+def test_keeping_rooms_changes_only_classrooms_and_creates_no_clash():
+    from faculty_sim import timetable as T
+    a, b = T.sessions(3), T.keep_rooms(3); same = ["programme", "day", "slot", "type", "groups"]
+    assert a[same].equals(b[same])
+    moved = a.rooms != b.rooms; assert moved.any() and set(a.rooms[moved].map(T.kind)) == set(b.rooms[moved].map(T.kind)) == {"classroom"}
+    rooms = lambda s: s[s.rooms != "?"].groupby(["day", "slot"]).rooms.nunique()
+    assert rooms(a).equals(rooms(b))                                             # two sessions never merge into one room
+    (n, x), (m, y) = (T.room_changes(T.build_groups(sess=s)) for s in (a, b)); assert n == m and y < x

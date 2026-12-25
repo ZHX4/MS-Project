@@ -8,8 +8,8 @@ Every student must be able to explain every part.
 1. The same simulator runs a small default faculty (**Model B**, from the brief) and the real faculty (**Model D**, from the timetables).
 2. Model B with constant rates is compared with exact formulas, so we know the program is correct.
 3. Model D follows 7,379 students through their real timetable, so we can answer the administration's questions.
-4. Capacities and habits are assumed, so we trust differences between scenarios more than absolute minutes.
-5. The Thursday queue is the longest although Thursday has the fewest customers, because many classes end together at 12:30.
+4. Model D has only what exists this semester: garden, hall and kiosk. No library (closed), no cafeteria. Lunch is eaten outside.
+5. The timetable has no break, so thousands of students walk at the same minute. Starting half of the classes 15 minutes later cuts this peak by 31 to 44%, depending on the day.
 
 ## Data: `scripts/parse_timetables.py`, `check_data.py`, `reconstruct_si.py`
 
@@ -58,10 +58,21 @@ Every student must be able to explain every part.
 - SimPy, process interaction: `yield env.timeout(t)` lets time pass and `yield request` waits for a counter.
 - `Service` is a queue with counters, optional capacity (printer) and patience (students leave when class starts).
 - `simulate_brief` is Model B: arrivals with rate λ(t), then a Markov move every 30 minutes.
-- `simulate_day` is Model D: `student` follows the group's plan, and `free_time` moves between free PCs, library and outdoors.
-- **Why is the cafeteria removed from the chain in Model D?** Meals happen once, at lunch time, with a probability. Keeping F in the chain would make students eat at 9:30.
+- `simulate_day` is Model D: `student` follows the group's plan. In a free slot, `free_time` decides: go home (long gap), go out to eat (11:00 to 14:00), or rest in the garden.
+- **What is a walk?** Each time a student goes from one place to another. Two classes in the same room give no walk. `busiest` finds the ten minutes with the most walks.
+- **Why no Markov chain in Model D?** The chain of the brief has a library and a cafeteria. The real faculty has neither this semester. The chain is used in Model B.
+- **Why no free computers and no printer in Model D?** We do not know the rules, so we do not guess.
+- **`early`?** Classes may end some minutes before time. We use it to check that the result does not need punctual teachers.
 - **Non-homogeneous Poisson?** The rate is constant on each piece, and the exponential has no memory, so we restart at each boundary.
 - **Conservation?** entered = left + present, checked by the tests.
+
+## Rooms: `timetable.py`
+
+- `keep_rooms` changes classrooms only, never the hour. For each slot it solves an assignment problem: which session goes to which room so that the most students stay where they are (`linear_sum_assignment`, the Hungarian method).
+- **Is the new room big enough?** A room only receives a session no larger than the largest one it already hosts in the official week.
+- **Why does the peak hardly change?** Most walks at the peak go to the garden, an amphitheatre, a lab or the exit, not from classroom to classroom.
+- `close_labs` closes the busiest computer labs and counts how many sessions find another free lab in the same slot.
+- `best_half` chooses which programmes start later, with few room conflicts.
 
 ## Air quality: `co2.py`
 
@@ -80,8 +91,9 @@ Every student must be able to explain every part.
 
 ## Questions to expect
 
-- *You measured nothing. Why should we believe you?* The timetable part is official data. The rest is assumed, tested by ±20%, and we say which values to measure first. We compare scenarios and do not promise minutes.
-- *Why 18 counters?* The brief has 3 for 1200 students; the same ratio gives 18. With 12 counters the offset still helps.
-- *Is the Thursday peak real?* The number of classes that end at 12:30 is official. That students queue within 30 minutes is our assumption; if they take 20% longer, the wait falls from 2.8 to 1.4 minutes.
+- *You measured nothing. Why should we believe you?* The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, kiosk and arrival habits by ±20% and the peak of the walks moved by less than 2%. Attendance does matter, so it is the first thing to measure.
+- *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the library is closed and there is no cafeteria, so Model D does not have them.
+- *Is the position of each room on the map real?* The outline of the building is real (OpenStreetMap). The place of each room inside a block is only a drawing.
+- *Can you say where people get stuck?* No. We count walks. We do not know the width of the corridors.
 - *Is the offset practical?* It creates 58 room conflicts out of 2,343 bookings. We did not check the teachers.
 - *Did an AI write this?* Yes, with Claude Code, and the report says so. Then show that you understand it.
