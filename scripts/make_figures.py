@@ -1,0 +1,134 @@
+"""Draw every figure of the report from results/*.json (no simulation here)."""
+import json
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt, numpy as np
+from matplotlib.colors import LinearSegmentedColormap
+from scipy import stats
+from faculty_sim import co2, timetable as T
+from faculty_sim.config import PARAMS, ROOT
+
+OUT = ROOT / "report/figures"; OUT.mkdir(parents=True, exist_ok=True)
+R = lambda n: json.loads((ROOT / f"results/{n}.json").read_text())
+BLUE, ORANGE, AQUA, YELLOW, PINK, GREEN, VIOLET, RED = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"
+INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
+SEQ = LinearSegmentedColormap.from_list("b", ["#eef5fe", "#9dc8f7", "#338ced", "#1757ac", "#0e3d7e"])
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "axes.edgecolor": "#b5b5b5", "axes.labelcolor": MUTED, "text.color": INK, "xtick.color": MUTED, "ytick.color": MUTED, "axes.grid": True, "grid.color": GRID,
+                     "grid.linewidth": .6, "axes.axisbelow": True, "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left", "lines.linewidth": 1.8, "svg.fonttype": "none", "pdf.fonttype": 42})
+DAYS, FULL = T.DAYS, dict(Sun="Sunday", Mon="Monday", Tue="Tuesday", Wed="Wednesday", Thu="Thursday")
+t5 = np.arange(450, 1081, 5) / 60
+KIND = dict(amphi="Amphitheatres", classroom="Classrooms", computer_lab="Computer labs", science_lab="Science labs")
+
+
+def save(f, name): f.savefig(OUT / f"{name}.pdf", bbox_inches="tight", metadata={"CreationDate": None}); f.savefig(OUT / f"{name}.png", dpi=200, bbox_inches="tight"); plt.close(f)
+def hours(ax, step=2): h = range(8, 19, step); ax.set_xticks(list(h), [f"{x}:00" for x in h]); ax.set_xlim(7.5, 18)
+
+
+def lam():
+    f, ax = plt.subplots(figsize=(5.2, 2.2)); p = PARAMS["brief"]["arrivals_per_min"]["value"]
+    x = [a / 60 for a, _, _ in p] + [18]; ax.stairs([r for *_, r in p], x, color=BLUE, lw=2, fill=True, alpha=.18); ax.stairs([r for *_, r in p], x, color=BLUE, lw=2)
+    for a, b, r in p: ax.text((a + b) / 120, r + .4, str(r), ha="center")
+    ax.set(ylabel="Arrivals per minute", ylim=(0, 17), yticks=range(0, 16, 5)); hours(ax); save(f, "lambda")
+
+
+def presence():
+    b, br = R("base"), R("brief"); f, axs = plt.subplots(1, 6, figsize=(7.4, 2), sharey=True)
+    for ax, d in zip(axs, DAYS):
+        m, h = np.array(b[d]["present"]), np.array(b[d]["present_hw"]); ax.fill_between(t5, 0, m, color=BLUE, alpha=.14, lw=0); ax.plot(t5, m, color=BLUE)
+        i = m.argmax(); ax.plot(t5[i], m[i], "o", ms=4, color=BLUE); ax.text(12.6, 6350, f"max {m[i]:,.0f}", ha="center", fontsize=7); ax.set_title(FULL[d]); hours(ax, 4)
+    ax = axs[5]; m = np.array(br["present"]); ax.fill_between(t5, 0, m, color=ORANGE, alpha=.14, lw=0); ax.plot(t5, m, color=ORANGE); ax.text(12.6, 1500, f"max {m.max():,.0f}", ha="center", fontsize=7); ax.set_title("Brief's faculty"); hours(ax, 4)
+    axs[0].set(ylabel="Students present", ylim=(0, 7000)); f.tight_layout(w_pad=.4); save(f, "presence")
+
+
+def where():
+    b = R("base")["Sun"]["occ"]; f, ax = plt.subplots(figsize=(6.4, 2.8))
+    parts = [("amphi", "Amphitheatres", BLUE), ("classroom", "Classrooms", ORANGE), ("computer_lab", "Computer labs", AQUA), ("science_lab", "Science labs", YELLOW), ("free_lab", "Free-access PCs", PINK), ("library", "Library", GREEN), ("cafeteria", "Cafeteria", VIOLET), ("outdoor", "Outdoors, moving", "#c9c9c9")]
+    ax.stackplot(t5, [b[k] for k, *_ in parts], colors=[c for *_, c in parts], labels=[n for _, n, _ in parts], edgecolor="white", linewidth=.8)
+    ax.set(ylabel="Students"); hours(ax, 1); h, l = ax.get_legend_handles_labels(); ax.legend(h[::-1], l[::-1], loc="center left", bbox_to_anchor=(1, .5)); save(f, "where_sunday")
+
+
+def rooms():
+    s = T.sessions(0); s = s.assign(r=s.rooms.str.split("+")).explode("r"); s = s[s.r != "?"]; s["k"] = s.r.map(T.kind)
+    M = np.array([[s[(s.k == k) & (s.day == d) & (s.slot == i)].r.nunique() / s[s.k == k].r.nunique() * 100 for d in DAYS for i in range(1, 7)] for k in KIND])
+    f, ax = plt.subplots(figsize=(7.2, 1.7)); ax.imshow(M, cmap=SEQ, vmin=0, vmax=100, aspect="auto"); ax.grid(False)
+    for (i, j), v in np.ndenumerate(M): ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=6.5, color="white" if v > 55 else INK)
+    for j in range(6, 30, 6): ax.axvline(j - .5, color="white", lw=3)
+    ax.set_yticks(range(4), [f"{n} ({s[s.k == k].r.nunique()})" for k, n in KIND.items()]); ax.set_xticks(range(30), ["8", "9:30", "11", "12:30", "14", "15:30"] * 5, fontsize=5.6); ax.tick_params(length=0); ax.spines[:].set_visible(False)
+    for i, d in enumerate(DAYS): ax.text(6 * i + 2.5, -.75, FULL[d], ha="center", fontweight="bold")
+    save(f, "rooms_used"); (ROOT / "results/rooms_used.json").write_text(json.dumps({k: dict(week=float(M[i].mean()), rooms=int(s[s.k == k].r.nunique()), slots=M[i].tolist()) for i, k in enumerate(KIND)}, indent=1) + "\n")
+
+
+def fits():
+    d = R("inputs"); f, axs = plt.subplots(1, 2, figsize=(6.4, 2.1))
+    for ax, x, (n, v) in zip(axs, (d["obs"], d["serv"]), d["fits"].items()):
+        ax.hist(x, bins=18, density=True, color=BLUE, alpha=.35, edgecolor="white"); g = np.linspace(0, max(x), 200); ax.plot(g, stats.expon.pdf(g, 0, v["mean"]), color=ORANGE, label=f"Exponential, mean {v['mean']:.2f}"); ax.set_title(n); ax.set_ylabel("Density"); ax.legend()
+    f.tight_layout(); save(f, "fits")
+
+
+def chain():
+    a = R("analytical"); X = np.array(a["transient"]); f, ax = plt.subplots(figsize=(5.4, 2.3))
+    names = PARAMS["markov"]["states"]
+    for i, c in enumerate((BLUE, ORANGE, AQUA, YELLOW, PINK)): ax.plot(range(9), X[:, i], "o-", ms=3.5, color=c, label=f"{names[i]} ({a['stationary'][i]:.3f})")
+    ax.set(xlabel="Steps of 30 minutes", ylabel="Probability"); ax.legend(title="State (stationary value)", loc="center left", bbox_to_anchor=(1, .5)); save(f, "markov")
+
+
+def validation():
+    v = R("validation"); L = {"mm3.Wq": "Cafeteria, mean wait", "mm3.p_wait": "Cafeteria, P(wait)", "mm3.rho": "Cafeteria, utilisation", "mm3.Lq": "Cafeteria, queue length", "mm1k.loss": "Printer, rejection", "mm1k.Wq": "Printer, mean wait", "mm1k.util": "Printer, utilisation", "mm1k.X": "Printer, throughput", "erlang.loss": "30 PCs, blocking"}
+    f, ax = plt.subplots(figsize=(5.4, 2.6))
+    for i, (k, n) in enumerate(L.items()): x = v[k]; ax.errorbar(x["mean"] / x["theory"], -i, xerr=x["hw"] / x["theory"], fmt="o", color=BLUE, ms=5, capsize=3)
+    ax.axvline(1, color=INK, lw=1); ax.set_yticks([-i for i in range(9)], L.values()); ax.set_xlabel("Simulation / theory, 95% confidence interval"); save(f, "validation")
+
+
+def welch():
+    w = R("welch"); f, ax = plt.subplots(figsize=(5.4, 2.2)); ax.plot(w["raw"], color="#c9c9c9", lw=.7, label="Mean of 200 replications"); ax.plot(w["smooth"], color=BLUE, label="Moving average"); ax.axhline(w["theory"], color=ORANGE, label=f"Theory, {w['theory']:.2f} min"); ax.axvline(w["warmup"], color=INK, lw=1, ls="--")
+    ax.text(w["warmup"] + 25, .1, f"warm-up {w['warmup']}", fontsize=7); ax.set(xlabel="Customer number", ylabel="Wait (min)", xlim=(0, len(w["smooth"])), ylim=(0, None)); ax.legend(loc="lower right"); save(f, "welch")
+
+
+def counters():
+    c = R("counters"); f, ax = plt.subplots(figsize=(5.0, 2.3)); x = [int(k) for k in c["Sun"]]
+    for d, col in (("Thu", ORANGE), ("Sun", BLUE)):
+        m, h = np.array([c[d][str(k)]["caf_wait"] for k in x]).T; ax.errorbar(x, m, yerr=h, fmt="o-", ms=4, capsize=2, color=col, label=FULL[d])
+    ax.axhline(2, color=INK, lw=.9, ls="--"); ax.text(20.1, 2.4, "2 min", ha="right", fontsize=7); ax.set(xlabel="Cafeteria counters", ylabel="Mean wait (min)", ylim=(0, None), xticks=x); ax.legend(); save(f, "counters")
+
+
+def scen():
+    s = R("scenarios")["days"]; names = [n for n in s["Thu"] if n != "Base" and not n.startswith("12")][::-1]; f, axs = plt.subplots(1, 3, figsize=(7.4, 2.1), sharey=True)
+    for ax, (q, t, k) in zip(axs, (("caf_wait", "Cafeteria wait (min)", 1), ("lab_loss", "No free PC (points)", 100), ("peak_present", "Peak presence (students)", 1))):
+        for j, (d, c) in enumerate((("Thu", ORANGE), ("Sun", BLUE))):
+            m, h = np.array([s[d][n]["diff"][q] for n in names]).T * k; ax.errorbar(m, np.arange(len(names)) + (.14 if j else -.14), xerr=h, fmt="o", ms=4.5, capsize=2, color=c, label=FULL[d])
+        ax.axvline(0, color=INK, lw=.9); ax.set_title(t); ax.set_xlabel("Change from base case")
+    axs[0].set_yticks(range(len(names)), names); axs[0].set_ylim(-.6, len(names) - .4); axs[2].legend(loc="center right", fontsize=7); f.tight_layout(w_pad=.6); save(f, "scenarios")
+
+
+def sens():
+    s = R("sensitivity"); f, axs = plt.subplots(1, 2, figsize=(7.0, 2.3))
+    for ax, (d, q, t, k) in zip(axs, (("Thu", "caf_wait", "Cafeteria wait, Thursday (min)", 1), ("Sun", "lab_loss", "No free PC, Sunday (%)", 100))):
+        b = s[d]["base"][q] * k; it = sorted(((n, v["0.8"][q] * k, v["1.2"][q] * k) for n, v in s[d].items() if n != "base"), key=lambda x: abs(x[1] - x[2]))
+        for i, (n, lo, hi) in enumerate(it): ax.barh(i, lo - b, left=b, color=AQUA, height=.55, label="Input −20%" if not i else None); ax.barh(i, hi - b, left=b, color=ORANGE, height=.55, label="Input +20%" if not i else None)
+        ax.axvline(b, color=INK, lw=.9); ax.set_yticks(range(len(it)), [n for n, *_ in it]); ax.set_title(t); ax.grid(axis="y", visible=False)
+    axs[0].legend(loc="lower right", fontsize=7); f.tight_layout(); save(f, "sensitivity")
+
+
+def air():
+    d = R("co2"); f, axs = plt.subplots(1, 3, figsize=(7.4, 2.25)); ax = axs[0]
+    for q, c in zip((100, 500, 1000, 1500), (RED, ORANGE, AQUA, BLUE)):
+        h = np.linspace(0, 1.5, 100); y = co2.exact(40, q, h); ax.plot(h * 60, y, color=c); ax.text(92, y[-1] + {1000: 130, 1500: -130}.get(q, 0), f"{q} m³/h", va="center", fontsize=6.5)
+    ax.axhline(1000, color=INK, lw=.9, ls="--"); ax.set(xlabel="Minutes", ylabel="CO₂ (ppm)", xlim=(0, 128)); ax.set_xticks([0, 30, 60, 90]); ax.set_title("40 students, 200 m³")
+    ax = axs[1]
+    for m, c, n in (("euler", ORANGE, "Euler"), ("rk4", BLUE, "RK4")): ax.loglog(np.array(d["steps_h"]) * 60, d["errors"][m], "o-", ms=4, color=c, label=n)
+    ax.set(xlabel="Step (min)", ylabel="Largest error (ppm)"); ax.set_xticks([.75, 1.5, 3, 6], ["0.75", "1.5", "3", "6"]); ax.minorticks_off(); ax.legend(); ax.set_title("Order of the methods")
+    ax = axs[2]; Q = np.arange(100, 3001, 100); V = PARAMS["faculty"]["volume_m3"]
+    for k, c in (("classroom", BLUE), ("computer_lab", ORANGE), ("science_lab", AQUA)):
+        n = np.array([x["q_min"] for x in d["rooms"] if x["kind"] == k]); ax.plot(Q, [(n > q).mean() * 100 for q in Q], color=c, label=KIND[k])
+    ax.axvline(1500, color=INK, lw=.9, ls="--"); ax.set(xlabel="Ventilation (m³/h)", ylabel="Sessions above 1000 ppm (%)", ylim=(0, 102)); ax.legend(fontsize=6.5); ax.set_title("Real sessions"); f.tight_layout(w_pad=.8); save(f, "co2")
+
+
+def recon():
+    r = R("reconstruction"); f, axs = plt.subplots(1, 2, figsize=(7.0, 2.2)); ax = axs[0]; L = r["leave_one_out"][::-1]
+    ax.barh(range(len(L)), [x["mae_slot"] * 100 for x in L], color=BLUE, height=.35, align="edge", label="Of the hidden programme"); ax.barh([i - .37 for i in range(len(L))], [x["faculty_err"] * 100 for x in L], color=ORANGE, height=.35, align="edge", label="Of the whole faculty")
+    ax.set_yticks(range(len(L)), [x["code"] for x in L]); ax.set(xlabel="Mean error on students in class per slot (%)", xlim=(0, 30)); ax.legend(fontsize=6.5, loc="lower center", bbox_to_anchor=(.5, 1), ncol=2); ax.grid(axis="y", visible=False)
+    P = np.array([T.slot_presence(T.build_groups(m)) for m in range(30)])[:, 0]; ax = axs[1]; x = np.arange(6); ax.fill_between(x, P.min(0), P.max(0), color=BLUE, alpha=.2, lw=0, label="Range of 30 timetables"); ax.plot(x, P.mean(0), "o-", ms=4, color=BLUE, label="Mean"); ax.set_xticks(x, ["8:00", "9:30", "11:00", "12:30", "14:00", "15:30"]); ax.set(ylabel="In class, Sunday", ylim=(0, None)); ax.legend(loc="lower left", fontsize=7); f.tight_layout(); save(f, "reconstruction")
+
+
+if __name__ == "__main__":
+    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, counters, scen, sens, air, recon): fn()
+    print("figures written to", OUT)

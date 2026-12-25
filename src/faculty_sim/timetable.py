@@ -142,3 +142,38 @@ def leave_one_out(code, rng, runs=20):
                 bias_slot=float(np.abs(R.mean(0) - T).mean() / r.headcount), mae_slot=float(np.abs(R - T).mean() / r.headcount),
                 err_total=float(abs(R.sum((1, 2)).mean() - T.sum()) / T.sum()),
                 faculty_err=float(np.abs(R - T).mean() / whole.mean()))
+
+
+# ---------------------------------------------------------------- shifting half of the programmes
+def shift_clashes(shifted, sess=None):
+    """Room-slots needed at the same time by a delayed session and the next session of a programme that is not delayed."""
+    use = defaultdict(set)
+    for x in (sessions(0) if sess is None else sess).itertuples():
+        for r in x.rooms.split("+"):
+            if r != "?": use[r, x.day, x.slot].add(x.programme)
+    split = sum(1 for v in use.values() if v & shifted and v - shifted)      # joint lectures cut in two
+    return split + sum(1 for (r, d, s), v in use.items() if v & shifted and use.get((r, d, s + 1), set()) - shifted), len(use)
+
+
+def best_half(seed=0, iters=4000):
+    """Local search: about half of the students, with as few room clashes as possible when they start later."""
+    f, s = formations(), sessions(0); codes = list(f.index); size = f.headcount.to_dict(); half = sum(size.values()) / 2
+    nxt, joint = defaultdict(int), defaultdict(int); use = defaultdict(set)
+    for x in s.itertuples():
+        for r in x.rooms.split("+"):
+            if r != "?": use[r, x.day, x.slot].add(x.programme)
+    for (r, d, sl), v in use.items():
+        for a in v:
+            for b in use.get((r, d, sl + 1), ()): nxt[a, b] += 1
+            for b in v:
+                if a < b: joint[a, b] += 1
+    cost = lambda S: sum(n for (a, b), n in nxt.items() if a in S and b not in S) + sum(n for (a, b), n in joint.items() if (a in S) != (b in S)) \
+        + 0.5 * max(0, abs(sum(size.get(c, 0) for c in S) - half) - 370)     # within 5 % of one half
+    r, best = np.random.default_rng(seed), None
+    for _ in range(6):
+        S = {c for c in codes if r.random() < .5}; c = cost(S)
+        for i in range(iters // 6):
+            N = S ^ set(r.choice(codes, size=r.integers(1, 4), replace=False)); cn = cost(N)
+            if cn <= c or r.random() < np.exp((c - cn) / (8 * (1 - i / (iters / 6)) + .01)): S, c = N, cn
+        if best is None or c < best[0]: best = (c, S)
+    return tuple(sorted(str(c) for c in best[1]))

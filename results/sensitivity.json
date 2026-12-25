@@ -1,0 +1,394 @@
+{
+ "Sun": {
+  "Lunch share": {
+   "0.8": {
+    "peak_present": 5889.125,
+    "caf_wait": 0.03821413092567359,
+    "caf_p95": 0.32399313382097056,
+    "caf_max_queue": 11.875,
+    "caf_abandon": 0.0,
+    "caf_customers": 1222.375,
+    "print_wait": 0.0009116592111690447,
+    "print_loss": 0.0,
+    "lab_loss": 0.7907706789034097,
+    "library_loss": 0.2275115338444306
+   },
+   "1.2": {
+    "peak_present": 5881.25,
+    "caf_wait": 1.5372728547539014,
+    "caf_p95": 5.200853879083404,
+    "caf_max_queue": 95.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1847.75,
+    "print_wait": 0.0012495335669597215,
+    "print_loss": 0.0,
+    "lab_loss": 0.7887677469262633,
+    "library_loss": 0.2188672871382803
+   }
+  },
+  "Counters": {
+   "0.8": {
+    "peak_present": 5894.375,
+    "caf_wait": 2.5756826534916226,
+    "caf_p95": 7.6264549023238075,
+    "caf_max_queue": 102.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1542.75,
+    "print_wait": 0.0005448485222497425,
+    "print_loss": 0.0,
+    "lab_loss": 0.7889441762580744,
+    "library_loss": 0.22362596112539165
+   },
+   "1.2": {
+    "peak_present": 5891.5,
+    "caf_wait": 0.05812428283941262,
+    "caf_p95": 0.42650833641429364,
+    "caf_max_queue": 16.0,
+    "caf_abandon": 0.0,
+    "caf_customers": 1543.625,
+    "print_wait": 0.0003796725081063936,
+    "print_loss": 0.0,
+    "lab_loss": 0.7897637963350023,
+    "library_loss": 0.2239843115599663
+   }
+  },
+  "Students": {
+   "0.8": {
+    "peak_present": 4705.75,
+    "caf_wait": 0.03354603959367113,
+    "caf_p95": 0.24633528055782164,
+    "caf_max_queue": 11.625,
+    "caf_abandon": 0.0,
+    "caf_customers": 1267.625,
+    "print_wait": 0.0003377633172438476,
+    "print_loss": 0.0,
+    "lab_loss": 0.7432968974117612,
+    "library_loss": 0.10355128928258082
+   },
+   "1.2": {
+    "peak_present": 7050.5,
+    "caf_wait": 2.212065803787536,
+    "caf_p95": 6.3940128480131655,
+    "caf_max_queue": 110.875,
+    "caf_abandon": 0.0,
+    "caf_customers": 1857.0,
+    "print_wait": 0.0037857817910855658,
+    "print_loss": 0.0,
+    "lab_loss": 0.8204163494251578,
+    "library_loss": 0.3126884379305507
+   }
+  },
+  "Lunch spread": {
+   "0.8": {
+    "peak_present": 5893.75,
+    "caf_wait": 0.7271951784916614,
+    "caf_p95": 3.201410810983535,
+    "caf_max_queue": 61.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1542.75,
+    "print_wait": 0.0002960703667760434,
+    "print_loss": 0.0,
+    "lab_loss": 0.7871865229538144,
+    "library_loss": 0.2250811757357952
+   },
+   "1.2": {
+    "peak_present": 5892.5,
+    "caf_wait": 0.2573141994061958,
+    "caf_p95": 1.4033000441309564,
+    "caf_max_queue": 28.875,
+    "caf_abandon": 0.0,
+    "caf_customers": 1541.5,
+    "print_wait": 0.0004936026505487829,
+    "print_loss": 0.0,
+    "lab_loss": 0.7902752524991659,
+    "library_loss": 0.2217552412529743
+   }
+  },
+  "PCs per lab": {
+   "0.8": {
+    "peak_present": 5891.25,
+    "caf_wait": 0.25984820073326775,
+    "caf_p95": 1.1695499302051386,
+    "caf_max_queue": 26.0,
+    "caf_abandon": 0.0,
+    "caf_customers": 1535.5,
+    "print_wait": 0.0031828930624812277,
+    "print_loss": 0.0,
+    "lab_loss": 0.8260075926503643,
+    "library_loss": 0.224080511808122
+   },
+   "1.2": {
+    "peak_present": 5894.25,
+    "caf_wait": 0.36741659116647707,
+    "caf_p95": 1.5458446442505336,
+    "caf_max_queue": 33.25,
+    "caf_abandon": 0.0,
+    "caf_customers": 1541.125,
+    "print_wait": 0.0013669765201616809,
+    "print_loss": 0.0,
+    "lab_loss": 0.7561319755312474,
+    "library_loss": 0.2263312815833184
+   }
+  },
+  "Attendance": {
+   "0.8": {
+    "peak_present": 5137.625,
+    "caf_wait": 0.23799729022351349,
+    "caf_p95": 1.324693451254452,
+    "caf_max_queue": 26.875,
+    "caf_abandon": 0.0,
+    "caf_customers": 1400.75,
+    "print_wait": 0.0015533718593161556,
+    "print_loss": 0.0,
+    "lab_loss": 0.7739501748254642,
+    "library_loss": 0.1278061427702317
+   },
+   "1.2": {
+    "peak_present": 6298.25,
+    "caf_wait": 0.3631287716025194,
+    "caf_p95": 1.7849371988396354,
+    "caf_max_queue": 34.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1602.75,
+    "print_wait": 0.0005034804749893961,
+    "print_loss": 0.0,
+    "lab_loss": 0.7901915033524485,
+    "library_loss": 0.2865899957839091
+   }
+  },
+  "Leaving in long gaps": {
+   "0.8": {
+    "peak_present": 5921.25,
+    "caf_wait": 0.341197247438562,
+    "caf_p95": 1.4763300028389612,
+    "caf_max_queue": 30.5,
+    "caf_abandon": 0.0,
+    "caf_customers": 1544.375,
+    "print_wait": 0.002045423500926627,
+    "print_loss": 0.0,
+    "lab_loss": 0.7997097706538396,
+    "library_loss": 0.2474608166849853
+   },
+   "1.2": {
+    "peak_present": 5853.25,
+    "caf_wait": 0.48368845311956676,
+    "caf_p95": 2.064186549290006,
+    "caf_max_queue": 39.875,
+    "caf_abandon": 0.0,
+    "caf_customers": 1531.375,
+    "print_wait": 0.0004279620913434374,
+    "print_loss": 0.0,
+    "lab_loss": 0.7799750811181407,
+    "library_loss": 0.2074590836523651
+   }
+  },
+  "base": {
+   "peak_present": 5892.0,
+   "caf_wait": 0.3460285804696942,
+   "caf_p95": 1.6645044373979014,
+   "caf_max_queue": 37.125,
+   "caf_abandon": 0.0,
+   "caf_customers": 1543.125,
+   "print_wait": 0.002277327218954187,
+   "print_loss": 0.0,
+   "lab_loss": 0.7879099057054713,
+   "library_loss": 0.22673298104533637
+  }
+ },
+ "Thu": {
+  "Lunch share": {
+   "0.8": {
+    "peak_present": 5479.625,
+    "caf_wait": 0.6317837008795538,
+    "caf_p95": 2.6301624362063034,
+    "caf_max_queue": 49.5,
+    "caf_abandon": 0.0,
+    "caf_customers": 1095.625,
+    "print_wait": 0.00411459652380434,
+    "print_loss": 0.0,
+    "lab_loss": 0.4647538460059837,
+    "library_loss": 0.0029069176129305975
+   },
+   "1.2": {
+    "peak_present": 5485.25,
+    "caf_wait": 5.243485962041277,
+    "caf_p95": 16.104002156082558,
+    "caf_max_queue": 278.25,
+    "caf_abandon": 0.0,
+    "caf_customers": 1661.125,
+    "print_wait": 0.00360818258879552,
+    "print_loss": 0.0,
+    "lab_loss": 0.45507382560573584,
+    "library_loss": 0.0029826607622138114
+   }
+  },
+  "Counters": {
+   "0.8": {
+    "peak_present": 5482.125,
+    "caf_wait": 6.488517068742705,
+    "caf_p95": 19.55201030921718,
+    "caf_max_queue": 247.625,
+    "caf_abandon": 0.0,
+    "caf_customers": 1386.625,
+    "print_wait": 0.002665884152605209,
+    "print_loss": 0.0,
+    "lab_loss": 0.4565038498812918,
+    "library_loss": 0.0037578337951263453
+   },
+   "1.2": {
+    "peak_present": 5482.125,
+    "caf_wait": 0.8802311852060452,
+    "caf_p95": 3.460180769470707,
+    "caf_max_queue": 75.625,
+    "caf_abandon": 0.0,
+    "caf_customers": 1386.875,
+    "print_wait": 0.0026213950525875826,
+    "print_loss": 0.0,
+    "lab_loss": 0.4591598050909895,
+    "library_loss": 0.0015835331576962287
+   }
+  },
+  "Students": {
+   "0.8": {
+    "peak_present": 4378.0,
+    "caf_wait": 0.6871911046905346,
+    "caf_p95": 2.825849694265914,
+    "caf_max_queue": 52.5,
+    "caf_abandon": 0.0,
+    "caf_customers": 1092.375,
+    "print_wait": 0.0026321425529987267,
+    "print_loss": 0.0,
+    "lab_loss": 0.38632699134770804,
+    "library_loss": 0.0
+   },
+   "1.2": {
+    "peak_present": 6581.5,
+    "caf_wait": 5.110767585430841,
+    "caf_p95": 16.256321656218546,
+    "caf_max_queue": 260.125,
+    "caf_abandon": 0.0,
+    "caf_customers": 1615.25,
+    "print_wait": 0.008719836483048913,
+    "print_loss": 0.0,
+    "lab_loss": 0.5357641753923168,
+    "library_loss": 0.02927172965306675
+   }
+  },
+  "Lunch spread": {
+   "0.8": {
+    "peak_present": 5482.125,
+    "caf_wait": 3.5412995880871376,
+    "caf_p95": 11.70535793860839,
+    "caf_max_queue": 210.5,
+    "caf_abandon": 0.0,
+    "caf_customers": 1386.875,
+    "print_wait": 0.0025816161627206726,
+    "print_loss": 0.0,
+    "lab_loss": 0.45824513509915554,
+    "library_loss": 0.003839264785597615
+   },
+   "1.2": {
+    "peak_present": 5482.125,
+    "caf_wait": 1.4303115673522604,
+    "caf_p95": 5.533686682497496,
+    "caf_max_queue": 96.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1385.375,
+    "print_wait": 0.003861991857155338,
+    "print_loss": 0.0,
+    "lab_loss": 0.4608936295223272,
+    "library_loss": 0.0031780538802988483
+   }
+  },
+  "PCs per lab": {
+   "0.8": {
+    "peak_present": 5479.875,
+    "caf_wait": 2.376669906112184,
+    "caf_p95": 8.702912929620801,
+    "caf_max_queue": 153.0,
+    "caf_abandon": 0.0,
+    "caf_customers": 1387.75,
+    "print_wait": 0.0031320450115640288,
+    "print_loss": 0.0,
+    "lab_loss": 0.5420860527697924,
+    "library_loss": 0.002594548452995469
+   },
+   "1.2": {
+    "peak_present": 5482.625,
+    "caf_wait": 2.4840329944042483,
+    "caf_p95": 9.010992285468287,
+    "caf_max_queue": 154.5,
+    "caf_abandon": 0.0,
+    "caf_customers": 1386.625,
+    "print_wait": 0.001128787060135373,
+    "print_loss": 0.0,
+    "lab_loss": 0.3954511478302168,
+    "library_loss": 0.005206756622577686
+   }
+  },
+  "Attendance": {
+   "0.8": {
+    "peak_present": 4776.0,
+    "caf_wait": 1.6006303734475937,
+    "caf_p95": 5.660122199080585,
+    "caf_max_queue": 99.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1277.75,
+    "print_wait": 0.003154606474940569,
+    "print_loss": 0.0,
+    "lab_loss": 0.4214866763395277,
+    "library_loss": 0.0
+   },
+   "1.2": {
+    "peak_present": 5878.0,
+    "caf_wait": 3.1926442096165477,
+    "caf_p95": 11.4927956727194,
+    "caf_max_queue": 192.875,
+    "caf_abandon": 0.0,
+    "caf_customers": 1428.5,
+    "print_wait": 0.002619191595627155,
+    "print_loss": 0.0,
+    "lab_loss": 0.46391555697415743,
+    "library_loss": 0.016457129989742393
+   }
+  },
+  "Leaving in long gaps": {
+   "0.8": {
+    "peak_present": 5503.375,
+    "caf_wait": 2.3485753868374717,
+    "caf_p95": 9.0994289852249,
+    "caf_max_queue": 151.375,
+    "caf_abandon": 0.0,
+    "caf_customers": 1390.0,
+    "print_wait": 0.0025230110581491035,
+    "print_loss": 0.0,
+    "lab_loss": 0.4755268958165622,
+    "library_loss": 0.007533942731819723
+   },
+   "1.2": {
+    "peak_present": 5464.75,
+    "caf_wait": 2.4547912082877166,
+    "caf_p95": 9.124006777112555,
+    "caf_max_queue": 153.75,
+    "caf_abandon": 0.0,
+    "caf_customers": 1380.625,
+    "print_wait": 0.002455541736651989,
+    "print_loss": 0.0,
+    "lab_loss": 0.44110273687754825,
+    "library_loss": 0.0016791044776119403
+   }
+  },
+  "base": {
+   "peak_present": 5482.125,
+   "caf_wait": 2.771081129730538,
+   "caf_p95": 9.853233107739158,
+   "caf_max_queue": 162.375,
+   "caf_abandon": 0.0,
+   "caf_customers": 1386.875,
+   "print_wait": 0.000965889202840139,
+   "print_loss": 0.0,
+   "lab_loss": 0.4572674886385436,
+   "library_loss": 0.002202911962944331
+  }
+ }
+}

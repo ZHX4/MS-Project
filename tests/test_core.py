@@ -18,6 +18,10 @@ def test_streams_do_not_overlap_and_are_reproducible():
     assert not set(a.random(1000)) & set(b.random(1000))
     assert (rng.stream(7, 3).random(5) == rng.stream(7, 3).random(5)).all()
 
+def test_scalar_and_vector_draws_give_the_same_sequence():
+    a, b = rng.LCG(5), rng.LCG(5); x = [a.random() for _ in range(5000)] + list(a.random(3)) + [a.random()]
+    assert x == list(b.random(5004)) and a.state == b.state
+
 def test_uniformity_tests_accept_the_lcg_and_reject_a_bad_sequence():
     u = rng.LCG(12345).random(20_000)
     for t in (rng.chi2_uniform, rng.ks_uniform, rng.runs_up_down): assert t(u)["p"] > 0.01

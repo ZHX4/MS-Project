@@ -1,0 +1,104 @@
+{
+ "sd_member": {
+  "peak_present": 57.61603851998888,
+  "caf_wait": 0.2224371189879481,
+  "caf_p95": 0.7125708364145249,
+  "caf_max_queue": 11.573108575713922,
+  "caf_abandon": 0.0,
+  "caf_customers": 30.126225679367977,
+  "print_wait": 0.002909252943913774,
+  "print_loss": 0.0,
+  "lab_loss": 0.057373045570471994,
+  "library_loss": 0.01138204340527961
+ },
+ "sd_seed": {
+  "peak_present": 27.047910708300755,
+  "caf_wait": 0.09613621322014439,
+  "caf_p95": 0.3416864808757193,
+  "caf_max_queue": 6.909947063549231,
+  "caf_abandon": 0.0,
+  "caf_customers": 35.65813555948975,
+  "print_wait": 0.0024010422783658863,
+  "print_loss": 0.0,
+  "lab_loss": 0.004819341791878148,
+  "library_loss": 0.010390114990371742
+ },
+ "mean": {
+  "peak_present": 5875.3,
+  "caf_wait": 0.23742685535860525,
+  "caf_p95": 1.2677023569731998,
+  "caf_max_queue": 29.2,
+  "caf_abandon": 0.0,
+  "caf_customers": 1537.35,
+  "print_wait": 0.0014552435633602766,
+  "print_loss": 0.0,
+  "lab_loss": 0.8598151504907074,
+  "library_loss": 0.22653463874035507
+ },
+ "leave_one_out": [
+  {
+   "code": "L1-SM",
+   "students": 735,
+   "bias_slot": 0.11700997732426303,
+   "mae_slot": 0.20829206349206345,
+   "err_total": 0.018615474112855915,
+   "faculty_err": 0.052770944521362474
+  },
+  {
+   "code": "L2-PHY",
+   "students": 400,
+   "bias_slot": 0.20758333333333334,
+   "mae_slot": 0.24366666666666667,
+   "err_total": 0.0,
+   "faculty_err": 0.03359625891179835
+  },
+  {
+   "code": "L2-MAT",
+   "students": 341,
+   "bias_slot": 0.15605474095796681,
+   "mae_slot": 0.2084261974584556,
+   "err_total": 0.0,
+   "faculty_err": 0.02449861260319304
+  },
+  {
+   "code": "L2-CHI",
+   "students": 280,
+   "bias_slot": 0.20385416666666664,
+   "mae_slot": 0.2461875,
+   "err_total": 0.0,
+   "faculty_err": 0.02376067835948228
+  },
+  {
+   "code": "L3-MAT",
+   "students": 207,
+   "bias_slot": 0.2024903381642512,
+   "mae_slot": 0.2552117552334943,
+   "err_total": 3.9055059657452653e-16,
+   "faculty_err": 0.018209827250426566
+  },
+  {
+   "code": "L3-CHI",
+   "students": 240,
+   "bias_slot": 0.20975000000000002,
+   "mae_slot": 0.25875,
+   "err_total": 0.024111675126903553,
+   "faculty_err": 0.02140555073621078
+  },
+  {
+   "code": "ING1",
+   "students": 331,
+   "bias_slot": 0.20802517623363542,
+   "mae_slot": 0.2545035246727089,
+   "err_total": 0.03227219477410457,
+   "faculty_err": 0.029037324708301983
+  },
+  {
+   "code": "ING2",
+   "students": 248,
+   "bias_slot": 0.24313978494623656,
+   "mae_slot": 0.27570362903225804,
+   "err_total": 2.520493021208647e-16,
+   "faculty_err": 0.02356833862822937
+  }
+ ]
+}

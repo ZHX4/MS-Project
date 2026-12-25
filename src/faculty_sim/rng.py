@@ -19,22 +19,26 @@ class LCG:
     """
 
     def __init__(self, seed=1):
-        self.state = int(seed) % M or 1
-        self._buf, self._pos = None, 0
+        self._x = int(seed) % M or 1                 # state at the start of the current block
+        self._u, self._ints, self._pos = (), None, 0
+
+    @property
+    def state(self): return int(self._ints[self._pos - 1]) if self._pos else self._x
 
     def random(self, n=None):
-        if n is None:
-            if self._buf is None or self._pos == _BLOCK:
-                self._buf, self._base, self._pos = (_POW * np.uint64(self.state)) % np.uint64(M), self.state, 0
-            v = int(self._buf[self._pos]); self._pos += 1; self.state = v
-            return v / M
-        self._buf = None
-        out = np.empty(n)
+        if n is None:                                # one number at a time, served from a precomputed block
+            if self._pos == len(self._u):
+                self._x = self.state
+                self._ints = (_POW * np.uint64(self._x)) % np.uint64(M)
+                self._u, self._pos = (self._ints / M).tolist(), 0
+            self._pos += 1
+            return self._u[self._pos - 1]
+        x0, out = self.state, np.empty(n)
         for s in range(0, n, _BLOCK):
             k = min(_BLOCK, n - s)
-            x = (_POW[:k] * np.uint64(self.state)) % np.uint64(M)
-            out[s:s + k] = x / M
-            self.state = int(x[-1])
+            x = (_POW[:k] * np.uint64(x0)) % np.uint64(M)
+            out[s:s + k] = x / M; x0 = int(x[-1])
+        self._x, self._u, self._pos = x0, (), 0
         return out
 
 
