@@ -1,0 +1,103 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--ink:#14283d;--soft:#5b6f84;--line:#c3d0dd;--wall:#8fa3b8;--accent:#1b64be}
+*{box-sizing:border-box}body{margin:0;font:15px Bahnschrift,"DIN Alternate","Segoe UI","DejaVu Sans",sans-serif;color:var(--ink);background:#fff}
+#bar,#bar2{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:8px}
+.set{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+button{font:inherit;color:var(--ink);background:#fff;border:0;padding:7px 12px;cursor:pointer}.set button+button{border-left:1px solid var(--line)}
+button[aria-pressed=true]{background:var(--ink);color:#fff}button:focus-visible{outline:3px solid #84b9f3;outline-offset:-3px}
+#play{background:var(--accent);color:#fff;border-radius:4px;width:84px}
+#clock{font-size:30px;font-variant-numeric:tabular-nums;line-height:1;min-width:84px}#count{color:var(--soft);min-width:190px}#count b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%}#line{cursor:ew-resize;touch-action:none}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--wall);border-radius:4px;padding:8px 10px;font-size:13px;line-height:1.45;display:none;max-width:240px;z-index:2}
+#key{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--soft);font-size:13px;margin:6px 0 0}#key i{display:inline-block;vertical-align:-2px;margin-right:6px}
+</style>
+<div id="bar"><button id="play">Pause</button><span id="clock">07:30</span><span id="count"></span>
+<div class="set" id="speed" role="group" aria-label="Speed"><button data-s="1">1×</button><button data-s="3">3×</button><button data-s="8">8×</button></div></div>
+<div id="bar2"><div class="set" id="days" role="group" aria-label="Day"></div>
+<div class="set" id="mode" role="group" aria-label="Room colour"><button data-m="fill">Seats taken</button><button data-m="closed">CO₂, windows closed</button><button data-m="open">CO₂, ventilated</button></div></div>
+<canvas id="map"></canvas><canvas id="line" tabindex="0" role="slider" aria-label="Time of day" aria-valuemin="450" aria-valuemax="1080"></canvas>
+<div id="key"></div><div id="tip"></div>
+<script>
+const D=__DATA__, W=1240,H=560,LH=92,T0=450,T1=1080,N=600;
+const $=q=>document.querySelector(q),map=$('#map'),line=$('#line'),c=map.getContext('2d'),l=line.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let day='Sun',mode='fill',speed=1,t=still?615:T0,playing=!still,last=0,hover=null,scale=1;
+const names={Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday'};
+// ---- plan: every zone is a rectangle, teaching zones are divided into their real rooms
+const zones={amphi:{x:150,y:26,w:640,h:120,n:'Amphitheatres',cols:7},classroom:{x:150,y:182,w:640,h:200,n:'Classrooms',cols:11},
+ computer_lab:{x:826,y:26,w:396,h:172,n:'Computer labs',cols:6},science_lab:{x:826,y:234,w:396,h:148,n:'Science labs',cols:7},
+ library:{x:150,y:418,w:300,h:124,n:'Library'},cafeteria:{x:486,y:418,w:304,h:124,n:'Cafeteria'},free_lab:{x:826,y:418,w:180,h:124,n:'Free-access PCs'},
+ outdoor:{x:18,y:182,w:112,h:200,n:'Courtyard'}};
+const cells=[];
+for(const [k,z] of Object.entries(zones)){z.k=k;const R=D.rooms.filter(r=>r.kind===k);
+ if(!R.length){z.cells=[cells.push({z,x:z.x,y:z.y,w:z.w,h:z.h,room:null})-1];continue}
+ const cols=z.cols,rows=Math.ceil(R.length/cols),g=4,w=(z.w-g*(cols-1))/cols,h=(z.h-g*(rows-1))/rows;
+ z.cells=R.map((r,i)=>cells.push({z,x:z.x+(i%cols)*(w+g),y:z.y+Math.floor(i/cols)*(h+g),w,h,room:r})-1)}
+const GATE={x:-14,y:500};
+// ---- students: one dot is ten students; dots walk from places that empty to places that fill
+const dots=Array.from({length:N},(_,i)=>({cell:-1,x:GATE.x,y:GATE.y,tx:GATE.x,ty:GATE.y,v:.05+.05*((i*37)%100)/100}));
+let rnd=7;const R=()=>(rnd=rnd*16807%2147483647)/2147483647;
+const at=(a,m)=>{const i=Math.max(0,Math.min(a.length-1,(m-T0)/5)),k=Math.floor(i);return a[k]+((a[k+1]??a[k])-a[k])*(i-k)};
+const slot=m=>m<480||m>=1020?-1:Math.floor((m-480)/90);
+function targets(){const s=slot(t),out=new Array(cells.length).fill(0);
+ for(const [k,z] of Object.entries(zones)){const n=at(D.occ[day][k],t)/10;
+  if(!z.cells[0]&&z.cells[0]!==0)continue;
+  if(cells[z.cells[0]].room===null){out[z.cells[0]]=n;continue}
+  const use=s<0?(t<480?0:5):s,ld=z.cells.map(i=>cells[i].room.load[day][use]),sum=ld.reduce((a,b)=>a+b,0);
+  if(sum)z.cells.forEach((i,j)=>out[i]=n*ld[j]/sum)}
+ // largest remainders: whole dots that add up to the right total
+ const base=out.map(Math.floor);let rest=Math.round(out.reduce((a,b)=>a+b,0))-base.reduce((a,b)=>a+b,0);
+ out.map((v,i)=>[v-base[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.max(rest,0)).forEach(([,i])=>base[i]++);return base}
+function spot(d,i){d.cell=i;if(i<0){d.tx=GATE.x;d.ty=GATE.y+R()*20;return}
+ const q=cells[i],top=q.room?16:q.w<150?46:26;d.tx=q.x+5+R()*(q.w-10);d.ty=q.y+top+R()*Math.max(q.h-top-5,2)}
+function assign(){const want=targets(),have=new Array(cells.length).fill(0),free=[];
+ for(const d of dots){if(d.cell>=0&&have[d.cell]<want[d.cell])have[d.cell]++;else free.push(d)}
+ for(let i=free.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[free[i],free[j]]=[free[j],free[i]]}
+ want.forEach((w,i)=>{while(have[i]<w&&free.length){spot(free.pop(),i);have[i]++}});
+ free.forEach(d=>{if(d.cell!==-1)spot(d,-1)})}
+const mix=(a,b,f)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join()+')';
+const load=r=>{const s=slot(t);return s<0?0:r.load[day][s]};
+const ppm=r=>{const a=r[mode==='open'?'open':'closed'][day];return a[Math.max(0,Math.min(a.length-1,Math.round((t-480)/5)))]};
+function shade(r){if(mode==='fill'){const f=load(r)/r.seats;return f<=0?'#fff':f>1.001?mix([244,190,150],[244,114,48],Math.min(f-1,1)):mix([228,240,252],[106,171,241],f)}
+ const p=ppm(r);return p<=1000?mix([255,255,255],[214,234,222],(p-420)/580):mix([253,222,200],[204,72,20],Math.min((p-1000)/3000,1))}
+const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');
+const F='Bahnschrift,"DIN Alternate","Segoe UI","DejaVu Sans",sans-serif';
+function draw(){c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,W,H);
+ c.lineWidth=1;
+ for(const q of cells){c.fillStyle=q.room?shade(q.room):'#f5f8fb';c.fillRect(q.x,q.y,q.w,q.h);c.strokeStyle=hover===q?'#14283d':'#c3d0dd';c.lineWidth=hover===q?2:1;c.strokeRect(q.x+.5,q.y+.5,q.w-1,q.h-1);
+  if(q.room&&q.w>38){c.fillStyle='#14283d';c.font='10px '+F;c.textAlign='left';c.fillText(q.room.label,q.x+4,q.y+11,q.w-6)}}
+ c.textAlign='left';
+ for(const z of Object.values(zones)){c.fillStyle='#14283d';c.font='600 14px '+F;const open=!D.rooms.some(r=>r.kind===z.k),y=open?z.y+18:z.y-7,x=open?z.x+8:z.x;c.fillText(z.n,x,y);const w=c.measureText(z.n).width;
+  c.fillStyle='#5b6f84';c.font='14px '+F;const n=Math.round(at(D.occ[day][z.k],t)).toLocaleString('en');open&&z.w<150?c.fillText(n,x,y+18):c.fillText(n+(z.k==='library'?' of '+D.library:''),x+w+10,y)}
+ c.fillStyle='#5b6f84';c.font='14px '+F;c.fillText('Main gate',18,470);c.strokeStyle='#8fa3b8';c.lineWidth=3;c.beginPath();c.moveTo(4,482);c.lineTo(4,496);c.moveTo(4,528);c.lineTo(4,542);c.stroke();
+ for(const d of dots){if(d.cell<0&&Math.abs(d.x-d.tx)<3)continue;c.fillStyle=d.cell<0||Math.hypot(d.x-d.tx,d.y-d.ty)>6?'#f47230':'#14283d';c.beginPath();c.arc(d.x,d.y,2.3,0,7);c.fill()}}
+function drawLine(){const w=W,h=LH,X=m=>30+(m-T0)/(T1-T0)*(w-60),Y=v=>h-22-v/6600*(h-32),a=D.present[day];l.setTransform(scale,0,0,scale,0,0);l.clearRect(0,0,w,h);
+ l.beginPath();l.moveTo(X(T0),Y(0));a.forEach((v,i)=>l.lineTo(X(T0+5*i),Y(v)));l.lineTo(X(T1),Y(0));l.fillStyle='#dbe9f8';l.fill();
+ l.save();l.beginPath();l.rect(0,0,X(t),h);l.clip();l.beginPath();l.moveTo(X(T0),Y(0));a.forEach((v,i)=>l.lineTo(X(T0+5*i),Y(v)));l.lineTo(X(T1),Y(0));l.fillStyle='#84b9f3';l.fill();l.restore();
+ l.fillStyle='#5b6f84';l.font='12px '+F;l.textAlign='center';for(let m=480;m<=1080;m+=90){if(m<=1020)l.fillText(clock(m),X(m),h-6);l.fillStyle='#c3d0dd';if(m<=1020)l.fillRect(X(m)-.5,h-22,1,5);l.fillStyle='#5b6f84'}
+ l.strokeStyle='#14283d';l.lineWidth=2;l.beginPath();l.moveTo(X(t),4);l.lineTo(X(t),h-20);l.stroke();l.fillStyle='#14283d';l.beginPath();l.arc(X(t),Y(at(a,t)),5,0,7);l.fill()}
+function status(){$('#clock').textContent=clock(t);$('#count').innerHTML='<b>'+Math.round(at(D.present[day],t)).toLocaleString('en')+'</b> students on campus';line.setAttribute('aria-valuenow',Math.round(t));line.setAttribute('aria-valuetext',clock(t));$('#play').textContent=playing?'Pause':'Play'}
+function key(){const b=(col,s)=>`<span><i style="width:14px;height:14px;background:${col};border:1px solid #c3d0dd"></i>${s}</span>`,o=(col,s)=>`<span><i style="width:9px;height:9px;border-radius:9px;background:${col};vertical-align:0"></i>${s}</span>`;
+ $('#key').innerHTML=o('#14283d','10 students')+o('#f47230','10 students walking')+(mode==='fill'?b('#fff','Empty')+b('#e4f0fc','Few seats taken')+b('#6aabf1','Full')+b('#f47230','More students than the assumed seats'):b('#d6eade','Up to 1000 ppm')+b('#fddec8','Above 1000 ppm')+b('#cc4814','4000 ppm or more'))}
+function press(){for(const [id,at,v] of [['#days','d',day],['#mode','m',mode],['#speed','s',String(speed)]])document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[at]===v))}
+function size(){const w=document.body.clientWidth,r=devicePixelRatio||1;scale=w/W*r;map.width=W*scale;map.height=H*scale;line.width=W*scale;line.height=LH*scale}
+let acc=0;function frame(now){const dt=Math.min(now-last,60);last=now;
+ if(playing){t+=dt*.0105*speed;if(t>=T1){t=T0}}
+ acc+=dt;if(acc>90){acc=0;assign();status();if(hover)tip()}
+ for(const d of dots){const f=still?1:1-Math.pow(1-d.v*Math.min(speed,3),dt/16);d.x+=(d.tx-d.x)*f;d.y+=(d.ty-d.y)*f}
+ draw();drawLine();requestAnimationFrame(frame)}
+let mx=0,my=0;function tip(){const e=$('#tip');if(!hover){e.style.display='none';return}const r=hover.room;let h;
+ if(r)h=`<b>${r.label}</b><br>${zones[r.kind].n.replace(/s$/,'')}, ${r.seats} seats assumed<br>${Math.round(load(r))} students expected now<br>CO₂: ${ppm({...r,open:r.open,closed:r.closed}).toLocaleString('en')} ppm ${mode==='open'?'ventilated (1500 m³/h)':'with closed windows'}`;
+ else h=`<b>${hover.z.n}</b><br>${Math.round(at(D.occ[day][hover.z.k],t)).toLocaleString('en')} students`;
+ e.innerHTML=h;e.style.display='block';e.style.left=Math.min(mx+14,innerWidth-e.offsetWidth-6)+'px';e.style.top=Math.max(4,Math.min(my+14,innerHeight-e.offsetHeight-6))+'px'}
+map.onmousemove=e=>{mx=e.clientX;my=e.clientY;const b=map.getBoundingClientRect(),x=(mx-b.left)*W/b.width,y=(my-b.top)*W/b.width;hover=cells.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)||null;tip()};map.onmouseleave=()=>{hover=null;tip()};
+const seek=e=>{const b=line.getBoundingClientRect();t=Math.max(T0,Math.min(T1-.01,T0+((e.clientX-b.left)*W/b.width-30)/(W-60)*(T1-T0)));status()};
+line.onpointerdown=e=>{line.setPointerCapture(e.pointerId);playing=false;seek(e)};line.onpointermove=e=>{if(e.buttons)seek(e)};
+line.onkeydown=e=>{const s={ArrowRight:5,ArrowLeft:-5,PageUp:30,PageDown:-30}[e.key];if(s){e.preventDefault();playing=false;t=Math.max(T0,Math.min(T1-.01,t+s));status()}};
+$('#play').onclick=()=>{playing=!playing;status()};
+$('#days').innerHTML=Object.entries(names).map(([k,v])=>`<button data-d="${k}">${v}</button>`).join('');
+document.querySelectorAll('.set button').forEach(b=>b.onclick=()=>{const d=b.dataset;if(d.d)day=d.d;if(d.m)mode=d.m;if(d.s)speed=+d.s;press();key();status()});
+window.seekTo=(m,d,k)=>{t=m;if(d)day=d;if(k)mode=k;playing=false;press();key();assign();status()};
+addEventListener('resize',size);size();press();key();status();requestAnimationFrame(n=>{last=n;frame(n)});
+</script>

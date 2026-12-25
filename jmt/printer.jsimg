@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="ISO-8859-1" standalone="no"?>
+<archive xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="printer.jsimg" timestamp="" xsi:noNamespaceSchemaLocation="Archive.xsd">
+<sim disableStatisticStop="false" logDecimalSeparator="." logDelimiter="," logPath="" logReplaceMode="0" maxSamples="5000000" name="printer.jsimg" polling="1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="SIMmodeldefinition.xsd">
+<userClass name="Students" priority="0" referenceSource="Entrance" type="open"/>
+<node name="Entrance"><section className="RandomSource"><parameter array="true" classPath="jmt.engine.NetStrategies.ServiceStrategy" name="ServiceStrategy"><refClass>Students</refClass>
+<subParameter classPath="jmt.engine.NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy"><subParameter classPath="jmt.engine.random.Exponential" name="Exponential"/>
+<subParameter classPath="jmt.engine.random.ExponentialPar" name="distrPar"><subParameter classPath="java.lang.Double" name="lambda"><value>0.4</value></subParameter></subParameter></subParameter></parameter></section><section className="ServiceTunnel"/><section className="Router"><parameter array="true" classPath="jmt.engine.NetStrategies.RoutingStrategy" name="RoutingStrategy"><refClass>Students</refClass>
+<subParameter classPath="jmt.engine.NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/></parameter></section></node>
+<node name="printer"><section className="Queue"><parameter classPath="java.lang.Integer" name="size"><value>10</value></parameter>
+<parameter array="true" classPath="java.lang.String" name="dropStrategies"><refClass>Students</refClass><subParameter classPath="java.lang.String" name="dropStrategy"><value>drop</value></subParameter></parameter>
+<parameter classPath="jmt.engine.NetStrategies.QueueGetStrategies.FCFSstrategy" name="FCFSstrategy"/>
+<parameter array="true" classPath="jmt.engine.NetStrategies.QueuePutStrategy" name="QueuePutStrategy"><refClass>Students</refClass><subParameter classPath="jmt.engine.NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/></parameter></section>
+<section className="Server"><parameter classPath="java.lang.Integer" name="maxJobs"><value>1</value></parameter>
+<parameter array="true" classPath="java.lang.Integer" name="numberOfVisits"><refClass>Students</refClass><subParameter classPath="java.lang.Integer" name="numberOfVisits"><value>1</value></subParameter></parameter>
+<parameter array="true" classPath="jmt.engine.NetStrategies.ServiceStrategy" name="ServiceStrategy"><refClass>Students</refClass>
+<subParameter classPath="jmt.engine.NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy"><subParameter classPath="jmt.engine.random.Exponential" name="Exponential"/>
+<subParameter classPath="jmt.engine.random.ExponentialPar" name="distrPar"><subParameter classPath="java.lang.Double" name="lambda"><value>0.5</value></subParameter></subParameter></subParameter></parameter></section><section className="Router"><parameter array="true" classPath="jmt.engine.NetStrategies.RoutingStrategy" name="RoutingStrategy"><refClass>Students</refClass>
+<subParameter classPath="jmt.engine.NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/></parameter></section></node>
+<node name="Exit"><section className="JobSink"/></node>
+<measure alpha="0.05" name="printer_Students_Queue Time" nodeType="station" precision="0.02" referenceNode="printer" referenceUserClass="Students" type="Queue Time" verbose="false"/>
+<measure alpha="0.05" name="printer_Students_Utilization" nodeType="station" precision="0.02" referenceNode="printer" referenceUserClass="Students" type="Utilization" verbose="false"/>
+<measure alpha="0.05" name="printer_Students_Throughput" nodeType="station" precision="0.02" referenceNode="printer" referenceUserClass="Students" type="Throughput" verbose="false"/>
+<measure alpha="0.05" name="printer_Students_Number of Customers" nodeType="station" precision="0.02" referenceNode="printer" referenceUserClass="Students" type="Number of Customers" verbose="false"/>
+<measure alpha="0.05" name="printer_Students_Drop Rate" nodeType="station" precision="0.02" referenceNode="printer" referenceUserClass="Students" type="Drop Rate" verbose="false"/>
+<connection source="Entrance" target="printer"/><connection source="printer" target="Exit"/>
+</sim>
+<jmodel xsi:noNamespaceSchemaLocation="JModelGUI.xsd"><userClass color="#FF257DE0" name="Students"/><station name="Entrance"><position rotate="false" x="80.0" y="120.0"/></station><station name="printer"><position rotate="false" x="260.0" y="120.0"/></station><station name="Exit"><position rotate="false" x="440.0" y="120.0"/></station></jmodel>
+</archive>
