@@ -34,3 +34,10 @@ def test_no_group_is_in_two_tutorials_at_once():
     d = S[S.type != "L"].assign(g=S.groups.str.split("+")).explode("g")
     clash = d[d.duplicated(["programme", "day", "slot", "g"], keep=False)]
     assert clash[["programme", "day", "slot"]].drop_duplicates().shape[0] <= 6, clash.to_string()
+
+
+def test_subjects_of_the_global_planning_contain_course_words_only():
+    import sys; sys.path.insert(0, str(ROOT / "scripts"))
+    from parse_timetables import COURSE_WORDS
+    words = {w.lower() for x in S[S.source == "D13"].subject for w in x.split()}
+    assert words <= COURSE_WORDS | {"?"}

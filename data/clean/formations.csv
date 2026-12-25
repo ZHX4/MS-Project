@@ -1,7 +1,7 @@
 code,cycle,level,name,department,headcount,sections,groups_excel,groups,groups_timetable,td_excel,td_timetable,tp_excel,tp_timetable,lectures_excel,td_verdict,td_is_total,td,tp
 L1-QC,Licence,L1,Quantum Computing and Quantum technology,Informatique,101,1,3,3,3.0,4,4.0,3,4.0,10,agrees,False,4.0,4.0
 L1-SM,Licence,L1,Sciences de la matière,Tronc commun SM,735,3,27,24,24.0,4,4.0,3,3.0,9,agrees,False,4.0,3.0
-L1-MI,Licence,L1,Mathématiques informatique,Tronc commun MI,1329,3,35,38,38.0,5,5.3,2,1.9,9,agrees,False,5.3,1.9
+L1-MI,Licence,L1,Mathématiques informatique,Tronc commun MI,1329,3,35,38,38.0,5,5.6,2,1.9,9,agrees,False,5.6,1.9
 L2-PHY,Licence,L2,Physique,Physique,400,1,10,10,10.0,6,6.0,3,3.0,8,agrees,False,6.0,3.0
 L2-SI,Licence,L2,Systèmes Informatiques,Informatique,547,1,14,14,,4,,6,,7,no timetable,False,4.0,6.0
 L2-MIAGE,Licence,L2,LICENCE EN MATHÉMATIQUES ET INFORMATIQUE APPLIQUÉES AUX SCIENCES ECONOMIQUES ET DE GESTION,Informatique,40,1,2,2,1.0,24,5.0,4,2.0,9,differs,False,5.0,2.0

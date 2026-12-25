@@ -17,7 +17,7 @@ DAY_OF = {**{k: d for d in DAYS for k in [d.lower()]}, "dim": "Sun", "lun": "Mon
           "mer": "Wed", "jeu": "Thu"}
 STARTUP = r"(?:R|S)?[ :.]*Startup"
 ROOM = re.compile(r"(ED-A ?\d|ED-Lab ?[A-Z]|S\d+-ED|S-Sout|Salle ?\d+|LabPh ?\d+|LabCh ?\d+|"
-                  r"(?:lab|INF) ?\d+|\bL ?\d+|\bR ?\d{1,2}|\bS ?\d+|\bA ?\d\b|\b(?:R|S)[ :]*Startup)", re.I)
+                  r"(?:lab|INF) ?\d+|\bL ?\d+|\bR ?\d{1,2}|\bS ?\d+|\bA ?\d(?![\dC])|\b(?:R|S)[ :]*Startup)", re.I)
 
 
 def norm_room(r):
@@ -69,11 +69,21 @@ def page_code(title):
     return {"ISITN": "M1-ISITN", "ING-2": "ING2"}.get(c, c)
 
 
+COURSE_WORDS = set("""algebra algebr analysis analys ads asd iap ihar ios ms stat phy physics prog db ds pst eco hsse history
+    open sources gen general elect electricity linear li alg math uw ethics 1""".split())
+
+
+def course_only(text):
+    """D13 prints the teacher next to the course: keep course words only, so no name can pass."""
+    words = [w for w in re.findall(r"[A-Za-z]+|\b1\b", ROOM.sub(" ", text)) if w.lower() in COURSE_WORDS]
+    return " ".join(words) or "?"
+
+
 def split_tp(text):
     """Type and text of a group-specific cell, or ('L', text) for a lecture."""
     t = text.strip()
     if re.match(r"\[?(Lab|TP|PW)\b", t, re.I): return "TP", t
-    if re.match(r"\[?(Tut|TD|TUT)\b", t, re.I): return "TD", t
+    if re.match(r"\[?(Tut?|TD|TUT)\b", t, re.I): return "TD", t
     return "L", t
 
 
@@ -233,6 +243,8 @@ def main():
         pages = p.map(grid_page, grid, chunksize=1)
         text = p.map(words_page, [(d, i) for d in ("D06", "D09") for i in range(2)])
     rows = [r for pg in pages for r in assemble(pg)] + [r for t in text for r in t] + manual()
+    for r in rows:
+        if r["source"] == "D13": r["subject"] = course_only(r["subject"])
     seen, uniq = set(), []
     for r in rows:
         key = tuple(r[k] for k in ("programme", "day", "slot", "type", "groups", "rooms"))
