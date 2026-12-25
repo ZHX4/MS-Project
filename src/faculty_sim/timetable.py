@@ -1,0 +1,144 @@
+"""Groups, their weekly schedule, and the reconstruction of missing timetables."""
+from collections import defaultdict
+from dataclasses import dataclass, field
+import numpy as np, pandas as pd
+from .config import PARAMS, ROOT
+
+DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu"]
+CLEAN = ROOT / "data/clean"
+RANK = {"TP": 0, "TD": 1, "L": 2}                  # if a printed timetable has a clash, keep the compulsory session
+SIZE = PARAMS["faculty"]["seats"]
+
+
+def kind(r):
+    if r.startswith(("A", "ED-A")): return "amphi"
+    if r.startswith(("LabPh", "LC")): return "science_lab"
+    if r.startswith(("L", "ED-L")): return "computer_lab"
+    return "unknown" if r == "?" else "classroom"
+
+
+@dataclass
+class Group:
+    programme: str; name: str; size: int
+    plan: dict = field(default_factory=dict)       # (day, slot) -> (type, [rooms])
+
+    def day(self, d): return {s: v for (dd, s), v in self.plan.items() if dd == d}
+
+
+def formations(): return pd.read_csv(CLEAN / "formations.csv", keep_default_na=False, na_values=[""]).set_index("code")
+
+
+def official(): return pd.read_csv(CLEAN / "sessions.csv")
+
+
+def reconstructed(member=0):
+    """Sessions of ensemble member `member` for programmes without an official timetable."""
+    p = CLEAN / "reconstructed.csv"
+    if not p.exists(): return official().iloc[:0]
+    r = pd.read_csv(p); have = set(official().programme)
+    r = r[~r.programme.isin(have)]                 # an official timetable always wins
+    return r[r.member == member % r.member.nunique()] if len(r) else r
+
+
+def sessions(member=0): return pd.concat([official(), reconstructed(member)], ignore_index=True)
+
+
+def group_names(code, n, rows):
+    named = sorted({g for x in rows.groups for g in x.split("+") if g != "*"}, key=lambda g: (g[0], int(g[1:])))
+    return named if len(named) == n else [f"G{i + 1}" for i in range(n)]
+
+
+def build_groups(member=0, scale=1.0, sess=None):
+    f, s = formations(), sessions(member) if sess is None else sess
+    out = []
+    for code, r in f.iterrows():
+        rows = s[s.programme == code]; n = int(r.groups); names = group_names(code, n, rows)
+        total = int(round(r.headcount * scale)); base, extra = divmod(total, n)
+        gs = {g: Group(code, g, base + (i < extra)) for i, g in enumerate(names)}
+        for x in rows.itertuples():
+            for g in (names if x.groups == "*" else x.groups.split("+")):
+                if g not in gs: continue
+                old = gs[g].plan.get((x.day, x.slot))
+                if old is None or RANK[x.type] < RANK[old[0]]: gs[g].plan[x.day, x.slot] = (x.type, x.rooms.split("+"))
+        out += gs.values()
+    return out
+
+
+def slot_presence(groups, attendance=True):
+    """Expected students in class, array day x slot."""
+    a = PARAMS["faculty"]["attendance"]; m = np.zeros((5, 6))
+    for g in groups:
+        for (d, s), (t, _) in g.plan.items(): m[DAYS.index(d), s - 1] += g.size * (a[t] if attendance else 1)
+    return m
+
+
+def room_load(groups):
+    """Expected students per (room, day, slot); a session in several rooms is split equally."""
+    a = PARAMS["faculty"]["attendance"]; load = defaultdict(float)
+    for g in groups:
+        for (d, s), (t, rooms) in g.plan.items():
+            for r in rooms:
+                if r != "?": load[r, d, s] += g.size * a[t] / len(rooms)
+    return load
+
+
+# ---------------------------------------------------------------- reconstruction
+def reconstruct(code, n_groups, n_lect, n_td, n_tp, rng, base=None, taken=None, max_day=5, tries=200):
+    """Random timetable that respects every hard constraint.
+
+    Hard: a room holds one session at a time (rooms used by the official timetable are excluded), lectures gather
+    all groups in a free amphitheatre, a group attends one session at a time and at most `max_day` a day.
+    Soft: slots are drawn with the frequencies seen in the official timetable, and sessions next to another session
+    of the same group are preferred, which gives compact days as in real timetables.
+    """
+    base = official() if base is None else base
+    freq = np.ones((5, 6))
+    for x in base.itertuples(): freq[DAYS.index(x.day), x.slot - 1] += 1
+    used0 = {(r, DAYS.index(x.day), x.slot - 1) for x in base.itertuples() for r in x.rooms.split("+") if r != "?"}
+    if taken: used0 |= taken
+    pool = defaultdict(list)
+    for r in sorted({r for x in base.rooms for r in x.split("+")}): pool[kind(r)].append(r)
+    cells = [(d, s) for d in range(5) for s in range(6)]
+    for _ in range(tries):
+        used, busy, rows = set(used0), np.zeros((n_groups, 5, 6), bool), []
+
+        def place(groups, rtype, typ):
+            sub = busy[groups]; load = sub.sum(2).max(0); w = np.zeros(30)
+            for i, (d, s) in enumerate(cells):
+                if sub[:, d, s].any() or load[d] >= max_day: continue
+                if typ == "L" and sum(1 for q in rows if q[2] == "L" and q[0] == d) >= 3: continue
+                if not any((r, d, s) not in used for r in pool[rtype]): continue
+                near = (s > 0 and sub[:, d, s - 1].any()) or (s < 5 and sub[:, d, s + 1].any())
+                w[i] = freq[d, s] * (3 if near else 1)
+            if not w.any(): return False
+            d, s = cells[rng.choice(30, p=w / w.sum())]
+            free = [r for r in pool[rtype] if (r, d, s) not in used]
+            r = free[rng.integers(len(free))]
+            used.add((r, d, s)); busy[groups, d, s] = True; rows.append((d, s, typ, groups, r))
+            return True
+
+        ok = all(place(list(range(n_groups)), "amphi", "L") for _ in range(n_lect))
+        jobs = [(g, t) for g in range(n_groups) for t in ["TP"] * n_tp + ["TD"] * n_td]
+        for j in rng.permutation(len(jobs)) if ok else []:
+            g, t = jobs[j]
+            if not place([g], "classroom" if t == "TD" else "computer_lab", t): ok = False; break
+        if ok:
+            df = pd.DataFrame([dict(source="RECON", programme=code, day=DAYS[d], slot=s + 1, type=t,
+                                    groups="*" if len(g) > 1 or n_groups == 1 else f"G{g[0] + 1}", rooms=r, subject="reconstructed")
+                               for d, s, t, g, r in rows])
+            return df, used - used0
+    raise RuntimeError(f"no feasible timetable found for {code}")
+
+
+def leave_one_out(code, rng, runs=20):
+    """Hide a known programme, reconstruct it, and compare the number of its students in class per (day, slot)."""
+    f, s = formations(), official(); r = f.loc[code]; true = s[s.programme == code]; n = int(r.groups)
+    names = group_names(code, n, true)
+    per = lambda t: int(round(sum(n if g == "*" else len(g.split("+")) for g in true[true.type == t].groups) / n))
+    one = lambda df: slot_presence([g for g in build_groups(sess=df) if g.programme == code])
+    T = one(true); R = np.array([one(reconstruct(code, n, per("L"), per("TD"), per("TP"), rng, base=s[s.programme != code])[0]) for _ in range(runs)])
+    whole = slot_presence(build_groups(sess=s))
+    return dict(code=code, students=int(r.headcount), true=T, recon=R,
+                bias_slot=float(np.abs(R.mean(0) - T).mean() / r.headcount), mae_slot=float(np.abs(R - T).mean() / r.headcount),
+                err_total=float(abs(R.sum((1, 2)).mean() - T.sum()) / T.sum()),
+                faculty_err=float(np.abs(R - T).mean() / whole.mean()))
