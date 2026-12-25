@@ -39,16 +39,18 @@ faculty:                    # Model D: the real faculty, driven by the official 
   arrival_lead: {mean: 12.0, sd: 8.0, source: assumed, why: minutes before the first session (a negative draw is a late student)}
   leave_lag: {mean: 6.0, source: assumed, why: exponential minutes between the last activity and the exit}
   lunch_probability: {value: 0.30, source: assumed, why: share of students on campus between 11:30 and 13:30 who use the cafeteria; varied in the sensitivity analysis}
+  lunch_delay: {max: 30.0, source: assumed, why: a student who leaves class at lunch time joins the queue 0 to 30 minutes later; a student in a free gap picks a uniform moment of it}
   print_probability: {value: 0.05, source: assumed, why: share of present students who print on a given day}
   leave_in_gap: {value: 0.35, source: assumed, why: probability of leaving campus when a free gap is at least two slots long}
-  cafeteria_counters: {value: 10, source: assumed, why: the brief's 3 counters serve 1 200 students; the real number is unknown and varied in the sensitivity analysis}
-  printers: {value: 2, source: assumed, why: real number unknown}
-  library_seats: {value: 300, source: assumed, why: real number unknown; the brief's 80 seats scaled by population then rounded down}
+  cafeteria_counters: {value: 18, source: assumed, why: same counters per student as the brief (3 for 1 200) applied to 7 379 students; varied in the sensitivity analysis}
+  printers: {value: 6, source: assumed, why: same ratio as the brief (1 for 1 200)}
+  meal: {mean: 20.0, source: assumed, why: minutes spent eating after being served, exponential}
+  library_seats: {value: 490, source: assumed, why: same ratio as the brief (80 for 1 200)}
   seats:
     source: assumed
     why: Brief values; real capacities were not provided, so occupation above 100 percent means the assumed size is too small
-    amphi: 200
+    amphi: 400                # the brief says 200, but single sections of up to 547 students meet in one amphitheatre
     classroom: 40
     computer_lab: 30
     science_lab: 30
-  volume_m3: {amphi: 1200.0, classroom: 200.0, computer_lab: 200.0, science_lab: 200.0, source: assumed, why: classroom from the brief; amphitheatres 6 m3 per seat}
+  volume_m3: {amphi: 2400.0, classroom: 200.0, computer_lab: 200.0, science_lab: 200.0, source: assumed, why: classroom from the brief; amphitheatres 6 m3 per seat}
