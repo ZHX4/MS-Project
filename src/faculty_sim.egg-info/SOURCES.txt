@@ -1,0 +1,16 @@
+README.md
+pyproject.toml
+src/faculty_sim/__init__.py
+src/faculty_sim/co2.py
+src/faculty_sim/config.py
+src/faculty_sim/markov.py
+src/faculty_sim/petri.py
+src/faculty_sim/queues.py
+src/faculty_sim/rng.py
+src/faculty_sim/variates.py
+src/faculty_sim.egg-info/PKG-INFO
+src/faculty_sim.egg-info/SOURCES.txt
+src/faculty_sim.egg-info/dependency_links.txt
+src/faculty_sim.egg-info/top_level.txt
+tests/test_core.py
+tests/test_timetables.py

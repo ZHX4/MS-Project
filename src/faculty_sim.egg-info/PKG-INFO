@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: faculty-sim
+Version: 0.1.0
+Summary: Simulation of the Faculty of Sciences, Université Ferhat Abbas Sétif 1
+Requires-Python: >=3.11
