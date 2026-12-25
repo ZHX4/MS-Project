@@ -1,0 +1,596 @@
+# Hand transcription of the timetables whose PDF cells are merged (D03, D05, D07, D10) and of the
+# lecture blocks of D06. Teacher names are deliberately omitted.
+# Format:  @ SOURCE PROGRAMME   then   DAY SLOT[-SLOT] TYPE GROUPS ROOM[+ROOM] SUBJECT
+# TYPE: L lecture, TD tutorial, TP lab.  GROUPS: * = whole programme.  ROOM: ? = not printed.
+# Slots: 1=08:00 2=09:30 3=11:00 4=12:30 5=14:00 6=15:30
+@ D03 L2-PHY
+Sun 1-2 TP G1,G2 LabPh03+LabPh04+LabPh01+LabPh02 Vibration/Optique
+Sun 1 TP G10 L13 Programmation
+Sun 1 TD G9 S08 Mécanique analytique
+Sun 1 TD G5 S-Startup Vibration
+Sun 1 TD G3 S14 Probabilités
+Sun 1 TD G4 S15 Ondes
+Sun 2 TD G10 S08 Mécanique analytique
+Sun 2 TD G6 S-Startup Vibration
+Sun 2 TD G4 S15 Probabilités
+Sun 2 TD G3 S14 Ondes
+Sun 4 L * A3 Ondes dans la matière
+Sun 5-6 TP G7,G8 LabPh03+LabPh04+LabPh01+LabPh02 Vibration/Optique
+Sun 5 TP G5 L13 Programmation
+Sun 6 TP G6 L13 Programmation
+Sun 5 TD G6 S08 Probabilités
+Sun 5 TD G1 S15 Optique
+Sun 5 TD G2 S14 Vibration
+Sun 5 TD G9 S-Startup Probabilités
+Sun 6 TD G5 S08 Probabilités
+Sun 6 TD G2 S15 Optique
+Sun 6 TD G1 S14 Vibration
+Sun 6 TD G10 S-Startup Probabilités
+Mon 1 L * A5 Mathématiques 3
+Mon 2 L * A5 Mécanique analytique
+Mon 3 L * A1 Anglais 3
+Mon 5-6 TP G5,G6 LabPh03+LabPh04+LabPh01+LabPh02 Vibration/Optique
+Mon 5 TP G7 L13 Programmation
+Mon 6 TP G8 L13 Programmation
+Mon 5 TD G3 S15 Mécanique analytique
+Mon 5 TD G4 S14 Mathématiques
+Mon 5 TD G9 S-Startup Ondes
+Mon 6 TD G4 S14 Mécanique analytique
+Mon 6 TD G3 S15 Mathématiques
+Mon 6 TD G10 S-Startup Ondes
+Tue 1-2 TP G9,G10 LabPh03+LabPh04+LabPh01+LabPh02 Vibration/Optique
+Tue 1 TD G4 S15 Optique
+Tue 1 TD G3 S14 Vibration
+Tue 1 TD G7 S08 Probabilités
+Tue 1 TD G8 S-Startup Ondes
+Tue 2 TD G3 S14 Optique
+Tue 2 TD G4 S15 Vibration
+Tue 2 TD G8 S-Startup Probabilités
+Tue 2 TD G7 S08 Ondes
+Tue 3 TP G3 L15 Programmation
+Tue 3 TD G1 S14 Probabilités
+Tue 4 TP G4 L15 Programmation
+Tue 4 TD G7 S08 Mécanique analytique
+Tue 4 TD G2 S15 Probabilités
+Tue 5 L * A5 Mécanique analytique
+Tue 6 L * A5 Probabilités et statistiques
+Wed 1 L * A5 Optique géométrique
+Wed 2 L * A5 Vibrations et oscillations
+Wed 4-5 TP G3,G4 LabPh03+LabPh04+LabPh01+LabPh02 Vibration/Optique
+Wed 4 TD G8 S14 Mathématiques
+Wed 4 TD G7 S08 Mathématiques
+Wed 5 TD G1 S08 Mathématiques
+Wed 5 TD G2 S-Startup Ondes
+Wed 5 TD G6 S14 Mécanique analytique
+Wed 5 TD G5 S15 Mathématiques
+Wed 6 TD G2 S-Startup Mathématiques
+Wed 6 TD G1 S08 Ondes
+Wed 6 TD G5 S15 Mécanique analytique
+Wed 6 TD G6 S14 Mathématiques
+Thu 1 TP G9 L07 Programmation
+Thu 1 TD G5 S-Startup Ondes
+Thu 1 TD G6 S08 Optique
+Thu 1 TD G8 S14 Vibration
+Thu 1 TD G7 S15 Optique
+Thu 2 TD G7 S15 Vibration
+Thu 2 TD G8 S14 Optique
+Thu 2 TD G5 S-Startup Optique
+Thu 2 TD G6 S08 Ondes
+Thu 3 TD G8 S14 Mécanique analytique
+Thu 4 TD G10 S15 Optique
+Thu 4 TD G9 S14 Optique
+Thu 5 TP G1 L13 Programmation
+Thu 6 TP G2 L13 Programmation
+Thu 5 TD G2 S08 Mécanique analytique
+Thu 5 TD G10 S14 Vibration
+Thu 5 TD G9 S15 Mathématiques
+Thu 6 TD G1 S08 Mécanique analytique
+Thu 6 TD G9 S15 Vibration
+Thu 6 TD G10 S14 Mathématiques
+@ D03 L3-PHF
+Sun 1 L * A1 Physique statistique
+Sun 2 L * A1 Mécanique quantique II
+Sun 3 TD G5 S-Startup Mécanique quantique
+Sun 4 L * A4 Semi-conducteurs
+Sun 5-6 TP G1,G2 LabPh06+LabPh07 Semi-conducteur
+Mon 1 TD G1 S08 Mécanique quantique
+Mon 1 TD G2 S14 Relativité restreinte
+Mon 1 TD G5 S15 Physique statistique
+Mon 1 TD G6 S-Startup Fonctions spéciales
+Mon 2 TD G2 S14 Mécanique quantique
+Mon 2 TD G1 S08 Relativité restreinte
+Mon 2 TD G6 S-Startup Physique statistique
+Mon 2 TD G5 S15 Fonctions spéciales
+Mon 1-2 TP G3,G4 LabPh06+LabPh07 Semi-conducteur
+Mon 3 TD G6 S14 Mécanique quantique
+Mon 3 TP G3 L14 Analyse des données
+Mon 4 TP G4 L14 Analyse des données
+Tue 1 L * A3 Fonctions spéciales
+Tue 2 L * A3 Relativité restreinte
+Tue 3 L * A6 Entrepreneuriat
+Tue 5 TD G3 S14 Physique statistique
+Tue 5 TD G4 S15 Fonctions spéciales
+Tue 5 TD G6 S08 Relativité restreinte
+Tue 5 TP G5 L13 Analyse des données
+Tue 6 TD G4 S15 Physique statistique
+Tue 6 TD G3 S14 Fonctions spéciales
+Tue 6 TD G5 S08 Relativité restreinte
+Tue 6 TP G6 L13 Analyse des données
+Wed 1 TD G3 S08 Mécanique quantique
+Wed 1 TD G4 S14 Relativité restreinte
+Wed 1 TD G1 S15 Physique statistique
+Wed 1 TD G2 S-Startup Fonctions spéciales
+Wed 2 TD G4 S14 Mécanique quantique
+Wed 2 TD G3 S08 Relativité restreinte
+Wed 2 TD G2 S-Startup Physique statistique
+Wed 2 TD G1 S15 Fonctions spéciales
+Wed 1-2 TP G5,G6 LabPh06+LabPh07 Semi-conducteur
+Wed 3 L * A2 Physique statistique
+Wed 5 L * A1 Mécanique quantique II
+Wed 6 L * A1 Analyse des données
+Thu 1 TP G1 L13 Analyse des données
+Thu 2 TP G2 L13 Analyse des données
+Thu 4 L * A2 Physique des particules
+@ D03 L3-PIM
+Sun 1 TP * LabPh27 Programmation
+Sun 2 TP * LabPh27 Traitement d'image médicale
+Sun 4 L * S-Startup Traitement d'image médicale
+Mon 1 L * S23-ED Echographie ultrasonore
+Mon 2 L * S23-ED Automatique des systèmes biomédicaux
+Mon 4 TP * LabPh26 Echographie ultrasonore
+Mon 5 TP * LabPh27 Programmation
+Tue 1-2 TP * LabPh28+LabPh27 Détection et dosimétrie/Capteurs
+Tue 4 L * S23-ED Capteurs et imagerie médicale
+Tue 5 L * S23-ED Détection et dosimétrie
+Tue 6 L * S23-ED Anglais
+Wed 1 L * S10 Radioprotection radiobiologie
+Wed 4 L * S23-ED Radioprotection radiobiologie
+Wed 5 TD * S23-ED Radioprotection radiobiologie
+Thu 1 L * S22 Anatomie et imagerie médicale
+Thu 2 TD * S22 Ethique et déontologie du travail
+@ D05 L2-CHI
+Sun 1 TD G5 S24 Techniques d'analyse
+Sun 1 TD G6 S29 Chimie organique
+Sun 1 TD G7 S27 Maths appliquées
+Sun 1 TD G8 S28 Ondes et vibrations
+Sun 2 TD G5 S24 Chimie organique
+Sun 2 TD G6 S29 Techniques d'analyse
+Sun 2 TD G7 S27 Ondes et vibrations
+Sun 2 TD G8 S28 Maths appliquées
+Sun 1-2 TP G1 LC12+LC11 Minérale/Organique
+Sun 1-2 TP G3,G4 L15 Méthodes numériques
+Sun 3 L * A1 Chimie organique I
+Sun 5 L * A3 Vibrations ondes optique
+Sun 6 L * A3 Méthodes numériques
+Mon 1 TD G7 S24 Chimie organique
+Mon 1 TD G3 S29 Maths appliquées
+Mon 2 TD G4 S24 Maths appliquées
+Mon 2 TD G8 S29 Chimie organique
+Mon 1-2 TP G2 LC12+LC11 Minérale/Organique
+Mon 3 L * A1 Anglais 3
+Mon 5 TD G5 S24 Chimie minérale
+Mon 5 TD G6 S29 Ondes et vibrations
+Mon 6 TD G5 S24 Ondes et vibrations
+Mon 6 TD G6 S29 Chimie minérale
+Mon 5-6 TP G4 LC12+LC11 Minérale/Organique
+Tue 1 L * A1 Chimie minérale
+Tue 2 L * A1 Techniques d'analyse physico-chimiques
+Tue 3-4 TP G8 LC12+LC11 Minérale/Organique
+Tue 3 TD G4 S24 Techniques d'analyse
+Tue 3 TD G6 S29 Maths appliquées
+Tue 4 TD G3 S24 Techniques d'analyse
+Tue 4 TD G5 S24 Maths appliquées
+Tue 5 TD G1 S27 Maths appliquées
+Tue 5 TD G2 S28 Ondes et vibrations
+Tue 6 TD G1 S27 Ondes et vibrations
+Tue 6 TD G2 S28 Maths appliquées
+Wed 1 L * A1 Chimie organique I
+Wed 2 L * A1 Maths appliquées
+Wed 3 TD G2 S24 Techniques d'analyse
+Wed 3 TD G3 S29 Chimie minérale
+Wed 4 TD G4 S24 Chimie minérale
+Wed 4 TD G1 S29 Techniques d'analyse
+Wed 3-4 TP G6 LC12+LC11 Minérale/Organique
+Wed 5 TD G7 S29 Chimie minérale
+Wed 5 TD G8 S24 Techniques d'analyse
+Wed 6 TD G7 S29 Techniques d'analyse
+Wed 6 TD G8 S24 Chimie minérale
+Wed 5-6 TP G3 LC12+LC11 Minérale/Organique
+Wed 5-6 TP G1,G2 L15 Méthodes numériques
+Thu 1 TD G1 S24 Chimie minérale
+Thu 1 TD G2 S22 Chimie organique
+Thu 2 TD G1 S24 Chimie organique
+Thu 2 TD G2 S22 Chimie minérale
+Thu 1-2 TP G7 LC12+LC11 Minérale/Organique
+Thu 1-2 TP G5,G6 LabPh29 Méthodes numériques
+Thu 3 L * A4 Chimie minérale
+Thu 5 TD G3 S28 Chimie organique
+Thu 5 TD G4 S24 Ondes et vibrations
+Thu 6 TD G3 S24 Ondes et vibrations
+Thu 6 TD G4 S28 Chimie organique
+Thu 5-6 TP G5 LC12+LC11 Minérale/Organique
+Thu 5-6 TP G7,G8 L15 Méthodes numériques
+@ D05 L3-CHI
+Sun 1 L * A3 Thermodynamique
+Sun 2 L * A3 Spectroscopie
+Sun 4 TD G2 S29 Thermodynamique
+Sun 5 TD G2 S24 Spectroscopie
+Sun 5 TD G1 S29 Thermodynamique
+Sun 6 TD G1 S29 Spectroscopie
+Sun 5-6 TP G5 LC14+L15 Analytique/Modélisation
+Mon 1 L * A1 Chimie analytique II
+Mon 2 L * A1 Chimie organique III
+Mon 5 TD G1 S27 Chimie organique III
+Mon 5 TD G2 S28 Chimie analytique
+Mon 6 TD G1 S27 Chimie analytique
+Mon 6 TD G2 S28 Chimie organique III
+Mon 5-6 TP G4 LC14+L15 Analytique/Modélisation
+Tue 1 TD G5 S29 Chimie organique III
+Tue 1 TD G6 S24 Thermodynamique
+Tue 2 TD G5 S29 Thermodynamique
+Tue 2 TD G6 S24 Chimie organique III
+Tue 1-2 TP G1 LC14 Analytique
+Tue 3 L * A6 Entrepreneuriat
+Tue 5 TD G3 S24 Thermodynamique
+Tue 5 TD G4 S29 Spectroscopie
+Tue 6 TD G3 S24 Spectroscopie
+Tue 6 TD G4 S29 Thermodynamique
+Tue 5-6 TP G6 LC14 Analytique
+Wed 1 TD G3 S24 Chimie analytique
+Wed 1 TD G4 S29 Chimie organique III
+Wed 2 TD G3 S24 Chimie organique III
+Wed 2 TD G4 S29 Chimie analytique
+Wed 1-2 TP G2 LC14+L15 Analytique/Modélisation
+Wed 1-2 TP G1 L13 Modélisation
+Wed 3-4 TP G6 L15 Modélisation
+Wed 5 L * A3 Thermodynamique
+Wed 6 L * A3 Chimie analytique II
+Thu 1 L * A6 Matériaux
+Thu 2 L * A6 Spectroscopie
+Thu 3 L * A5 Chimie organique III
+Thu 5 TD G5 S29 Spectroscopie
+Thu 5 TD G6 S27 Chimie analytique
+Thu 6 TD G5 S29 Chimie analytique
+Thu 6 TD G6 S27 Spectroscopie
+Thu 5-6 TP G3 LC14+L07 Analytique/Modélisation
+@ D06 L2-MAT
+Sun 1 L * A6 Analysis 3
+Sun 2 L * A6 Numerical analysis 1
+Sun 3 L * A6 Topology
+Mon 5 L * A1 Algebra 3
+Mon 6 L * A1 Introduction to LaTeX
+Tue 5 L * A1 Topology
+Tue 6 L * A1 Analysis 3
+Thu 3 L * A6 Mathematical logic
+Thu 4 L * A6 Scientific computing with Python
+@ D06 L3-MAT
+Sun 5 L * A6 Measure and integration
+Sun 6 L * A6 Ordinary differential equations
+Mon 1 L * A6 Normed vector spaces
+Mon 2 L * A6 Equations of mathematical physics
+Tue 1 L * A6 Measure and integration
+Tue 2 L * A6 Ordinary differential equations
+Wed 3 L * A6 Unconstrained optimization
+@ D07 M1-PEER
+Sun 1 L * S17-ED Echangeurs de chaleur
+Sun 3 TP * LabPh06 Modélisation et simulation
+Sun 4 L * S17-ED Semi-conducteurs
+Mon 1 TP * LabPh29 Programmes open source
+Mon 2 TP * LabPh29 Programmes open source
+Mon 3 TP * L13 IA et machine learning
+Mon 5 L * S17-ED Transfert de chaleur
+Mon 6 TD * S17-ED Transfert de chaleur
+Tue 1 TD * S17-ED Echangeurs de chaleur
+Tue 2 L * S17-ED Modélisation et simulation
+Tue 4 TD * S17-ED Biomasse et combustion
+Wed 1 L * S17-ED Aérodynamique
+Wed 2 TD * S17-ED Aérodynamique
+Wed 3 L * S17-ED Biomasse et combustion
+Wed 5 L * S17-ED Semi-conducteurs
+Wed 6 TD * S17-ED Semi-conducteurs
+Thu 1 TP * LabPh06 Maîtrise de l'énergie
+Thu 2 TP * LabPh06 Maîtrise de l'énergie
+Thu 3 L * S17-ED Nucléaire source d'énergie
+Thu 5 L * S-Startup Maîtrise de l'énergie
+@ D07 M2-PEER
+Sun 2 L * S17-ED Systèmes énergétiques intelligents
+Sun 3 L * S17-ED Milieux poreux
+Sun 5 L * S17-ED Analyse et optimisation
+Sun 6 L * S17-ED Gestion de projet
+Mon 1 L * S17-ED Energie solaire et géothermie
+Mon 2 TD * S17-ED Energie solaire et géothermie
+Mon 4 TP * LabPh06 Analyse et optimisation
+Mon 5 TP * LabPh06 Analyse et optimisation
+Mon 6 TP * LabPh06 Logiciels de dimensionnement
+Tue 4 L * S18-ED Matériaux fonctionnels
+Tue 5 L * S17-ED Hydrogène vert
+Tue 6 TD * S17-ED Hydrogène vert
+Wed 4 L * S28 Capteurs et instrumentation
+Wed 5-6 TP * LabPh30 Capteurs et instrumentation
+Thu 1 L * S17-ED Matériaux fonctionnels
+Thu 2 TD * S17-ED Matériaux fonctionnels
+Thu 5 L * S17-ED Bioénergétique
+Thu 6 TD * S17-ED Bioénergétique
+@ D07 M1-PMAT
+Sun 1 L * S18-ED Interaction rayonnement-matière
+Sun 2 TD * S18-ED Interaction rayonnement-matière
+Sun 5 L * S18-ED Physique du solide
+Sun 6 L * S18-ED Physique du solide
+Mon 3 L * S18-ED Traitement de signal
+Mon 5 L * S18-ED Métallurgie physique
+Mon 6 TD * S18-ED Métallurgie physique
+Tue 1 L * S18-ED Semi-conducteurs
+Tue 2 TD * S18-ED Semi-conducteurs
+Tue 3 TD * S17-ED Physique du solide
+Tue 5-6 TP * LabPh29 IA et machine learning
+Wed 1-2 TP * LabPh29 Logiciels libres
+Wed 3 TD * S18-ED Traitement de signal
+Thu 1 L * S18-ED Mécanique quantique
+Thu 2 TD * S18-ED Mécanique quantique
+Thu 4 L * S18-ED Matériaux diélectriques
+Thu 5 TD * S18-ED Matériaux diélectriques
+@ D07 M2-PMAT
+Sun 1-2 TP * LabPh22 Caractérisation des matériaux
+Sun 4 L * S18-ED Caractérisation des matériaux
+Sun 5 TP * LabPh21 AI and materials science
+Mon 1 L * S18-ED Matériaux innovants
+Mon 2 TD * S18-ED Matériaux innovants
+Mon 4 L * S18-ED Théories et modélisation
+Tue 1-2 TP * LabPh22 Synthèse des matériaux
+Tue 3 L * S18-ED Synthèse des matériaux
+Tue 5 L * S18-ED Matériaux photoniques
+Tue 6 TD * S18-ED Matériaux photoniques
+Wed 1 L * S18-ED Energies renouvelables
+Wed 2 TD * S18-ED Energies renouvelables
+Wed 4 L * S18-ED Théories et modélisation
+Wed 5 TD * S18-ED Théories et modélisation
+Thu 3 L * ED-A3 Entrepreneuriat
+Thu 4 L * S19-ED Optoélectronique
+Thu 5 TD * S23-ED Optoélectronique
+@ D07 M1-PRAY
+Sun 1 L * S19-ED Mécanique quantique
+Sun 2 L * S19-ED Mécanique quantique
+Sun 3 L * S19-ED Physique nucléaire I
+Sun 5-6 TP * ? Logiciel open source
+Mon 1 TP * ? Programmation
+Mon 2 TP * ? Programmation
+Mon 4 L * S17-ED Physique nucléaire I
+Mon 5 L * S19-ED Physique atomique
+Mon 6 L * S19-ED Physique atomique
+Tue 1 L * S19-ED Optique quantique et lasers
+Tue 2 L * S19-ED Optique quantique et lasers
+Tue 4 TP * ? IA et machine learning
+Wed 3 TD * S19-ED Mécanique quantique
+Wed 5 TP * LabPh28 Travaux de labo
+Wed 6 TP * LabPh28 Travaux de labo
+Thu 1 L * S19-ED Eléments d'astrophysique
+Thu 2 L * S19-ED Particules élémentaires
+@ D07 M2-PRAY
+Sun 4 L * S19-ED Dosimétrie et radioprotection
+Sun 5 TD * S19-ED Dosimétrie et radioprotection
+Sun 6 TD * S19-ED Réacteurs et neutronique
+Mon 1 L * S19-ED Détection et mesure
+Mon 2 TD * S19-ED Détection et mesure
+Mon 4 L * S19-ED Instruments d'observation
+Tue 1 TP * LabPh06 Physique numérique
+Tue 3 L * S19-ED Effets biologiques des rayonnements
+Tue 5 L * S19-ED Réacteurs et neutronique
+Tue 6 L * S19-ED Réacteurs et neutronique
+Wed 1 L * S19-ED Spectroscopie
+Wed 2 TD * S19-ED Spectroscopie
+Wed 5 L * S19-ED Télécommunication optique
+Wed 6 TD * S19-ED Télécommunication optique
+Thu 3 L * ED-A3 Entrepreneuriat
+Thu 5 L * S19-ED Techniques d'analyse des matériaux
+Thu 6 TD * S19-ED Techniques d'analyse des matériaux
+@ D07 M1-PTH
+Sun 1 L * S19-ED Mécanique quantique
+Sun 2 L * S19-ED Mécanique quantique
+Sun 3 L * S20-ED Théorie quantique des champs
+Sun 5 L * S-PhysTh Symétrie en mécanique quantique
+Sun 6 L * S-PhysTh Physique statistique quantique
+Mon 1 TP * LabPh29 Programmation
+Mon 2 TP * LabPh29 Programmation
+Mon 3 TP * LabPh29 IA et machine learning
+Mon 5 L * S11 Théorie du solide
+Mon 6 L * S11 Théorie du solide
+Tue 1 L * S22 Théorie quantique des champs
+Tue 2 L * S22 Théorie quantique des champs
+Tue 4 L * S-PhysTh Physique statistique quantique
+Tue 5 L * S-PhysTh Physique statistique quantique
+Wed 3 L * S19-ED Mécanique quantique
+Wed 5 L * S-PhysTh Méthodes mathématiques
+Wed 6 L * S-PhysTh Méthodes mathématiques
+@ D07 M2-PTH
+Sun 2 L * S-PhysTh Techniques de simulation
+Sun 3 TP * S-PhysTh Techniques de simulation
+Mon 1 L * S-PhysTh Etude des plasmas
+Mon 2 L * S-PhysTh Etude des plasmas
+Mon 3 L * S-PhysTh Intégrale de chemin
+Tue 1 L * S-PhysTh Théorie du solide 2
+Tue 2 TD * S-PhysTh Théorie du solide 2
+Tue 3 TD * S-PhysTh Intégrale de chemin
+Wed 1 TD * S-PhysTh Etude des plasmas
+Wed 2 L * S-PhysTh Particules élémentaires 2
+Wed 3 TD * S-PhysTh Particules élémentaires 2
+Thu 1 L * S-PhysTh Cosmologies
+Thu 2 L * S-PhysTh Cosmologies
+Thu 3 L * ED-A3 Entrepreneuriat
+Thu 5 L * S-PhysTh Structure nucléaire
+Thu 6 TD * S-PhysTh Structure nucléaire
+@ D07 M1-PMED
+Sun 2 TP * ? Imagerie médicale I
+Sun 4 L * S20-ED Imagerie médicale I
+Sun 5 TD * S20-ED Imagerie médicale I
+Sun 6 L * S20-ED Anglais
+Mon 1 L * S20-ED Physique des radiations I
+Mon 2 L * S20-ED Physique des radiations I
+Mon 4 TD * S20-ED Physique des radiations I
+Mon 6 TP * LabPh27 IA et machine learning
+Tue 1 TP * ? Langage de programmation
+Tue 3 L * S20-ED Radioprotection
+Tue 5 L * S20-ED Radioprotection
+Tue 6 TD * S20-ED Radioprotection
+Wed 1 L * S20-ED Physique de la radiologie
+Wed 2 L * S20-ED Physique de la radiologie
+Wed 4 TD * S20-ED Physique de la radiologie
+Thu 4 L * S20-ED Méthodologie de recherche
+Thu 5 L * S20-ED Logiciels libres
+@ D07 M2-PMED
+Sun 1 L * S20-ED Médecine nucléaire
+Sun 2 TD * S20-ED Médecine nucléaire
+Sun 4 TP * ? Médecine nucléaire
+Sun 5-6 TP * LabPh21 IA en physique médicale
+Mon 1 TP * ? Radio-oncologie
+Mon 2 TP * ? Radiobiologie
+Mon 5 L * S20-ED IA en physique médicale
+Tue 1 L * S20-ED Radio-oncologie
+Tue 2 L * S20-ED Radio-oncologie
+Tue 4 TD * S20-ED Radiobiologie
+Wed 3 L * S20-ED Anatomie et physiologie
+Wed 5 L * S20-ED Développement professionnel
+Wed 6 L * S20-ED Développement professionnel
+Thu 1 L * S20-ED Radiobiologie
+Thu 2 TD * S20-ED Radio-oncologie
+Thu 3 L * ED-A3 Entrepreneuriat
+@ D10 M1-CPH
+Sun 1 L * S37 Chimie quantique
+Sun 3 L * S27 Thermodynamique appliquée
+Sun 5-6 TP G1 LC15+LC13 Chimie-physique/Electrochimie
+Mon 1 L * S27 Electrochimie approfondie
+Mon 2 L * S27 Thermodynamique appliquée
+Mon 4 L * S28 Techniques d'analyses
+Tue 1-2 TP G2 LC15+LC13 Chimie-physique/Electrochimie
+Tue 3 L * S27 Chimie quantique
+Tue 5-6 TP * L15 Mathématiques appliquées à la chimie
+Wed 1 L * S27 Electrochimie approfondie
+Wed 2 L * S27 Thermodynamique appliquée
+Wed 3 L * S27 Propriétés des matériaux
+Wed 5 L * S27 Mathématiques appliquées à la chimie
+Wed 6 L * S27 Recherche bibliographique
+Thu 1 L * S27 Chimie quantique
+Thu 2 L * S27 Nanosciences
+Thu 3 L * S27 Techniques d'analyses
+Thu 5-6 TP * LabPh29 IA et machine learning
+@ D10 M1-CEN
+Sun 2 L * S22-ED Oxydation avancée
+Sun 3 L * S22-ED Electrochimie appliquée
+Sun 5 L * S21-ED Hydrochimie
+Sun 6 L * S21-ED Législation environnementale
+Mon 1 L * S22-ED Procédés membranaires
+Mon 2 L * S22-ED Chimie de l'eau
+Mon 3 L * S22-ED Oxydation avancée
+Mon 5-6 TP * LC15+LC14 Chromatographie/Analyse des eaux
+Tue 1 L * S22-ED Procédés membranaires
+Tue 2 L * S22-ED Electrochimie appliquée
+Tue 3 L * S22-ED Electrochimie appliquée
+Wed 3 L * S22-ED Chimie de l'eau
+Wed 5-6 TP * LC14 Electrochimie appliquée
+Thu 1 L * S22-ED Chromatographie
+Thu 2 L * S22-ED Eléments de microbiologie
+Thu 3-4 TP * LabPh29 IA et machine learning
+@ D10 M1-CAN
+Sun 1 L * S24-ED Chimie analytique
+Sun 2 L * S24-ED Méthodes d'analyse quantitative
+Sun 4 L * S24-ED Synthèse de produits
+Mon 1-2 TP * LC15+LC14 Analyse physicochimique/Chimie analytique
+Mon 4 L * S28 Méthodes physico-chimiques
+Tue 2-3 TP * LabPh29 IA et machine learning
+Tue 4 L * S27 Caractérisation par DRX
+Wed 1 L * S22-ED Chimie analytique
+Wed 2 L * S37-ED Méthodes d'analyse quantitative
+Wed 3 L * S37-ED Logiciels libres
+Thu 1 L * S29 Caractérisation par DRX
+Thu 2 L * S29 Synthèse de produits
+Thu 3 L * S27 Méthodes physico-chimiques
+@ D10 M1-CPM
+Sun 1-2 TP * LabPh29 IA et machine learning
+Sun 3 L * S28 Chimie organique hétérocyclique
+Sun 5 L * S28 Biochimie
+Sun 6 L * S28 Législation pharmaceutique
+Mon 1 L * S28 Méthodes spectroscopiques
+Mon 2 L * S28 Chimie organique hétérocyclique
+Mon 3 L * S28 Pharmacie galénique
+Mon 5 L * S24-ED Chimie organique hétérocyclique
+Tue 1 L * S28 Molécules bioactives
+Tue 2 L * S28 Molécules bioactives
+Tue 3 L * S28 Microbiologie
+Tue 5-6 TP G1 LC13 Méthodes d'extraction
+Wed 1-2 TP G2 LC13+LC21 Extraction/Biochimie
+Wed 3 L * S28 Méthodes spectroscopiques
+Wed 5-6 TP G1 LC13+LC21 Extraction/Biochimie
+Thu 1 L * S28 Pharmacie galénique
+Thu 2 L * S28 Réacteurs chimiques
+Thu 3-4 TP G2 LC15 Méthodes d'extraction
+@ D10 M2-CPH
+Sun 1 L * S23-ED Nanomatériaux
+Sun 2 L * S23-ED Thermodynamique statistique
+Sun 3 L * S23-ED Chimie de coordination
+Mon 1-2 TP * LC25 Caractérisation des matériaux
+Mon 3 L * S23-ED Electrochimie appliquée
+Mon 5-6 TP * LC25 Synthèse des matériaux
+Tue 1 L * S23-ED Electrochimie appliquée
+Tue 2 L * S23-ED Thermodynamique statistique
+Tue 3 L * S23-ED Nanomatériaux
+Tue 5-6 TP * ? Thermodynamique par logiciel
+Wed 1 L * S23-ED Caractérisation de matériaux
+Wed 2 L * S23-ED Chimie de coordination
+Wed 3 L * S32-ED Electrochimie appliquée
+Wed 5-6 TP * ? Thermodynamique par logiciel
+Thu 1 L * S23-ED Caractérisation de matériaux
+Thu 2 L * S23-ED Modélisation moléculaire
+Thu 3 L * ED-A3 Entrepreneuriat
+Thu 5-6 TP * ? Modélisation moléculaire
+@ D10 M2-CAN
+Sun 1 L * S22-ED Techniques spectroscopiques
+Sun 3 L * S24-ED Traitement des eaux
+Sun 5 L * S24-ED Reverse engineering
+Mon 1-2 TP * LC23+LC24 Contrôle qualité/Traitement des eaux
+Mon 3 L * S29 Techniques spectroscopiques
+Mon 5-6 TP * L-Droit Chimiométrie
+Tue 2 L * S38-ED Traitement des eaux
+Tue 5-6 TP * LC23+LC24 Contrôle qualité/Traitement des eaux
+Wed 1 L * S23-ED Techniques microscopiques
+Wed 2 L * S22-ED Traitement des eaux
+Wed 3 L * S24-ED Chimiométrie
+Wed 5-6 TP * LC23 Méthodes séparatives
+Thu 1 L * S23-ED Techniques microscopiques
+Thu 2 L * S21-ED Normes et qualité
+Thu 3 L * ED-A3 Entrepreneuriat
+@ D10 M2-CEN
+Sun 1 L * S21-ED Catalyse et environnement
+Sun 2 L * S21-ED Chimie de l'atmosphère
+Sun 3 L * S21-ED Matériaux et dépollution
+Sun 5-6 TP * LC23 Techniques séparatives
+Mon 1 L * S21-ED Chimie de l'atmosphère
+Mon 2 L * S21-ED Matériaux et dépollution
+Mon 3 L * S21-ED Déchets dangereux
+Mon 5-6 TP * L-Droit Chimiométrie
+Tue 1 L * S21-ED Catalyse et environnement
+Tue 2-3 TP * ? Logiciels open source
+Wed 1 L * S21-ED Catalyse et environnement
+Wed 2 L * S21-ED Déchets dangereux
+Wed 3 L * S24-ED Chimiométrie
+Wed 5 L * S22-ED Capteurs chimiques
+Thu 1 L * S21-ED Energies renouvelables
+Thu 3 L * ED-A3 Entrepreneuriat
+Thu 5-6 TP * LC14 Techniques séparatives
+@ D10 M2-CPM
+Sun 1-2 TP G2 LC23+LC13 Thérapeutique/Formulations
+Sun 3 L * S29 Couplage d'analyse
+Sun 5 L * S24-ED Chimie thérapeutique 2
+Mon 1 L * S24-ED Reverse engineering
+Mon 2 L * S24-ED Biopharmacie
+Mon 3 L * S24-ED Couplage d'analyse
+Mon 5-6 TP * ? Logiciels libres
+Tue 1 L * S24-ED Métrologie et validation
+Tue 2 L * S24-ED Chimie thérapeutique 2
+Tue 3 L * S24-ED Polymères et médicaments
+Tue 5-6 TP * ? Logiciels libres
+Wed 1 L * S24-ED Métrologie et validation
+Wed 2 L * S24-ED Polymères et médicaments
+Wed 4 L * S24-ED Polymères et médicaments
+Thu 1 L * S24-ED Formulations pharmaceutiques
+Thu 2 L * S24-ED Biopharmacie
+Thu 3 L * ED-A3 Entrepreneuriat
+Thu 5-6 TP G1 LC23+LC13 Thérapeutique/Formulations

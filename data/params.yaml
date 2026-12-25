@@ -1,0 +1,54 @@
+# Every numeric input of the study, with its origin.
+# source: default = value given in the project brief; official = faculty document;
+#         assumed = our assumption (justified in 'why'); derived = computed from official data
+brief:                      # Model B: the brief, exactly
+  population: {value: 1200, source: default}
+  teachers: {value: 80, source: default}
+  rooms:
+    amphi: {n: 4, seats: 200, source: default}
+    classroom: {n: 12, seats: 40, source: default}
+    lab: {n: 3, seats: 30, source: default}
+    library: {n: 1, seats: 80, source: default}
+  arrivals_per_min:         # [start, end, rate], minutes after midnight
+    source: default
+    value: [[450, 480, 15], [480, 570, 3], [570, 680, 4], [680, 780, 3], [780, 880, 5], [880, 1080, 1]]
+  stay_h: {mean: 5.0, sd: 1.5, min: 1.0, source: default}
+  sessions: {source: default, value: [[480, 570], [580, 670], [680, 770], [780, 870], [880, 970], [980, 1070]]}
+services:
+  cafeteria: {counters: 3, peak: [690, 810], rate_peak: 2.0, rate_off: 0.3, mean_service: 1.2, source: default}
+  printer: {servers: 1, rate: 0.4, mean_service: 2.0, K: 10, source: default}
+  free_labs: {computers: 90, rate: 0.5, mean_session: 45.0, source: default}
+co2: {volume: 200.0, per_student: 0.018, outdoor: 420.0, q_closed: 100.0, q_open: 1500.0, limit: 1000.0, source: default}
+markov:
+  states: [Classroom, Lab, Library, Cafeteria, Outdoor]
+  source: default
+  P:
+    - [0.60, 0.10, 0.10, 0.10, 0.10]
+    - [0.20, 0.50, 0.10, 0.10, 0.10]
+    - [0.30, 0.10, 0.40, 0.10, 0.10]
+    - [0.40, 0.10, 0.10, 0.30, 0.10]
+    - [0.40, 0.10, 0.15, 0.15, 0.20]
+faculty:                    # Model D: the real faculty, driven by the official timetable
+  sessions: {source: official, value: [[480, 570], [570, 660], [660, 750], [750, 840], [840, 930], [930, 1020]]}
+  attendance:
+    source: assumed
+    why: No attendance register is available. Tutorials and labs are compulsory, lectures are not.
+    L: 0.70
+    TD: 0.90
+    TP: 0.95
+  arrival_lead: {mean: 12.0, sd: 8.0, source: assumed, why: minutes before the first session (a negative draw is a late student)}
+  leave_lag: {mean: 6.0, source: assumed, why: exponential minutes between the last activity and the exit}
+  lunch_probability: {value: 0.30, source: assumed, why: share of students on campus between 11:30 and 13:30 who use the cafeteria; varied in the sensitivity analysis}
+  print_probability: {value: 0.05, source: assumed, why: share of present students who print on a given day}
+  leave_in_gap: {value: 0.35, source: assumed, why: probability of leaving campus when a free gap is at least two slots long}
+  cafeteria_counters: {value: 10, source: assumed, why: the brief's 3 counters serve 1 200 students; the real number is unknown and varied in the sensitivity analysis}
+  printers: {value: 2, source: assumed, why: real number unknown}
+  library_seats: {value: 300, source: assumed, why: real number unknown; the brief's 80 seats scaled by population then rounded down}
+  seats:
+    source: assumed
+    why: Brief values; real capacities were not provided, so occupation above 100 percent means the assumed size is too small
+    amphi: 200
+    classroom: 40
+    computer_lab: 30
+    science_lab: 30
+  volume_m3: {amphi: 1200.0, classroom: 200.0, computer_lab: 200.0, science_lab: 200.0, source: assumed, why: classroom from the brief; amphitheatres 6 m3 per seat}

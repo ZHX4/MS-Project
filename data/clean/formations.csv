@@ -1,0 +1,58 @@
+code,cycle,level,name,department,headcount,sections,groups_excel,groups,groups_timetable,td_excel,td_timetable,tp_excel,tp_timetable,lectures_excel,td_verdict,td_is_total,td,tp
+L1-QC,Licence,L1,Quantum Computing and Quantum technology,Informatique,101,1,3,3,3.0,4,4.0,3,4.0,10,agrees,False,4.0,4.0
+L1-SM,Licence,L1,Sciences de la matière,Tronc commun SM,735,3,27,24,24.0,4,4.0,3,3.0,9,agrees,False,4.0,3.0
+L1-MI,Licence,L1,Mathématiques informatique,Tronc commun MI,1329,3,35,38,38.0,5,5.3,2,1.9,9,agrees,False,5.3,1.9
+L2-PHY,Licence,L2,Physique,Physique,400,1,10,10,10.0,6,6.0,3,3.0,8,agrees,False,6.0,3.0
+L2-SI,Licence,L2,Systèmes Informatiques,Informatique,547,1,14,14,,4,,6,,7,no timetable,False,4.0,6.0
+L2-MIAGE,Licence,L2,LICENCE EN MATHÉMATIQUES ET INFORMATIQUE APPLIQUÉES AUX SCIENCES ECONOMIQUES ET DE GESTION,Informatique,40,1,2,2,1.0,24,5.0,4,2.0,9,differs,False,5.0,2.0
+L2-MBD,Licence,L2,LICENCE EN MÉDECINE & BIG DATA,Informatique,78,1,2,2,2.0,8,0.0,8,4.0,7,TD not labelled in timetable,False,0.0,4.0
+L2-CHI,Licence,L2,Licence Chimie,Chimie,280,1,8,8,8.0,10,5.0,6,4.0,18,differs,False,5.0,4.0
+L2-MAT,Licence,L2,Licence Mathématiques,Mathématiques,341,1,8,8,8.0,7,7.0,2,2.0,9,agrees,False,7.0,2.0
+L3-PHF,Licence,L3,Physique Fondamentale,Physique,195,1,6,6,6.0,4,4.0,2,3.0,11,agrees,False,4.0,3.0
+L3-PIM,Licence,L3,Physique et Imagerie Médicale,Physique,26,1,1,1,,2,2.0,6,6.0,9,agrees,False,2.0,6.0
+L3-SI,Licence,L3,Systèmes Informatiques,Informatique,375,1,10,10,,70,,4,,7,section total (inferred),True,7.0,4.0
+L3-MIAGE,Licence,L3,LICENCE EN MATHÉMATIQUES ET INFORMATIQUE APPLIQUÉES AUX SCIENCES ECONOMIQUES ET DE GESTION,Informatique,24,1,1,1,1.0,7,4.0,0,3.0,8,differs,False,4.0,3.0
+L3-MAT,Licence,L3,Licence Mathématiques,Mathématiques,207,1,6,6,6.0,6,6.0,1,1.0,8,agrees,False,6.0,1.0
+L3-CHI,Licence,L3,Licence Chimie,Chimie,240,1,6,6,6.0,8,4.0,6,2.7,20,differs,False,4.0,2.7
+M1-PEER,Master,M1,Physique Energétique et Energies Renouvelables,Physique,28,1,1,1,,5,5.0,5,6.0,9,agrees,False,5.0,6.0
+M1-PMAT,Master,M1,Physique des Matériaux,Physique,50,1,1,1,,7,7.0,2,4.0,8,agrees,False,7.0,4.0
+M1-PRAY,Master,M1,Physique des Rayonnements,Physique,27,1,1,1,,4,1.0,6,7.0,7,differs,False,1.0,7.0
+M1-PTH,Master,M1,Physique Théorique,Physique,29,1,1,1,,5,0.0,1,3.0,10,TD not labelled in timetable,False,0.0,3.0
+M1-PMED,Master,M1,Physique Médicale,Physique,20,1,1,1,,4,4.0,3,3.0,10,agrees,False,4.0,3.0
+M1-RSD,Master,M1,MASTER EN RÉSEAUX ET SYSTÈMES DISTRIBUÉS,Informatique,106,1,3,3,3.0,12,4.0,6,6.0,8,section total,True,4.0,6.0
+M1-SD,Master,M1,SCIENCE DES DONNÉES,Informatique,109,1,3,3,3.0,12,4.0,5,5.0,9,section total,True,4.0,5.0
+M1-ISITN,Master,M1,INTEROPÉRABILITÉ DES SYSTÈMES D'INFORMATION ET TRANSFORMATION NUMÉRIQUE,Informatique,32,1,1,1,,7,7.0,4,4.0,7,agrees,False,7.0,4.0
+M1-QC,Master,M1,INFORMATIQUE QUANTIQUE,Informatique,30,1,1,1,,4,3.0,5,3.0,8,differs,False,3.0,3.0
+M1-CS,Master,M1,CYBER SECURITY,Informatique,62,1,2,2,2.0,0,0.0,8,8.0,9,agrees,False,0.0,8.0
+M1-AMA,Master,M1,Analyse mathématique et Applications (AMA),Mathématiques,49,1,1,1,,6,6.0,0,0.0,11,agrees,False,6.0,0.0
+M1-EDPA,Master,M1,Equations aux Déérivées Partielles et Applications (EDPA),Mathématiques,46,1,1,1,,6,6.0,1,1.0,10,agrees,False,6.0,1.0
+M1-AA,Master,M1,Algèbre et Applications (AA),Mathématiques,37,1,1,1,,7,7.0,2,2.0,10,agrees,False,7.0,2.0
+M1-CPH,Master,M1,chimie physique,Chimie,60,1,2,2,2.0,9,0.0,8,6.0,18,TD not labelled in timetable,False,0.0,6.0
+M1-CPM,Master,M1,chimie pharmaceutique,Chimie,50,1,2,2,2.0,10,0.0,6,6.0,17,TD not labelled in timetable,False,0.0,6.0
+M1-CAN,Master,M1,Chimie analytique,Chimie,33,1,1,1,,10,0.0,6,4.0,14,TD not labelled in timetable,False,0.0,4.0
+M1-CEN,Master,M1,chimie de l'environnement,Chimie,35,1,1,1,,8,0.0,8,6.0,17,TD not labelled in timetable,False,0.0,6.0
+M2-PEER,Master,M2,Physique Energétique et Energies Renouvelables,Physique,23,1,1,1,,4,4.0,4,5.0,8,agrees,False,4.0,5.0
+M2-PMAT,Master,M2,Physique des Matériaux,Physique,26,1,1,1,,5,5.0,3,5.0,9,agrees,False,5.0,5.0
+M2-PRAY,Master,M2,Physique des Rayonnements,Physique,30,1,1,1,,6,6.0,1,1.0,10,agrees,False,6.0,1.0
+M2-PTH,Master,M2,Physique Théorique,Physique,8,1,1,1,,4,5.0,4,1.0,10,differs,False,5.0,1.0
+M2-PMED,Master,M2,Physique Médicale,Physique,15,1,1,1,,3,3.0,5,5.0,9,agrees,False,3.0,5.0
+M2-RSD,Master,M2,MASTER EN RÉSEAUX ET SYSTÈMES DISTRIBUÉS,Informatique,91,1,3,3,3.0,12,2.0,6,7.0,8,differs,False,2.0,7.0
+M2-SD,Master,M2,SCIENCE DES DONNÉES,Informatique,93,1,3,3,3.0,6,4.0,7,6.0,8,differs,False,4.0,6.0
+M2-ISI,Master,M2,INGÉNIERIE DES SYSTÈMES D'INFORMATION,Informatique,41,1,2,2,2.0,12,4.5,6,2.5,8,differs,False,4.5,2.5
+M2-QC,Master,M2,INFORMATIQUE QUANTIQUE,Informatique,34,1,1,1,,0,0.0,8,2.0,9,agrees,False,0.0,2.0
+M2-CS,Master,M2,CYBER SECURITY,Informatique,19,1,1,1,,4,0.0,5,8.0,8,TD not labelled in timetable,False,0.0,8.0
+M2-AMA,Master,M2,Analyse mathématique et Applications (AMA),Mathématiques,27,1,1,1,,6,5.0,0,0.0,11,differs,False,5.0,0.0
+M2-EDPA,Master,M2,Equations aux Déérivées Partielles et Applications (EDPA),Mathématiques,15,1,1,1,,6,6.0,0,0.0,11,agrees,False,6.0,0.0
+M2-OPT,Master,M2,Optimisation et contrôle,Mathématiques,48,1,1,1,,5,5.0,0,0.0,11,agrees,False,5.0,0.0
+M2-ALG,Master,M2,Algèbre et géométrie,Mathématiques,15,1,1,1,,6,5.0,2,0.0,8,differs,False,5.0,0.0
+M2-CPH,Master,M2,chimie physique,Chimie,30,1,1,1,,5,0.0,4,10.0,8,TD not labelled in timetable,False,0.0,10.0
+M2-CPM,Master,M2,chimie pharmaceutique,Chimie,56,1,2,2,2.0,5,0.0,2,6.0,10,TD not labelled in timetable,False,0.0,6.0
+M2-CAN,Master,M2,Chimie analytique,Chimie,30,1,1,1,,4,0.0,3,8.0,8,TD not labelled in timetable,False,0.0,8.0
+M2-CEN,Master,M2,chimie de l'environnement,Chimie,30,1,1,1,,4,0.0,3,8.0,9,TD not labelled in timetable,False,0.0,8.0
+ING1,Ingénieur,ING 1,(blank in the Excel),Informatique,331,2,10,10,10.0,5,5.3,3,3.0,10,agrees,False,5.3,3.0
+ING2,Ingénieur,ING 2,Informatique Tronc Commun,Informatique,248,1,7,7,7.0,42,6.0,3,3.0,10,section total,True,6.0,3.0
+ING3-IA,Ingénieur,ING 3,INTELLIGENCE ARTIFICIELLE,Informatique,115,1,3,3,3.0,24,4.0,7,7.0,8,differs,False,4.0,7.0
+ING3-GL,Ingénieur,ING 3,GENIE LOGICIEL,Informatique,115,1,3,3,3.0,24,4.0,10,5.0,9,differs,False,4.0,5.0
+ING4-IA,Ingénieur,ING 4,INTELLIGENCE ARTIFICIELLE,Informatique,74,1,2,2,2.0,8,4.0,8,7.0,8,section total,True,4.0,7.0
+ING4-GL,Ingénieur,ING 4,GENIE LOGICIEL,Informatique,52,1,2,2,2.0,6,3.0,8,8.0,8,section total,True,3.0,8.0
+ING5-IA,Ingénieur,ING5,INTELLIGENCE ARTIFICIELLE,Informatique,92,1,3,3,3.0,9,1.0,8,7.7,8,differs,False,1.0,7.7

@@ -1,0 +1,58 @@
+code,excel_level,excel_name,department,timetable
+L1-QC,L1,Quantum Computing and Quantum technology,Informatique,D01
+L1-SM,L1,Sciences de la matière,Tronc commun SM,D02
+L1-MI,L1,Mathématiques informatique,Tronc commun MI,D13
+L2-PHY,L2,Physique,Physique,D03
+L2-SI,L2,Systèmes Informatiques,Informatique,
+L2-MIAGE,L2,LICENCE EN MATHÉMATIQUES ET INFORMATIQUE APPLIQUÉES AUX SCIENCES ECONOMIQUES ET DE GESTION,Informatique,D04
+L2-MBD,L2,LICENCE EN MÉDECINE & BIG DATA,Informatique,D04
+L2-CHI,L2,Licence Chimie,Chimie,D05
+L2-MAT,L2,Licence Mathématiques,Mathématiques,D06
+L3-PHF,L3,Physique Fondamentale,Physique,D03
+L3-PIM,L3,Physique et Imagerie Médicale,Physique,D03
+L3-SI,L3,Systèmes Informatiques,Informatique,
+L3-MIAGE,L3,LICENCE EN MATHÉMATIQUES ET INFORMATIQUE APPLIQUÉES AUX SCIENCES ECONOMIQUES ET DE GESTION,Informatique,D04
+L3-MAT,L3,Licence Mathématiques,Mathématiques,D06
+L3-CHI,L3,Licence Chimie,Chimie,D05
+M1-PEER,M1,Physique Energétique et Energies Renouvelables,Physique,D07
+M1-PMAT,M1,Physique des Matériaux,Physique,D07
+M1-PRAY,M1,Physique des Rayonnements,Physique,D07
+M1-PTH,M1,Physique Théorique,Physique,D07
+M1-PMED,M1,Physique Médicale,Physique,D07
+M1-RSD,M1,MASTER EN RÉSEAUX ET SYSTÈMES DISTRIBUÉS,Informatique,D08
+M1-SD,M1,SCIENCE DES DONNÉES,Informatique,D08
+M1-ISITN,M1,INTEROPÉRABILITÉ DES SYSTÈMES D'INFORMATION ET TRANSFORMATION NUMÉRIQUE,Informatique,D08
+M1-QC,M1,INFORMATIQUE QUANTIQUE,Informatique,D08
+M1-CS,M1,CYBER SECURITY,Informatique,D08
+M1-AMA,M1,Analyse mathématique et Applications (AMA),Mathématiques,D09
+M1-EDPA,M1,Equations aux Déérivées Partielles et Applications (EDPA),Mathématiques,D09
+M1-AA,M1,Algèbre et Applications (AA),Mathématiques,D09
+M1-CPH,M1,chimie physique,Chimie,D10
+M1-CPM,M1,chimie pharmaceutique,Chimie,D10
+M1-CAN,M1,Chimie analytique,Chimie,D10
+M1-CEN,M1,chimie de l'environnement,Chimie,D10
+M2-PEER,M2,Physique Energétique et Energies Renouvelables,Physique,D07
+M2-PMAT,M2,Physique des Matériaux,Physique,D07
+M2-PRAY,M2,Physique des Rayonnements,Physique,D07
+M2-PTH,M2,Physique Théorique,Physique,D07
+M2-PMED,M2,Physique Médicale,Physique,D07
+M2-RSD,M2,MASTER EN RÉSEAUX ET SYSTÈMES DISTRIBUÉS,Informatique,D11
+M2-SD,M2,SCIENCE DES DONNÉES,Informatique,D11
+M2-ISI,M2,INGÉNIERIE DES SYSTÈMES D'INFORMATION,Informatique,D11
+M2-QC,M2,INFORMATIQUE QUANTIQUE,Informatique,D11
+M2-CS,M2,CYBER SECURITY,Informatique,D11
+M2-AMA,M2,Analyse mathématique et Applications (AMA),Mathématiques,D09
+M2-EDPA,M2,Equations aux Déérivées Partielles et Applications (EDPA),Mathématiques,D09
+M2-OPT,M2,Optimisation et contrôle,Mathématiques,D09
+M2-ALG,M2,Algèbre et géométrie,Mathématiques,D09
+M2-CPH,M2,chimie physique,Chimie,D10
+M2-CPM,M2,chimie pharmaceutique,Chimie,D10
+M2-CAN,M2,Chimie analytique,Chimie,D10
+M2-CEN,M2,chimie de l'environnement,Chimie,D10
+ING1,ING 1,,Informatique,D13
+ING2,ING 2,Informatique Tronc Commun,Informatique,D12
+ING3-IA,ING 3,INTELLIGENCE ARTIFICIELLE,Informatique,D12
+ING3-GL,ING 3,GENIE LOGICIEL,Informatique,D12
+ING4-IA,ING 4,INTELLIGENCE ARTIFICIELLE,Informatique,D12
+ING4-GL,ING 4,GENIE LOGICIEL,Informatique,D12
+ING5-IA,ING5,INTELLIGENCE ARTIFICIELLE,Informatique,D12
