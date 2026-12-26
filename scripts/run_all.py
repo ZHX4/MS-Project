@@ -19,7 +19,7 @@ def day_job(a):
     day, k, over, member = a
     r = M.simulate_day(day, SEED, k, member=member, over=over)
     return dict(kpi=r["kpi"], queue=queues_of(r), present=r["present"][::5].tolist(), teachers=float(r["teachers"].max()), door=per5(r["door"]), moves=per5(r["moves"]), lunch=r["lunch"][::5].tolist(),
-                occ={p: v[::5].tolist() for p, v in r["occupancy"].items()}, slotmax={p: [float(v[M.minute(s[0] + 60)]) for s in M.SLOTS.values()] for p, v in r["occupancy"].items()})
+                agronomy=r["agronomy"][::5].tolist(), links={n: float(np.convolve(x, np.ones(10)).max()) for n, x in r["links"].items()}, occ={p: v[::5].tolist() for p, v in r["occupancy"].items()}, slotmax={p: [float(v[M.minute(s[0] + 60)]) for s in M.SLOTS.values()] for p, v in (r["occupancy"] | {"agronomy": r["agronomy"]}).items()})
 
 
 def brief_job(k): r = M.simulate_brief(SEED, k); return dict(kpi=r["kpi"], queue=queues_of(r), entered=r["entered"], present=r["present"][::5].tolist(), occ={p: v[::5].tolist() for p, v in r["occupancy"].items()})
@@ -43,7 +43,7 @@ def save(name, d): (OUT / f"{name}.json").write_text(json.dumps(d, indent=1, def
 def scenarios():
     half, o = T.best_half(), M.default_options()
     return {"Base": {}, "+20% students": dict(scale=1.2), "30 min shift for half": dict(shift=30, shifted=half), "15 min offset for half": dict(shift=15, shifted=half),
-            "Groups keep their room": dict(keep_rooms=True), "Offset and kept rooms": dict(keep_rooms=True, shift=15, shifted=half), "One more kiosk seller": dict(sellers=o["sellers"] + 1)}
+            "Rooms closer together": dict(keep_rooms=True), "Offset and closer rooms": dict(keep_rooms=True, shift=15, shifted=half), "One more kiosk seller": dict(sellers=o["sellers"] + 1)}
 
 
 EARLY = (0, 5, 10, 15)                     # classes end up to this many minutes before time
@@ -52,13 +52,14 @@ SHARES, SELLERS = (.05, .10, .15, .20, .25), (1, 2, 3, 4)
 
 def rooms_job(m):
     a, b = T.sessions(m), T.keep_rooms(m)
-    return [T.close_labs(n, m) for n in range(1, 7)], T.room_changes(T.build_groups(sess=a)), T.room_changes(T.build_groups(sess=b)), int((a.rooms != b.rooms).sum())
+    return [T.close_labs(n, m) for n in range(1, 7)], T.room_changes(T.build_groups(sess=a)), T.room_changes(T.build_groups(sess=b)), int((a.rooms != b.rooms).sum()), *([g(T.build_groups(sess=x)) for x in (a, b)] for g in (T.building_changes, T.metres))
 
 
 def rooms_study(R):
     """Results that need the timetable only: closed computer labs, and room changes before and after the reallocation of classrooms."""
     return dict(labs={str(n): np.mean([r[0][n - 1] for r in R], 0).tolist() for n in range(1, 7)}, consecutive=float(np.mean([r[1][0] for r in R])), changes=float(np.mean([r[1][1] for r in R])),
-                changes_kept=float(np.mean([r[2][1] for r in R])), moved=float(np.mean([r[3] for r in R])))
+                changes_kept=float(np.mean([r[2][1] for r in R])), moved=float(np.mean([r[3] for r in R])),
+                buildings=float(np.mean([r[4][0][1] for r in R])), buildings_after=float(np.mean([r[4][1][1] for r in R])), metres=float(np.mean([r[5][0] for r in R])), metres_after=float(np.mean([r[5][1] for r in R])))
 
 
 def main():
@@ -66,10 +67,10 @@ def main():
     OUT.mkdir(exist_ok=True); t0 = time.time(); say = lambda m: print(f"[{time.time() - t0:5.0f} s] {m}", flush=True)
     base_o = M.default_options()
     sens = {"Students": ("scale", 1.0), "Attendance": ("attendance", None), "Eating out": ("lunch", base_o["lunch"]), "Time outside": ("trip", base_o["trip"]), "Going home in long gaps": ("leave_gap", base_o["leave_gap"]),
-            "Spread of arrivals": ("lead", base_o["lead"]), "Delay before leaving": ("lag", base_o["lag"]), "Kiosk customers": ("kiosk", base_o["kiosk"])}
+            "Spread of arrivals": ("lead", base_o["lead"]), "Delay before leaving": ("lag", base_o["lag"]), "Kiosk customers": ("kiosk", base_o["kiosk"]), "Prayer in the faculty": ("prayer", base_o["prayer"]), "Walking speed": ("speed", base_o["speed"]), "Distance to agronomy": ("agronomy", base_o["agronomy"])}
     def vary(key, v, f):
         if key == "attendance": return {key: {t: min(x * f, 1.0) for t, x in base_o["attendance"].items()}}
-        return {key: (v[0], v[1] * f) if key == "lead" else (v[0] * f, v[1]) if key == "trip" else v * f}
+        return {key: (v[0], v[1] * f) if key == "lead" else (v[0] * f, v[1]) if key in ("trip", "speed") else v * f}
     jobs = {("base", d): [(d, k, {}, None) for k in range(n)] for d in DAYS}
     for name, o in scenarios().items():
         if name != "Base":
@@ -89,9 +90,9 @@ def main():
         brief = pool.map(brief_job, range(30)); q = {m: pool.map(queue_job, [(m, k) for k in range(30)]) for m in ("mm3", "mm1k", "erlang")}
         W = pool.map(queue_job, [("welch", k) for k in range(200)]); study = pool.map(rooms_job, range(30)); say("brief model, queues and rooms")
     base = {d: R["base", d] for d in DAYS}
-    save("base", {d: dict(kpi=summary(b), n_needed={k: A.replications_needed([r["kpi"][k] for r in b]) for k in ("peak_present", "door10", "moves10", "kiosk_wait")}, teachers=A.ci([r["teachers"] for r in b]),
+    save("base", {d: dict(kpi=summary(b), n_needed={k: A.replications_needed([r["kpi"][k] for r in b]) for k in ("peak_present", "door10", "moves10", "link10", "kiosk_wait")}, teachers=A.ci([r["teachers"] for r in b]),
                           present=np.mean([r["present"] for r in b], 0).tolist(), present_hw=[A.ci(c)[1] for c in np.array([r["present"] for r in b]).T],
-                          occ={p: np.mean([r["occ"][p] for r in b], 0).tolist() for p in b[0]["occ"]}, queue={"kiosk": np.mean([r["queue"]["kiosk"] for r in b], 0).tolist()}, **{p: np.mean([r[p] for r in b], 0).tolist() for p in ("door", "moves", "lunch")}, slots={p: np.mean([r["slotmax"][p] for r in b], 0).tolist() for p in b[0]["slotmax"]}) for d, b in base.items()})
+                          occ={p: np.mean([r["occ"][p] for r in b], 0).tolist() for p in b[0]["occ"]}, queue={"kiosk": np.mean([r["queue"]["kiosk"] for r in b], 0).tolist()}, **{p: np.mean([r[p] for r in b], 0).tolist() for p in ("door", "moves", "lunch", "agronomy")}, links={n: float(np.mean([r["links"].get(n, 0) for r in b])) for n in b[0]["links"]}, slots={p: np.mean([r["slotmax"][p] for r in b], 0).tolist() for p in b[0]["slotmax"]}) for d, b in base.items()})
     sc = {}
     for d in DAYS:
         b = base[d][:20]; sc[d] = {"Base": dict(kpi=summary(b), diff=None)}

@@ -3,6 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 import numpy as np, pandas as pd
 from scipy.optimize import linear_sum_assignment
+from .building import away, distance
 from .config import PARAMS, ROOT
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu"]
@@ -90,7 +91,8 @@ def reconstruct(code, n_groups, n_lect, n_td, n_tp, rng, base=None, taken=None, 
     Hard: a room holds one session at a time (rooms used by the official timetable are excluded), lectures gather
     all groups in a free amphitheatre, a group attends one session at a time and at most `max_day` a day.
     Soft: slots are drawn with the frequencies seen in the official timetable, and sessions next to another session
-    of the same group are preferred, which gives compact days as in real timetables.
+    of the same group are preferred, which gives compact days as in real timetables.  Two sessions in a row are never
+    in two different buildings: the official timetable almost always avoids it.
     """
     base = official() if base is None else base
     freq = np.ones((5, 6))
@@ -101,21 +103,26 @@ def reconstruct(code, n_groups, n_lect, n_td, n_tp, rng, base=None, taken=None, 
     for r in sorted({r for x in base.rooms for r in x.split("+")}): pool[kind(r)].append(r)
     cells = [(d, s) for d in range(5) for s in range(6)]
     for _ in range(tries):
-        used, busy, rows = set(used0), np.zeros((n_groups, 5, 6), bool), []
+        used, busy, rows, far = set(used0), np.zeros((n_groups, 5, 6), bool), [], np.zeros((n_groups, 5, 6), int)
+
+        def rooms_for(groups, rtype, d, s):
+            """Free rooms that do not force a change of building just before or after another session."""
+            near = {int(v) for q in (s - 1, s + 1) if 0 <= q < 6 for v in far[groups, d, q] if v}
+            return [r for r in pool[rtype] if (r, d, s) not in used and near <= {1 + away(r)}]
 
         def place(groups, rtype, typ):
             sub = busy[groups]; load = sub.sum(2).max(0); w = np.zeros(30)
             for i, (d, s) in enumerate(cells):
                 if sub[:, d, s].any() or load[d] >= max_day: continue
                 if typ == "L" and sum(1 for q in rows if q[2] == "L" and q[0] == d) >= 3: continue
-                if not any((r, d, s) not in used for r in pool[rtype]): continue
+                if not rooms_for(groups, rtype, d, s): continue
                 near = (s > 0 and sub[:, d, s - 1].any()) or (s < 5 and sub[:, d, s + 1].any())
                 w[i] = freq[d, s] * (3 if near else 1)
             if not w.any(): return False
             d, s = cells[rng.choice(30, p=w / w.sum())]
-            free = [r for r in pool[rtype] if (r, d, s) not in used]
+            free = rooms_for(groups, rtype, d, s)
             r = free[rng.integers(len(free))]
-            used.add((r, d, s)); busy[groups, d, s] = True; rows.append((d, s, typ, groups, r))
+            used.add((r, d, s)); busy[groups, d, s] = True; far[groups, d, s] = 1 + away(r); rows.append((d, s, typ, groups, r))
             return True
 
         ok = all(place(list(range(n_groups)), "amphi", "L") for _ in range(n_lect))
@@ -157,20 +164,20 @@ def shift_clashes(shifted, sess=None):
 
 
 def close_labs(n, member=0):
-    """Close the n busiest computer labs: (weekly sessions they host, sessions that find another free computer lab in the same slot)."""
+    """Close the n busiest computer labs of the faculty: (weekly sessions they host, sessions that find another free one in the same slot)."""
     s = sessions(member); use = defaultdict(set); every = set()
     for x in s.itertuples():
         for r in x.rooms.split("+"):
-            if kind(r) == "computer_lab": use[x.day, x.slot].add(r); every.add(r)
+            if kind(r) == "computer_lab" and not away(r): use[x.day, x.slot].add(r); every.add(r)
     busy = lambda r: sum(r in v for v in use.values())
     shut = set(sorted(every, key=lambda r: (-busy(r), r))[:n]); moved = sum(len(v & shut) for v in use.values())
     return moved, sum(min(len(v & shut), len(every - shut - v)) for v in use.values())
 
 
 def keep_rooms(member=0):
-    """Same sessions, same times, other classrooms: groups with consecutive sessions keep their room when possible.
+    """Same sessions, same times, other classrooms: groups walk as little as possible between consecutive sessions.
 
-    Slot by slot, an assignment problem maximises the number of students who stay where they are.  A room only
+    Slot by slot, an assignment problem minimises the metres walked from the previous room and to the next one.  A room only
     receives sessions that are no larger than the largest one it already hosts in the official week.  Amphitheatres
     and labs do not change.  Returns the sessions with their new rooms.
     """
@@ -181,16 +188,27 @@ def keep_rooms(member=0):
     booked = one.groupby(["day", "slot", "rooms"])["_who"].agg(lambda v: frozenset().union(*v)); people = booked.map(lambda v: sum(size[g] for g in v))
     cap = people.groupby(level="rooms").max(); rooms = sorted(cap.index); new = {}
     shared = {(x.day, x.slot, r) for x in s.itertuples() if "+" in x.rooms for r in x.rooms.split("+")}
+    fixed = defaultdict(dict)                                                # lectures and labs that stay where they are
+    for x, w in zip(s.itertuples(), who):
+        for g in w: fixed[x.day, x.slot][g] = x.rooms.split("+")[0]
+    official_room = {(g, x.day, x.slot): x.rooms.split("+")[0] for x, w in zip(s.itertuples(), who) for g in w}
+
+    def after(g, d, sl):
+        """Next room of the group and its weight: 1 when it is fixed, 1/2 when it may still move."""
+        return (fixed[d, sl + 1][g], 1) if g in fixed[d, sl + 1] else (official_room.get((g, d, sl + 1)), .5)
+
     for d in DAYS:
         before = {}
         for sl in range(1, 7):
-            if (d, sl) not in booked.index: before = {}; continue
-            b, free = booked[d, sl], [r for r in rooms if (d, sl, r) not in shared]
-            stay = np.array([[sum(size[g] for g in b[old] if before.get(g) == r) + .5 * (r == old) if people[d, sl, old] <= cap[r] else -1e6 for r in free] for old in b.index])
-            i, j = linear_sum_assignment(-stay); before = {}
-            for a, c in zip(i, j):
-                new[d, sl, b.index[a]] = free[c]
-                for g in b.iloc[a]: before[g] = free[c]
+            now = dict(fixed[d, sl])
+            if (d, sl) in booked.index:
+                b, free = booked[d, sl], [r for r in rooms if (d, sl, r) not in shared]
+                walk = np.array([[sum(size[g] * distance(before[g], r) for g in b[old] if g in before) + sum(size[g] * near * distance(r, to) for g in b[old] for to, near in [after(g, d, sl)] if to) - .5 * (r == old) if people[d, sl, old] <= cap[r] else 1e9 for r in free] for old in b.index])
+                i, j = linear_sum_assignment(walk)
+                for a, c in zip(i, j):
+                    new[d, sl, b.index[a]] = free[c]
+                    for g in b.iloc[a]: now[g] = free[c]
+            before = now
     s["rooms"] = [new.get((x.day, x.slot, x.rooms), x.rooms) for x in s.itertuples()]
     return s.drop(columns="_who")
 
@@ -203,6 +221,21 @@ def room_changes(groups):
             nxt = g.plan.get((d, sl + 1))
             if nxt: n += g.size; m += g.size * (nxt[1][0] != r[0] or r[0] == "?")
     return n, m
+
+
+def building_changes(groups):
+    """Weekly number of times a student has two sessions in a row, and how often they are in two different buildings."""
+    n = m = 0
+    for g in groups:
+        for (d, sl), (_, r) in g.plan.items():
+            nxt = g.plan.get((d, sl + 1))
+            if nxt: n += g.size; m += g.size * (away(nxt[1][0]) != away(r[0]))
+    return n, m
+
+
+def metres(groups):
+    """Metres walked in a week between two consecutive sessions, all students together."""
+    return sum(g.size * distance(r[0], g.plan[d, sl + 1][1][0], t, g.plan[d, sl + 1][0]) for g in groups for (d, sl), (t, r) in g.plan.items() if (d, sl + 1) in g.plan)
 
 
 def best_half(seed=0, iters=4000):

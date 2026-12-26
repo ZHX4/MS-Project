@@ -52,7 +52,7 @@ def presence():
 
 def where():
     b = R("base")["Sun"]["occ"]; f, ax = plt.subplots(figsize=(6.4, 2.8))
-    parts = [("amphi", "Amphitheatres", BLUE), ("classroom", "Classrooms", ORANGE), ("computer_lab", "Computer labs", AQUA), ("science_lab", "Science labs", YELLOW), ("garden", "Garden", GREEN), ("kiosk", "Kiosk", VIOLET), ("hall", "Hall, corridors", "#c9c9c9")]
+    parts = [("amphi", "Amphitheatres", BLUE), ("classroom", "Classrooms", ORANGE), ("computer_lab", "Computer labs", AQUA), ("science_lab", "Science labs", YELLOW), ("garden", "Garden", GREEN), ("kiosk", "Kiosk", VIOLET), ("prayer", "Prayer rooms", PINK), ("library", "Small library", RED), ("corridor", "Corridors", "#c9c9c9")]
     ax.stackplot(t5, [b[k] for k, *_ in parts], colors=[c for *_, c in parts], labels=[n for _, n, _ in parts], edgecolor="white", linewidth=.8)
     ax.set(ylabel="Students"); hours(ax, 1); h, l = ax.get_legend_handles_labels(); ax.legend(h[::-1], l[::-1], loc="center left", bbox_to_anchor=(1, .5)); save(f, "where_sunday")
 
@@ -96,7 +96,7 @@ def welch():
 
 def scen():
     s = R("scenarios")["days"]; names = [n for n in s["Sun"] if n not in ("Base", "One more kiosk seller")][::-1]; f, axs = plt.subplots(1, 3, figsize=(7.4, 2.3), sharey=True)
-    for ax, (q, t) in zip(axs, (("moves10", "Walks"), ("door10", "Doors"), ("peak_present", "Peak presence"))):
+    for ax, (q, t) in zip(axs, (("moves10", "Walks"), ("link10", "Busiest corridor"), ("door10", "Doors"))):
         for j, d in enumerate(DAYS):
             m, h = np.array([[v / s[d]["Base"]["kpi"][q][0] * 100 for v in s[d][n]["diff"][q]] for n in names]).T; ax.errorbar(m, np.arange(len(names)) + .24 - .12 * j, xerr=h, fmt="o", ms=3.2, capsize=1.5, lw=1, color=(BLUE, ORANGE, AQUA, YELLOW, PINK)[j], label=FULL[d])
         ax.axvline(0, color=INK, lw=.9); ax.set_title(t); ax.set_xlabel("Change from base case (%)")
@@ -125,21 +125,45 @@ def labs():
 
 
 def sens():
-    s = R("sensitivity"); f, axs = plt.subplots(1, 2, figsize=(6.2, 2.5), sharey=True); order = sorted((n for n in s if n != "base"), key=lambda n: sum(abs(s[n]["0.8"][q] - s[n]["1.2"][q]) for q in ("moves10", "door10")))
-    for ax, (q, t) in zip(axs, (("moves10", "Walks, busiest 10 min"), ("door10", "Doors, busiest 10 min"))):
+    s = R("sensitivity"); f, axs = plt.subplots(1, 2, figsize=(6.2, 2.5), sharey=True); order = sorted((n for n in s if n != "base"), key=lambda n: sum(abs(s[n]["0.8"][q] - s[n]["1.2"][q]) for q in ("link10", "door10")))
+    for ax, (q, t) in zip(axs, (("link10", "Busiest corridor, 10 min"), ("door10", "Doors, busiest 10 min"))):
         b = s["base"][q]; it = [(n, s[n]["0.8"][q], s[n]["1.2"][q]) for n in order]
         for i, (n, lo, hi) in enumerate(it): ax.barh(i, lo - b, left=b, color=AQUA, height=.55, label="Input −20%" if not i else None); ax.barh(i, hi - b, left=b, color=ORANGE, height=.55, label="Input +20%" if not i else None)
         ax.axvline(b, color=INK, lw=.9); ax.set_yticks(range(len(it)), [n for n, *_ in it]); ax.set_title(t); ax.grid(axis="y", visible=False); ax.margins(x=.08)
     axs[0].legend(loc="lower right", fontsize=7); f.tight_layout(); save(f, "sensitivity")
 
 
+NAMES = {"hall-bc": "Hall to B and C", "f-hall": "Amphitheatres 4-6 to hall", "bc-a": "B and C to amphitheatres 1-3", "de-f": "D and E to amphitheatres 4-6", "bc upstairs": "Stairs to the computer labs", "bc downstairs": "Stairs to the lower tutorial rooms, B and C",
+         "de upstairs": "Stairs to the science labs", "de downstairs": "Stairs to the lower classrooms, D and E", "k-de": "K to D and E", "plaza-hall": "Main entrance"}
+
+
+def outline(ax):
+    d = json.loads((ROOT / "data/faculty_outline.json").read_text(encoding="utf-8"))
+    ax.fill(*np.array(d["outline"]).T, facecolor="#dbe7f5", edgecolor="#17325c", lw=1.1); ax.fill(*np.array(d["garden"]).T, facecolor="#cfe6c9", edgecolor="#6a9a63", lw=.8)
+    ax.set_xlim(-4, 215); ax.set_ylim(150, -4); ax.set_aspect("equal"); ax.axis("off")
+
+
 def plan():
-    """The building: outline from OpenStreetMap, garden traced by hand."""
-    d = json.loads((ROOT / "data/faculty_outline.json").read_text(encoding="utf-8")); f, ax = plt.subplots(figsize=(5.6, 3.6))
-    ax.fill(*np.array(d["outline"]).T, facecolor="#dbe7f5", edgecolor="#17325c", lw=1.2); ax.fill(*np.array(d["garden"]).T, facecolor="#cfe6c9", edgecolor="#6a9a63", lw=1)
-    for x, y, t in ((102, 62, "Garden"), (167, 98, "Hall"), (203, 112, "Administration"), (165, 134, "Main entrance")): ax.text(x, y, t, ha="center", va="center", fontsize=8, fontweight="bold")
-    for x, y in ((105, 18), (100, 106), (26, 77), (41, 102), (162, 25), (182, 47)): ax.text(x, y, "teaching\nrooms", ha="center", va="center", fontsize=6.5, color=MUTED)
-    ax.plot([0, 50], [130, 130], color=INK, lw=2); ax.text(25, 127, "50 m", ha="center", fontsize=7); ax.invert_yaxis(); ax.set_aspect("equal"); ax.axis("off"); save(f, "plan")
+    """The building: outline from OpenStreetMap, blocks as the team described them."""
+    f, ax = plt.subplots(figsize=(6.4, 4.2)); outline(ax)
+    for x, y, t, u in ((108, 20, "A", "Amphitheatres\n1, 2, 3"), (162, 25, "B", "3 floors"), (186, 47, "C", "3 floors"), (24, 80, "D", "3 floors"), (41, 107, "E", "3 floors"), (100, 105, "F", "Amphitheatres\n4, 5, 6"), (157, 97, "G", "Hall"), (69, 19, "J", ""), (38, 38, "K", "")):
+        ax.text(x, y, t, ha="center", va="center", fontsize=10, fontweight="bold"); ax.text(x, y + 8.5, u, ha="center", va="center", fontsize=6.2, color=MUTED)
+    for x, y, t in ((102, 62, "Garden"), (199, 112, "Administration"), (160, 141, "Main stairs")): ax.text(x, y, t, ha="center", va="center", fontsize=7.5)
+    ax.plot([0, 50], [138, 138], color=INK, lw=2); ax.text(25, 134, "50 m", ha="center", fontsize=7); save(f, "plan")
+
+
+def corridors():
+    """Largest number of people in ten minutes on each connection, Sunday, today and with the offset of 15 minutes."""
+    from faculty_sim.building import LINKS, NODES
+    L = R("base")["Sun"]["links"]; f, axs = plt.subplots(1, 2, figsize=(7.4, 2.9), gridspec_kw=dict(width_ratios=[1.25, 1])); ax = axs[0]; outline(ax)
+    for l in LINKS:
+        n = f"{l['from']}-{l['to']}"
+        if n not in NAMES or n not in L: continue
+        x, y = np.array([NODES[l["from"]], *l.get("via", []), NODES[l["to"]]]).T; ax.plot(x, y, color=ORANGE, lw=L[n] / 230, solid_capstyle="butt", solid_joinstyle="round", alpha=.9)
+        k = len(x) // 2; ax.text((x[k - 1] + x[k]) / 2, (y[k - 1] + y[k]) / 2, f"{L[n]:,.0f}", fontsize=6.5, ha="center", va="center", bbox=dict(boxstyle="round,pad=.15", fc="white", ec="none", alpha=.9))
+    it = sorted((L[n], NAMES[n]) for n in NAMES if n in L); ax = axs[1]; ax.barh(range(len(it)), [v for v, _ in it], color=ORANGE, height=.6); ax.set_yticks(range(len(it)), [n for _, n in it], fontsize=6.3)
+    for i, (v, _) in enumerate(it): ax.text(v + 30, i, f"{v:,.0f}", va="center", fontsize=6.5)
+    ax.set_xlabel("People in the busiest 10 minutes"); ax.set_xlim(0, max(v for v, _ in it) * 1.17); ax.grid(axis="y", visible=False); f.tight_layout(); save(f, "corridors")
 
 
 def air():
@@ -192,7 +216,7 @@ def reach():
 
 
 if __name__ == "__main__":
-    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, scen, flows, breaks, labs, sens, plan, air, recon, queue_lengths, variate_histograms, reach): fn()
+    for fn in (lam, presence, where, rooms, fits, chain, validation, welch, scen, flows, breaks, labs, sens, plan, corridors, air, recon, queue_lengths, variate_histograms, reach): fn()
     SLIDES = True
-    for fn in (where, chain, validation, scen, sens, recon, flows, breaks, labs): fn()
+    for fn in (where, chain, validation, scen, sens, recon, flows, breaks, labs, corridors): fn()
     print("figures written to", OUT)

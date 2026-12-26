@@ -32,11 +32,13 @@ faculty:                    # Model D: the real faculty, driven by the official 
   sessions: {source: official, value: [[480, 570], [570, 660], [660, 750], [750, 840], [840, 930], [930, 1020]]}
   services:
     source: reported
-    why: What exists this semester. The faculty library is closed for maintenance. Nothing in the building serves lunch.
-    library: closed
+    why: What exists this semester. The large faculty library is closed for maintenance. Nothing in the building serves lunch.
+    library: "large library closed; a small room below the tutorial rooms lends books and has a few tables"
     cafeteria: none
     kiosk: "hall: cakes, sweets, chocolate, juice, water; coffee from vending machines"
-    free_time: "garden in the middle of the building, and the hall"
+    free_time: "garden in the middle of the building"
+    prayer: "one room for men (below) and one for women (above), same block"
+    agronomy: "rooms marked Ex-Droit in the timetable are in the agronomy building, because the faculty lacks rooms"
   attendance:
     source: assumed
     why: No attendance register is available. Tutorials and labs are compulsory, lectures are not.
@@ -51,6 +53,15 @@ faculty:                    # Model D: the real faculty, driven by the official 
   lunch_trip: {mean: 60.0, sd: 15.0, source: assumed, why: minutes outside; the nearest university restaurant is about 570 m away in a straight line}
   leave_in_gap: {value: 0.35, source: assumed, why: probability of going home and coming back when a free gap is at least two slots long}
   kiosk_share: {value: 0.15, source: assumed, why: share of present students who buy once a day at the kiosk; varied from 5 to 25 percent}
+  library_seats: {value: 20, source: reported, why: small library, 15 to 20 people at most}
+  library_visit: {value: 0.05, source: assumed, why: probability of going to the small library in a free slot}
+  library_stay: {mean: 25.0, source: assumed, why: minutes in the small library, exponential}
+  prayer_share: {value: 0.40, source: assumed, why: share of students who pray in the faculty when they are free at the time of Dhuhr or Asr}
+  prayer_minutes: {value: 10.0, source: assumed, why: minutes in the prayer room}
+  women_share: {value: 0.60, source: assumed, why: only decides which prayer room is used}
+  date: {value: "2026-11-15", source: assumed, why: "week of the simulation; prayer times are computed for this date from the position of the sun"}
+  walking_speed: {mean: 1.34, sd: 0.26, source: published, why: metres per second on flat ground (Weidmann 1993); limited to 0.7 to 2.0}
+  agronomy_walk: {value: 600, source: estimated, why: metres from the main stairs to the agronomy building; 447 m in a straight line}
   kiosk_sellers: {value: 2, source: assumed, why: not known; varied from 1 to 4}
   kiosk_service: {mean: 0.5, source: assumed, why: minutes to sell a drink or a cake, exponential}
   seats:

@@ -1,0 +1,266 @@
+{
+ "about": "Plan of the Faculty of Sciences. Blocks and floors: reported by the team, December 2026. Positions: OpenStreetMap outline. Room positions inside a block are not known. Agronomy: Department of Agricultural Sciences on the official campus map, 447 m in a straight line from the entrance; walking distance estimated.",
+ "unit": "metres, x to the east, y to the south, same axes as faculty_outline.json",
+ "nodes": {
+  "agronomy": [290, 560],
+  "street": [157, 154],
+  "plaza": [163, 131],
+  "hall": [157, 97],
+  "bc": [163.5, 47],
+  "a": [110, 43],
+  "j": [70, 20],
+  "k": [38, 42],
+  "de": [47, 80],
+  "f": [98, 81],
+  "garden": [104, 62]
+ },
+ "links": [
+  {
+   "from": "agronomy",
+   "to": "street",
+   "metres": 600,
+   "why": "estimate: 447 m in a straight line, about 690 m by the roads of OpenStreetMap to the building next to it"
+  },
+  {
+   "from": "street",
+   "to": "plaza"
+  },
+  {
+   "from": "plaza",
+   "to": "hall",
+   "via": [
+    [165, 124],
+    [165, 106]
+   ]
+  },
+  {
+   "from": "hall",
+   "to": "bc",
+   "via": [
+    [163.5, 88]
+   ]
+  },
+  {
+   "from": "bc",
+   "to": "a",
+   "via": [
+    [150, 43]
+   ]
+  },
+  {
+   "from": "a",
+   "to": "j",
+   "via": [
+    [101, 42.5],
+    [90, 36],
+    [81, 22]
+   ]
+  },
+  {
+   "from": "j",
+   "to": "k",
+   "via": [
+    [55, 20],
+    [42, 25],
+    [37.5, 33]
+   ]
+  },
+  {
+   "from": "k",
+   "to": "de",
+   "via": [
+    [41, 64],
+    [46, 73]
+   ]
+  },
+  {
+   "from": "de",
+   "to": "f",
+   "via": [
+    [56, 81]
+   ]
+  },
+  {
+   "from": "f",
+   "to": "hall",
+   "via": [
+    [109, 81],
+    [116, 93],
+    [123, 102.5],
+    [146, 101.5]
+   ]
+  },
+  {
+   "from": "garden",
+   "to": "hall",
+   "metres": 45
+  },
+  {
+   "from": "garden",
+   "to": "bc",
+   "metres": 55
+  },
+  {
+   "from": "garden",
+   "to": "a",
+   "metres": 25
+  },
+  {
+   "from": "garden",
+   "to": "j",
+   "metres": 50
+  },
+  {
+   "from": "garden",
+   "to": "k",
+   "metres": 60
+  },
+  {
+   "from": "garden",
+   "to": "de",
+   "metres": 50
+  },
+  {
+   "from": "garden",
+   "to": "f",
+   "metres": 25
+  }
+ ],
+ "stairs": ["bc", "de"],
+ "stair_m": 15,
+ "same_floor_m": 15,
+ "services": {
+  "kiosk": ["hall", 0],
+  "garden": ["garden", 0],
+  "library": ["bc", -1],
+  "prayer_men": ["bc", -1],
+  "prayer_women": ["bc", 1]
+ },
+ "blocks": {
+  "A": ["a", "Amphitheatres 1, 2, 3; the large one is in the middle"],
+  "B": ["bc", "Below: tutorial rooms, men's prayer room, small library. Middle: tutorial rooms. Above: computer labs, women's prayer room"],
+  "C": ["bc", "same as B"],
+  "D": ["de", "Science side. Below and middle: classrooms. Above: science labs"],
+  "E": ["de", "same as D"],
+  "F": ["f", "Amphitheatres 4, 5, 6; the large one is in the middle"],
+  "G": ["hall", "Large hall, club events, kiosk; administration on the right of the entrance"],
+  "H": ["plaza", "Square in front of the entrance"],
+  "J": ["j", "Corridor; women's toilets between J and K; the medical service may be here"],
+  "K": ["k", "Corridor; men's toilets between K and D"]
+ },
+ "rooms": {
+  "A1": ["a", 0, "reported"],
+  "A2": ["a", 0, "reported"],
+  "A3": ["a", 0, "reported"],
+  "A4": ["f", 0, "reported"],
+  "A5": ["f", 0, "reported"],
+  "A6": ["f", 0, "reported"],
+  "ED-A3": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "ED-LK": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "ED-LL": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "ED-LN": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "ED-LO": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "ED-LP": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "L-Droit": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "L01": ["bc", 1, "reported"],
+  "L02": ["bc", 1, "reported"],
+  "L03": ["bc", 1, "reported"],
+  "L04": ["bc", 1, "reported"],
+  "L05": ["bc", 1, "reported"],
+  "L06": ["bc", 1, "reported"],
+  "L07": ["bc", 1, "reported"],
+  "L08": ["bc", 1, "reported"],
+  "L09": ["bc", 1, "reported"],
+  "L10": ["bc", 1, "reported"],
+  "L11": ["bc", 1, "reported"],
+  "L12": ["bc", 1, "reported"],
+  "L13": ["bc", 1, "reported"],
+  "L14": ["bc", 1, "reported"],
+  "L15": ["bc", 1, "reported"],
+  "L17": ["bc", 1, "reported"],
+  "L25": ["bc", 1, "reported"],
+  "LC11": ["de", 1, "reported"],
+  "LC12": ["de", 1, "reported"],
+  "LC13": ["de", 1, "reported"],
+  "LC14": ["de", 1, "reported"],
+  "LC15": ["de", 1, "reported"],
+  "LC17": ["de", 1, "reported"],
+  "LC18": ["de", 1, "reported"],
+  "LC19": ["de", 1, "reported"],
+  "LC21": ["de", 1, "reported"],
+  "LC23": ["de", 1, "reported"],
+  "LC24": ["de", 1, "reported"],
+  "LC25": ["de", 1, "reported"],
+  "LabPh01": ["de", 1, "reported"],
+  "LabPh02": ["de", 1, "reported"],
+  "LabPh03": ["de", 1, "reported"],
+  "LabPh04": ["de", 1, "reported"],
+  "LabPh06": ["de", 1, "reported"],
+  "LabPh07": ["de", 1, "reported"],
+  "LabPh08": ["de", 1, "reported"],
+  "LabPh09": ["de", 1, "reported"],
+  "LabPh10": ["de", 1, "reported"],
+  "LabPh21": ["de", 1, "reported"],
+  "LabPh22": ["de", 1, "reported"],
+  "LabPh26": ["de", 1, "reported"],
+  "LabPh27": ["de", 1, "reported"],
+  "LabPh28": ["de", 1, "reported"],
+  "LabPh29": ["de", 1, "reported"],
+  "LabPh30": ["de", 1, "reported"],
+  "S17-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S18-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S19-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S20-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S21-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S22-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S23-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S24-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S29-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S30-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S31-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S32-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S33-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S34-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S35-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S36-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S37-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S38-ED": ["agronomy", 0, "timetable: Ex-Droit; reported"],
+  "S-Sout": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S01": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S02": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S03": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S04": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S05": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S06": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S07": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S09": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S10": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S16": ["bc", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S17": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S18": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S19": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S20": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S23": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S25": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S26": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S30": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S31": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S32": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S60": ["bc", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S-PhysTh": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S-Startup": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S08": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S11": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S12": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S13": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S14": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S15": ["de", 0, "inferred: block from the programmes that use it, floor unknown"],
+  "S21": ["de", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S22": ["de", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S24": ["de", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S27": ["de", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S28": ["de", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S29": ["de", -1, "inferred: block from the programmes that use it, floor unknown"],
+  "S37": ["de", -1, "inferred: block from the programmes that use it, floor unknown"]
+ }
+}

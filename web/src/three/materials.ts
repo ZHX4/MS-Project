@@ -1,0 +1,67 @@
+import * as THREE from 'three'
+import { dice } from './mesher'
+
+const canvas = (w: number, h: number, draw: (c: CanvasRenderingContext2D, r: () => number) => void) => { const e = document.createElement('canvas'); e.width = w; e.height = h; draw(e.getContext('2d')!, dice(7)); return e }
+/** Texture whose image covers `metres` metres. */
+function texture(e: HTMLCanvasElement, metres: number | [number, number], srgb = true) {
+  const t = new THREE.CanvasTexture(e); t.wrapS = t.wrapT = THREE.RepeatWrapping; const [x, y] = Array.isArray(metres) ? metres : [metres, metres]; t.repeat.set(1 / x, 1 / y); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t
+}
+const speckle = (c: CanvasRenderingContext2D, r: () => number, n: number, colors: string[], s = 2) => { for (let i = 0; i < n; i++) { c.fillStyle = colors[Math.floor(r() * colors.length)]; c.fillRect(r() * c.canvas.width, r() * c.canvas.height, 1 + r() * s, 1 + r() * s) } }
+
+const stucco = (base: string, stain: string) => texture(canvas(512, 512, (c, r) => {
+  c.fillStyle = base; c.fillRect(0, 0, 512, 512); speckle(c, r, 9000, ['rgba(255,255,255,.10)', 'rgba(90,70,40,.05)'])
+  for (let i = 0; i < 26; i++) { const x = r() * 512, g = c.createLinearGradient(0, 0, 0, 200 + r() * 300); g.addColorStop(0, stain); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x, 0, 3 + r() * 16, 512) }
+}), 8)
+const terrazzo = (a: string, line: string) => texture(canvas(512, 512, (c, r) => {
+  c.fillStyle = a; c.fillRect(0, 0, 512, 512); speckle(c, r, 6000, ['rgba(120,105,80,.16)', 'rgba(255,255,255,.35)', 'rgba(150,90,70,.10)'], 3); c.strokeStyle = line; c.lineWidth = 2
+  for (let i = 0; i <= 512; i += 128) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke() }
+}), 4.8)
+/** The star of coloured marble on the floor of the hall and of the square. */
+function star(c: CanvasRenderingContext2D, x: number, y: number, R: number) {
+  const tones = ['#7a4a2b', '#c8925a', '#3b4a45', '#e9dcc0']
+  c.fillStyle = '#3e4b47'; c.fillRect(x - R * 1.2, y - R * 1.2, R * 2.4, R * 2.4); c.fillStyle = '#ead9b8'; c.fillRect(x - R * 1.1, y - R * 1.1, R * 2.2, R * 2.2)
+  c.strokeStyle = '#8a5a34'; c.lineWidth = R * .07; c.beginPath(); c.arc(x, y, R * .98, 0, 7); c.stroke()
+  for (const [r0, r1, n, o] of [[.92, .42, 12, 0], [.62, .26, 12, .5]]) for (let i = 0; i < n; i++) for (const s of [0, 1]) {
+    const a = (i + o) / n * 2 * Math.PI, b = a + (s ? 1 : -1) * Math.PI / n; c.fillStyle = tones[(s + (o ? 2 : 0)) % 4]
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(b) * R * r1, y + Math.sin(b) * R * r1); c.lineTo(x + Math.cos(a) * R * r0, y + Math.sin(a) * R * r0); c.fill()
+  }
+}
+const M = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .85, ...o })
+
+export function materials() {
+  const cream = stucco('#eadcc0', 'rgba(120,85,40,.035)'), ochre = stucco('#d3943a', 'rgba(110,60,20,.05)')
+  const curtain = texture(canvas(256, 256, (c, r) => {
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const g = c.createLinearGradient(0, j * 128, 0, j * 128 + 128), k = r() * 14; g.addColorStop(0, `rgb(${34 + k},${92 + k},${148 + k})`); g.addColorStop(1, `rgb(${22 + k},${66 + k},${116 + k})`); c.fillStyle = g; c.fillRect(i * 128, j * 128, 128, 128) }
+    c.fillStyle = '#10233a'; for (const i of [0, 128]) { c.fillRect(i, 0, 7, 256); c.fillRect(0, i, 256, 7) }
+  }), [2.4, 2.4])
+  const dark = texture(canvas(256, 256, c => { c.fillStyle = '#1b2a33'; c.fillRect(0, 0, 256, 256); const g = c.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, 'rgba(120,160,180,.28)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(120,160,180,.16)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256); c.fillStyle = '#0a0d0f'; for (const i of [0, 128]) c.fillRect(i, 0, 8, 256); c.fillRect(0, 0, 256, 8); c.fillRect(0, 84, 256, 6) }), [2.4, 3.6])
+  const paving = texture(canvas(512, 512, (c, r) => {
+    c.fillStyle = '#d8ccb2'; c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) { c.fillStyle = (i * 7 + j) % 3 ? '#8d8f92' : '#a08f86'; const x = i * 128, y = j * 128; c.beginPath(); for (let k = 0; k < 4; k++) { c.lineTo(x + k * 32, y + k * 32); c.lineTo(x + (k + 1) * 32, y + k * 32) } c.lineTo(x + 128, y + 128); for (let k = 3; k >= 0; k--) { c.lineTo(x + k * 32, y + (k + 1) * 32) } c.fill(); c.fillRect(x + 32, y + 32, 64, 64) }
+    c.strokeStyle = 'rgba(70,60,50,.18)'; c.lineWidth = 1; for (let i = 0; i <= 512; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke() } speckle(c, r, 3000, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.08)'])
+  }), 6)
+  const redPaving = texture(canvas(256, 256, (c, r) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = r() > .55 ? '#b98f86' : '#d9cbb8'; c.fillRect(i * 64, j * 64, 64, 64) } speckle(c, r, 2500, ['rgba(0,0,0,.06)']) }), 4)
+  const marble = texture(canvas(512, 512, (c, r) => { c.fillStyle = '#e6e3db'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 40; i++) { c.strokeStyle = `rgba(130,130,125,${.05 + r() * .1})`; c.lineWidth = 1 + r() * 3; c.beginPath(); let x = r() * 512, y = r() * 512; c.moveTo(x, y); for (let k = 0; k < 6; k++) c.lineTo(x += r() * 90 - 30, y += r() * 90 - 45); c.stroke() } c.strokeStyle = 'rgba(110,110,105,.35)'; c.lineWidth = 2; for (let i = 0; i <= 512; i += 128) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke() } }), 5)
+  const soil = texture(canvas(512, 512, (c, r) => { c.fillStyle = '#a98d65'; c.fillRect(0, 0, 512, 512); speckle(c, r, 14000, ['rgba(70,50,25,.13)', 'rgba(230,205,160,.14)', 'rgba(96,110,52,.16)'], 5) }), 12)
+  const asphalt = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#6d6f72'; c.fillRect(0, 0, 256, 256); speckle(c, r, 7000, ['rgba(255,255,255,.07)', 'rgba(0,0,0,.10)']) }), 6)
+  const roof = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#c9b89c'; c.fillRect(0, 0, 256, 256); speckle(c, r, 6000, ['rgba(60,45,30,.07)', 'rgba(255,255,255,.08)'], 4) }), 9)
+  const water = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#7fc3c4'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { c.fillStyle = `rgba(${40 + r() * 40},${130 + r() * 50},${150 + r() * 40},.55)`; c.fillRect(i * 16 + 1, j * 16 + 1, 14, 14) } }), 3)
+  const mosaic = texture(canvas(512, 512, c => star(c, 256, 256, 210)), 1)
+  const green = texture(canvas(64, 256, c => { c.fillStyle = '#dfeccb'; c.fillRect(0, 0, 64, 256); c.fillStyle = '#c4dba8'; c.fillRect(0, 110, 64, 146); c.fillStyle = '#8c4a3c'; c.fillRect(0, 249, 64, 7) }), [1, 4])
+  const glassEnv = { metalness: .55, roughness: .12, envMapIntensity: 1.25 }
+  return {
+    cream: M({ map: cream }), ochre: M({ map: ochre }), curtain: M({ map: curtain, ...glassEnv }), dark: M({ map: dark, metalness: .35, roughness: .15 }), paving: M({ map: paving }), redPaving: M({ map: redPaving }), marble: M({ map: marble, roughness: .35 }), mosaic: M({ map: mosaic, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    soil: M({ map: soil, roughness: 1 }), ground: M({ map: soil, vertexColors: true, roughness: 1 }), asphalt: M({ map: asphalt, roughness: .95 }), roof: M({ map: roof, roughness: 1 }), water: M({ map: water, roughness: .08, metalness: .1 }), terrazzo: M({ map: terrazzo('#e6dcc4', 'rgba(120,95,70,.25)'), roughness: .3 }),
+    partition: M({ map: green, roughness: .7 }), cut: M({ color: '#33465a', roughness: 1 }), white: M({ color: '#f1efe8', roughness: .6 }), iron: M({ color: '#1d1f22', roughness: .5, metalness: .6 }), stone: M({ color: '#9b8468' }), greenMarble: M({ color: '#1e5a4b', roughness: .25 }), wood: M({ color: '#7a4a30', roughness: .55 }), curb: M({ color: '#d8d2c4' }),
+    props: M({ vertexColors: true, roughness: .7 }), pane: new THREE.MeshStandardMaterial({ color: '#2b475a', metalness: .5, roughness: .12 }), clear: new THREE.MeshStandardMaterial({ color: '#8fb4c6', metalness: .3, roughness: .08, transparent: true, opacity: .2, depthWrite: false }),
+    line: M({ color: '#f3f1ea' }), red: M({ color: '#b5493f' }), stoneGrey: M({ color: '#a9a69e', roughness: .7 }), globe: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .35, emissive: '#ffd9a0', emissiveIntensity: 0 }),
+  }
+}
+export type Materials = ReturnType<typeof materials>
+
+/** Letters on a transparent sheet; the browser shapes the Arabic. */
+export function lettering(text: string, w: number, h: number, font: string, color = '#15171a') {
+  const e = canvas(1024, Math.round(1024 * h / w), c => { c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; let s = c.canvas.height * .86; do c.font = `${font.replace('$', `${s}px`)}`; while (c.measureText(text).width > 1000 && (s *= .94)); c.fillText(text, 512, c.canvas.height / 2) })
+  const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .35, roughness: .5, polygonOffset: true, polygonOffsetFactor: -4 })
+}

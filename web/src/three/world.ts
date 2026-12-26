@@ -1,0 +1,60 @@
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { Sky } from 'three/examples/jsm/objects/Sky.js'
+import type { Faculty } from '../sim/types'
+import { buildFaculty, type FloorView } from './building'
+import { Layout, ORIGIN, type P3 } from './layout'
+import { materials } from './materials'
+import { buildSite } from './site'
+
+export type Quality = 'high' | 'medium' | 'low'
+export type Shot = { eye: P3; at: P3; floor?: FloorView }
+/** Position of the sun at Setif: radians above the horizon, radians from the north towards the east. */
+export function sunAt(iso: string, minute: number, lat = 36.1995, lon = 5.3605, tz = 1) {
+  const d = Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)), n = (d - Date.UTC(2000, 0, 1, 12)) / 864e5 + (minute / 60 - tz) / 24, r = Math.PI / 180
+  const g = (357.529 + .98560028 * n) * r, q = 280.459 + .98564736 * n, l = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * r, e = 23.439 * r, ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l))
+  const st = (280.46062 + 360.98564737 * n + lon) * r, h = st - ra, f = lat * r, alt = Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(h))
+  return { alt, az: Math.atan2(-Math.sin(h), Math.tan(dec) * Math.cos(f) - Math.sin(f) * Math.cos(h)) }
+}
+
+export class World {
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, .3, 4200); controls: OrbitControls; layout: Layout; model; site; mats = materials(); floor: FloorView = 'outside'
+  private sun = new THREE.DirectionalLight('#fff', 3); private fill = new THREE.HemisphereLight('#cfe2f5', '#b59f78', 1); private sky = new Sky(); private pmrem: THREE.PMREMGenerator; private env?: THREE.WebGLRenderTarget; private sunKey = ''; private flight?: { t: number; d: number; e0: THREE.Vector3; e1: THREE.Vector3; a0: THREE.Vector3; a1: THREE.Vector3; done?: () => void }
+  renderer: THREE.WebGLRenderer; dark = 0
+  constructor(public canvas: HTMLCanvasElement, f: Faculty, public quality: Quality) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' }); const r = this.renderer
+    r.shadowMap.enabled = quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .92
+    this.layout = new Layout(f); this.model = buildFaculty(this.layout, this.mats); this.site = buildSite(this.mats, f.outline.outline, quality !== 'low'); this.scene.add(this.model.root, this.site.root)
+    this.pmrem = new THREE.PMREMGenerator(r); this.sky.scale.setScalar(4000); this.scene.add(this.sky, this.fill, this.sun, this.sun.target)
+    const c = this.sun.shadow.camera; c.left = -135; c.right = 135; c.top = 105; c.bottom = -105; c.near = 10; c.far = 520; this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(quality === 'high' ? 4096 : 2048); this.sun.shadow.normalBias = .35; this.sun.shadow.bias = -.0004; this.sun.target.position.set(6, 0, 4)
+    this.scene.fog = new THREE.Fog('#cfdbe4', 450, 3400)
+    this.controls = new OrbitControls(this.camera, canvas); Object.assign(this.controls, { enableDamping: true, dampingFactor: .08, maxPolarAngle: 1.52, minDistance: 4, maxDistance: 420, zoomToCursor: true })
+    this.show('outside'); this.resize(); this.setTime('2026-11-15', 600)
+  }
+  resize() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 2 : this.quality === 'medium' ? 1.5 : 1)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix() }
+  show(v: FloorView) {
+    this.floor = v; const g = this.model.groups, o = v === 'outside'
+    g.low.visible = v === -1; g.mid.visible = v !== -1; g.midRoof.visible = o || v === 1; g.high.visible = o || v === 1; g.highRoof.visible = o; g.tower.visible = o || v === 1
+    this.renderer.shadowMap.needsUpdate = true
+  }
+  /** Sun, sky and lamps for a time of the day. */
+  setTime(date: string, minute: number) {
+    const key = date + Math.round(minute / 6); if (key === this.sunKey) return; this.sunKey = key
+    const { alt, az } = sunAt(date, minute), turn = 4.7 * Math.PI / 180, d = new THREE.Vector3(Math.cos(alt) * Math.sin(az + turn), Math.sin(alt), -Math.cos(alt) * Math.cos(az + turn)), h = Math.max(0, Math.min(1, (alt + .06) / .5)), low = Math.max(0, Math.min(1, (alt + .1) / .16))
+    this.sun.position.copy(this.sun.target.position).addScaledVector(d.y > .05 ? d : new THREE.Vector3(d.x, .05, d.z).normalize(), 260); this.sun.color.set('#ff9a4d').lerp(new THREE.Color('#fff3e0'), Math.min(1, h * 1.5)); this.sun.intensity = 3.5 * Math.min(1, low * (.35 + h))
+    this.fill.intensity = .3 + .42 * h; this.dark = 1 - Math.min(1, low * 1.2)
+    const u = (this.sky.material as THREE.ShaderMaterial).uniforms; u.sunPosition.value.copy(d.y > -.02 ? d : new THREE.Vector3(d.x, -.02, d.z)); u.rayleigh.value = 1.1 + (1 - h) * 1.4; u.mieCoefficient.value = .004; u.mieDirectionalG.value = .8; if (u.cloudCoverage) { u.cloudCoverage.value = .42; u.cloudDensity.value = .45; u.time.value = minute * 14 }
+    const fog = this.scene.fog as THREE.Fog; fog.color.set('#3c4656').lerp(new THREE.Color('#d7b48f'), Math.min(1, low * 1.4)).lerp(new THREE.Color('#cbd9e4'), Math.min(1, h * 1.6))
+    const s = new THREE.Scene(); s.add(this.sky); if (u.showSunDisc) u.showSunDisc.value = 0; const old = this.env; this.env = this.pmrem.fromScene(s, 0, .1, 6000); if (u.showSunDisc) u.showSunDisc.value = 1; old?.dispose(); this.scene.add(this.sky); this.scene.environment = this.env.texture; this.scene.environmentIntensity = .16 + .1 * h
+    this.mats.globe.emissiveIntensity = this.dark * 3; this.mats.pane.emissive.set('#ffc56e'); this.mats.pane.emissiveIntensity = this.dark * .5; this.renderer.shadowMap.needsUpdate = true
+  }
+  at(p: P3) { return new THREE.Vector3(p[0] - ORIGIN[0], p[1], p[2] - ORIGIN[1]) }
+  jump(s: Shot) { this.flight = undefined; this.camera.position.copy(this.at(s.eye)); this.controls.target.copy(this.at(s.at)); this.controls.update() }
+  fly(s: Shot, seconds = 1.8, done?: () => void) { this.flight = { t: 0, d: seconds, e0: this.camera.position.clone(), e1: this.at(s.eye), a0: this.controls.target.clone(), a1: this.at(s.at), done } }
+  stopFlight() { this.flight = undefined }
+  update(dt: number) {
+    const f = this.flight; if (f) { f.t = Math.min(1, f.t + dt / f.d); const k = f.t < .5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; this.camera.position.lerpVectors(f.e0, f.e1, k); this.camera.position.y += Math.sin(Math.PI * k) * f.e0.distanceTo(f.e1) * .1; this.controls.target.lerpVectors(f.a0, f.a1, k); if (f.t === 1) { this.flight = undefined; f.done?.() } }
+    if (this.controls.enabled) this.controls.update()
+  }
+  render() { this.renderer.render(this.scene, this.camera) }
+}

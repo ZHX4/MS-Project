@@ -25,3 +25,6 @@ venv/
 *.snm
 *.vrb
 *.log
+web/node_modules/
+web/dist/
+web/dev.html

@@ -57,3 +57,10 @@ def test_keeping_rooms_changes_only_classrooms_and_creates_no_clash():
     rooms = lambda s: s[s.rooms != "?"].groupby(["day", "slot"]).rooms.nunique()
     assert rooms(a).equals(rooms(b))                                             # two sessions never merge into one room
     (n, x), (m, y) = (T.room_changes(T.build_groups(sess=s)) for s in (a, b)); assert n == m and y < x
+
+
+def test_shorter_walks_and_rebuilt_timetables_that_stay_in_one_building():
+    from faculty_sim import timetable as T
+    a, b = (T.build_groups(sess=x) for x in (T.sessions(3), T.keep_rooms(3)))
+    assert T.metres(b) < T.metres(a) and T.building_changes(b)[1] < T.building_changes(a)[1]
+    assert T.building_changes([g for g in a if g.programme in ("L2-SI", "L3-SI")])[1] == 0

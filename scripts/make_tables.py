@@ -1,6 +1,8 @@
 """Write report/numbers.tex (one LaTeX macro per number quoted in the texts) and report/tables/*.tex from results/*.json."""
 import json
+from datetime import date, timedelta
 import numpy as np
+from faculty_sim.building import away, prayer_times
 from faculty_sim import markov, model as M, petri, timetable as T
 from faculty_sim.config import PARAMS, ROOT
 
@@ -25,13 +27,13 @@ num("Rooms", len({r for x in s.rooms for r in x.split("+") if r != "?"}))
 miss = f.loc[["L2-SI", "L3-SI"]].headcount.sum(); num("MissingStudents", miss); num("MissingShare", miss / f.headcount.sum() * 100, "{:.1f}")
 num("LooSlotMin", min(x["mae_slot"] for x in rec["leave_one_out"]) * 100, "{:.0f}"); num("LooSlotMax", max(x["mae_slot"] for x in rec["leave_one_out"]) * 100, "{:.0f}")
 num("LooFacMin", min(x["faculty_err"] for x in rec["leave_one_out"]) * 100, "{:.1f}"); num("LooFacMax", max(x["faculty_err"] for x in rec["leave_one_out"]) * 100, "{:.1f}")
-for k, n in (("peak_present", "Peak"), ("moves10", "Moves")): num("SdMember" + n, rec["sd_member"][k], "{:.0f}"); num("SdSeed" + n, rec["sd_seed"][k], "{:.0f}"); num("SdShare" + n, rec["sd_member"][k] / rec["mean"][k] * 100, "{:.1f}")
+for k, n in (("peak_present", "Peak"), ("moves10", "Moves"), ("link10", "Link")): num("SdMember" + n, rec["sd_member"][k], "{:.0f}"); num("SdSeed" + n, rec["sd_seed"][k], "{:.0f}"); num("SdShare" + n, rec["sd_member"][k] / rec["mean"][k] * 100, "{:.1f}")
 table("loo", "lrrr", ["Hidden programme", "Students", "Error on it (\\%)", "Error on faculty (\\%)"], [[x["code"], x["students"], f"{x['mae_slot'] * 100:.0f}", f"{x['faculty_err'] * 100:.1f}"] for x in rec["leave_one_out"]])
 
 # ---- agreement between simulated and expected numbers of students in class
 err = []
 for d in DAY:
-    e = np.mean([T.slot_presence(T.build_groups(m)) for m in range(30)], 0)[T.DAYS.index(d)]; got = sum(np.array(base[d]["slots"][k]) for k in ("amphi", "classroom", "computer_lab", "science_lab")); err += list((got - e) / e)
+    e = np.mean([T.slot_presence(T.build_groups(m)) for m in range(30)], 0)[T.DAYS.index(d)]; got = sum(np.array(base[d]["slots"][k]) for k in ("amphi", "classroom", "computer_lab", "science_lab", "agronomy")); err += list((got - e) / e)
 num("SlotErrMean", np.mean(np.abs(err)) * 100, "{:.1f}"); num("SlotErrMax", np.max(np.abs(err)) * 100, "{:.1f}")
 
 # ---- analytical
@@ -70,37 +72,46 @@ jl = [x for r in jmt.values() for x in r.values()]; num("JmtInside", sum(x["lowe
 hand = M.run_service([0, 1, 2, 6, 7], [2] * 5, 1); table("trace", "rrrrr", ["Student", "Arrival", "Start", "Wait", "End"], [[i + 1] + [f"{x:g}" for x in (a_, b_, b_ - a_, c_)] for i, (a_, b_, c_) in enumerate(hand["log"])])
 
 # ---- experiments
-K = [("students", "Students who come", 0), ("peak_present", "Peak presence", 0), ("moves10", "Walks, busiest 10 min", 0), ("door10", "Doors, busiest 10 min", 0), ("garden_peak", "Garden, maximum", 0), ("lunch_out", "Out for lunch, maximum", 0)]
+K = [("students", "Students who come", 0), ("peak_present", "Peak presence", 0), ("moves10", "Walks, busiest 10 min", 0), ("link10", "Busiest corridor, 10 min", 0), ("door10", "Doors, busiest 10 min", 0), ("garden_peak", "Garden, maximum", 0), ("lunch_out", "Out for lunch, maximum", 0), ("agronomy_peak", "In the agronomy building, maximum", 0), ("prayer_peak", "Prayer rooms, maximum", 0), ("late5", "More than 5 min late between classes", 0), ("walk_m", "Metres walked per student", 0)]
 KB = [("peak_present", "Peak presence (students)", 0, 1), ("caf_wait", "Cafeteria, mean wait (min)", 2, 1), ("caf_p95", "Cafeteria, 95th percentile (min)", 2, 1), ("caf_max_queue", "Cafeteria, longest queue", 1, 1), ("lab_loss", "No free computer (\\%)", 1, 100), ("print_loss", "Print jobs rejected (\\%)", 1, 100)]
 table("base", "lrrrrr", ["Measure"] + list(DAY.values()), [[n] + [ci(base[d]["kpi"][k], g) for d in DAY] for k, n, g in K] + [["Teachers in class, maximum"] + [ci(base[d]["teachers"], 0) for d in DAY]])
 table("brief", "lr", ["Measure", "Mean and 95\\% interval"], [["Entries in the day", ci(br["entered"], 0)]] + [[n, ci(br["kpi"][k], g, m)] for k, n, g, m in KB] + [["Printer, mean wait (min)", ci(br["kpi"]["print_wait"], 2)], ["Students who find the library full", ci(br["kpi"]["library_full"], 0)]])
 num("BriefPeak", br["kpi"]["peak_present"][0], "{:,.0f}"); num("BriefEntries", an["arrivals_day"], "{:,}"); num("ArrMorning", an["arrivals_0730_0930"]); num("BriefLibFull", br["kpi"]["library_full"][0], "{:,.0f}")
 peak = {d: base[d]["kpi"]["peak_present"][0] for d in DAY}; num("PeakMax", max(peak.values()), "{:,.0f}"); num("PeakMin", min(peak.values()), "{:,.0f}"); N["PeakDay"] = DAY[max(peak, key=peak.get)]
 kp = lambda k, d="Sun", n="Base": sc["days"][d][n]["kpi"][k][0]
-for k, n in (("moves10", "Moves"), ("door10", "Door"), ("garden_peak", "Garden"), ("lunch_out", "Lunch")):
+for k, n in (("moves10", "Moves"), ("link10", "Link"), ("door10", "Door"), ("garden_peak", "Garden"), ("lunch_out", "Lunch"), ("agronomy_peak", "Agro"), ("prayer_peak", "Prayer"), ("late5", "Late"), ("walk_m", "Walk"), ("corridor_peak", "Corridor")):
     v = {d: base[d]["kpi"][k][0] for d in DAY}; num(n + "Max", max(v.values()), "{:,.0f}"); num(n + "Min", min(v.values()), "{:,.0f}"); N[n + "Day"], N[n + "MinDay"] = DAY[max(v, key=v.get)], DAY[min(v, key=v.get)]
 clock = lambda i: f"{(450 + 5 * i) // 60}:{(450 + 5 * i) % 60:02d}"
 for k, n in (("moves", "Moves"), ("door", "Door")):
     for d in ("Sun", "Thu"): N[n + "Time" + d] = clock(int(np.argmax(base[d][k])))
-for k, n in (("peak_present", "Peak"), ("moves10", "Moves"), ("door10", "Door"), ("kiosk_wait", "Kiosk")): num("Need" + n, max(base[d]["n_needed"][k] for d in DAY), "{:,}")
+for k, n in (("peak_present", "Peak"), ("moves10", "Moves"), ("door10", "Door"), ("link10", "Link"), ("kiosk_wait", "Kiosk")): num("Need" + n, max(base[d]["n_needed"][k] for d in DAY), "{:,}")
 def star(v, g=0): x = ci(v, g, 1, True); return f"\\textbf{{\\boldmath {x}}}" if abs(v[0]) > v[1] else x
-Q, rows = ("moves10", "door10", "peak_present", "garden_peak"), []
+Q, rows = ("moves10", "link10", "door10", "peak_present"), []
 for d in ("Sun", "Thu"):
-    D = sc["days"][d]; rows += (["\\midrule"] if rows else []) + [f"\\multicolumn{{5}}{{l}}{{\\emph{{{DAY[d]}}}, base: {kp('moves10', d):,.0f} walks, {kp('door10', d):,.0f} at the doors, {kp('peak_present', d):,.0f} present, {kp('garden_peak', d):,.0f} in the garden}} \\\\"]
+    D = sc["days"][d]; rows += (["\\midrule"] if rows else []) + [f"\\multicolumn{{5}}{{l}}{{\\emph{{{DAY[d]}}}, base: {kp('moves10', d):,.0f} walks, {kp('link10', d):,.0f} in the corridor, {kp('door10', d):,.0f} at the doors, {kp('peak_present', d):,.0f} present}} \\\\"]
     rows += [[esc(n)] + [star(x["diff"][q]) for q in Q] for n, x in D.items() if n not in ("Base", "One more kiosk seller")]
-table("scenarios", "lrrrr", ["Scenario", "Walks, 10 min", "Doors, 10 min", "Peak presence", "Garden, max."], rows)
-for n, a in (("+20% students", "Plus"), ("30 min shift for half", "Shift"), ("15 min offset for half", "Offset"), ("Groups keep their room", "Keep"), ("Offset and kept rooms", "Both")):
-    for k, m in (("moves10", "Moves"), ("door10", "Door"), ("peak_present", "Peak")):
+table("scenarios", "lrrrr", ["Scenario", "Walks, 10 min", "Busiest corridor", "Doors, 10 min", "Peak presence"], rows)
+for n, a in (("+20% students", "Plus"), ("30 min shift for half", "Shift"), ("15 min offset for half", "Offset"), ("Rooms closer together", "Keep"), ("Offset and closer rooms", "Both")):
+    for k, m in (("moves10", "Moves"), ("link10", "Link"), ("door10", "Door"), ("peak_present", "Peak"), ("late5", "Late")):
         cut = [(1 - kp(k, d, n) / kp(k, d)) * 100 * (-1 if a == "Plus" else 1) for d in DAY]; num(a + m + "Lo", min(cut), "{:.0f}"); num(a + m + "Hi", max(cut), "{:.0f}")
 rm = sc["rooms"]; num("ChangeShare", rm["changes"] / rm["consecutive"] * 100, "{:.0f}"); num("ChangeKept", rm["changes_kept"] / rm["consecutive"] * 100, "{:.0f}"); num("ChangeCut", (1 - rm["changes_kept"] / rm["changes"]) * 100, "{:.0f}"); num("ChangeWeek", round(rm["changes"] - rm["changes_kept"], -2), "{:,.0f}"); num("RoomsMoved", rm["moved"], "{:.0f}")
+num("Consecutive", round(rm["consecutive"], -2), "{:,.0f}"); num("Crossings", rm["buildings"], "{:,.0f}"); num("CrossShare", rm["buildings"] / rm["consecutive"] * 100, "{:.1f}"); num("CrossAfter", rm["buildings_after"], "{:,.0f}"); num("CrossCut", (1 - rm["buildings_after"] / rm["buildings"]) * 100, "{:.0f}")
+num("KmWeek", rm["metres"] / 1000, "{:,.0f}"); num("KmAfter", rm["metres_after"] / 1000, "{:,.0f}"); num("KmCut", (1 - rm["metres_after"] / rm["metres"]) * 100, "{:.0f}")
+rr = {r for x in s.rooms for r in x.split("+") if r != "?"}; far = {r for r in rr if away(r)}; num("RoomsHere", len(rr - far)); num("RoomsFar", len(far)); num("SessFar", int(sum(any(away(r) for r in x.split("+")) for x in s.rooms))); num("SessFarShare", np.mean([away(x.split("+")[0]) for x in s.rooms]) * 100, "{:.0f}")
+LK = base["Sun"]["links"]
+for a_, k_ in (("Hbc", "hall-bc"), ("Fh", "f-hall"), ("Bca", "bc-a"), ("Def", "de-f"), ("Ubc", "bc upstairs"), ("Dbc", "bc downstairs")): num("Link" + a_, LK[k_], "{:,.0f}")
+pt = [prayer_times(date.fromisoformat(PARAMS["faculty"]["date"]["value"]) + timedelta(i)) for i in range(5)]; hm = lambda t: f"{int(t) // 60}:{int(t) % 60:02d}"; N["Dhuhr"], N["Asr"] = hm(pt[0][0]), hm(pt[0][1])
+num("WalkMin", PARAMS["faculty"]["agronomy_walk"]["value"] / PARAMS["faculty"]["walking_speed"]["mean"] / 60, "{:.0f}")
 for n, w in zip(("1", "2", "4", "6"), ("One", "Two", "Four", "Six")): x = rm["labs"][n]; num("Labs" + w, x[0], "{:.0f}"); num("LabsLost" + w, x[0] - x[1], "{:.0f}"); num("LabsLostShare" + w, (1 - x[1] / x[0]) * 100, "{:.0f}")
 num("LabsRatioFour", 1 / (1 - rm["labs"]["4"][1] / rm["labs"]["4"][0]), "{:.0f}"); num("LectAll", int((s.type == "L").sum())); num("LectClass", int(((s.type == "L") & s.rooms.map(lambda r: T.kind(r) == "classroom")).sum()))
 num("Clashes", sc["clashes"]); num("ClashesAlt", sc["clashes_alternate"]); num("RoomSlots", sc["room_slots"], "{:,}"); num("ClashShare", sc["clashes"] / sc["room_slots"] * 100, "{:.1f}"); num("HalfStudents", sc["half_students"], "{:,}"); num("HalfProgrammes", len(sc["half"])); N["HalfList"] = ", ".join(sc["half"])
 sel = list(next(iter(kio.values()))); table("kiosk", "l" + "r" * len(sel), ["Students who buy"] + [f"{c} seller{'s' if c != '1' else ''}" for c in sel], [[f"{float(p) * 100:.0f}\\%"] + [f"{kio[p][c]['kiosk_wait'][0]:.1f}" for c in sel] for p in kio])
 kw = [kio[p][c]["kiosk_wait"][0] for p in kio for c in sel]; num("KioskLo", min(kw), "{:.1f}"); num("KioskHi", max(kw), "{:.0f}")
-rows = [[n] + [f"{(sens[n][x][k] / sens['base'][k] - 1) * 100:+.1f}\\%".replace("-", "$-$").replace("+", "$+$") for k in ("moves10", "door10", "peak_present") for x in ("0.8", "1.2")] for n in sens if n != "base"]
-table("sensitivity", "lrrrrrr", ["Input", "Walks, $-20\\%$", "$+20\\%$", "Doors, $-20\\%$", "$+20\\%$", "Peak, $-20\\%$", "$+20\\%$"], rows)
-num("FirstMoves", max(abs(sens[n][x]["moves10"] / sens["base"]["moves10"] - 1) for n in sens if n not in ("base", "Students", "Attendance") for x in ("0.8", "1.2")) * 100, "{:.1f}")
+rows = [[n] + [f"{(sens[n][x][k] / sens['base'][k] - 1) * 100:+.1f}\\%".replace("-", "$-$").replace("+", "$+$") for k in ("link10", "door10", "peak_present") for x in ("0.8", "1.2")] for n in sens if n != "base"]
+table("sensitivity", "lrrrrrr", ["Input", "Corridor, $-20\\%$", "$+20\\%$", "Doors, $-20\\%$", "$+20\\%$", "Peak, $-20\\%$", "$+20\\%$"], rows)
+for q_, n_ in (("moves10", "Moves"), ("link10", "Link"), ("door10", "Door")):
+    dev = lambda names: [abs(sens[n][x][q_] / sens["base"][q_] - 1) * 100 for n in names for x in ("0.8", "1.2")]
+    num("First" + n_, max(dev([n for n in sens if n not in ("base", "Students", "Attendance")])), "{:.1f}"); num("Att" + n_ + "Lo", min(dev(["Attendance"])), "{:.0f}"); num("Att" + n_ + "Hi", max(dev(["Attendance"])), "{:.0f}")
 ea = R("early"); OFFS = "15 min offset for half"; ek = lambda e, n: ea[e][n]["moves10"][0]
 table("early", "lrrr", ["Classes end", "Walks, base", "Walks, offset", "Reduction"], [["on time" if e == "0" else f"0 to {e} min early", f"{ek(e, 'Base'):,.0f}", f"{ek(e, OFFS):,.0f}", f"{(1 - ek(e, OFFS) / ek(e, 'Base')) * 100:.0f}\\%"] for e in ea])
 cuts = [(1 - ek(e, OFFS) / ek(e, "Base")) * 100 for e in ea if e != "0"]; num("EarlyCutLo", min(cuts), "{:.0f}"); num("EarlyCutHi", max(cuts), "{:.0f}")
@@ -125,10 +136,11 @@ num("OrdE", np.log2(e["euler"][-2] / e["euler"][-1]), "{:.2f}"); num("OrdR", np.
 # ---- inputs tagged with their origin
 F = PARAMS["faculty"]; g = lambda v: f"{v:g}"
 val_ = lambda k: F[k]["value"]
-P = [("Session times", "six slots of 90 min, 8:00 to 17:00", F["sessions"]), ("Services", "kiosk and garden; no library, no cafeteria", F["services"]), ("When students eat", "from 11:00 to 14:00, few later", F["lunch_window"]), ("Attendance", f"lecture {F['attendance']['L']:.2f}, tutorial {F['attendance']['TD']:.2f}, lab {F['attendance']['TP']:.2f}", F["attendance"]), ("Arrival before class", f"normal, mean {g(F['arrival_lead']['mean'])}, sd {g(F['arrival_lead']['sd'])} min", F["arrival_lead"]), ("Delay before leaving", f"exponential, mean {g(F['leave_lag']['mean'])} min", F["leave_lag"]),
+P = [("Session times", "six slots of 90 min, 8:00 to 17:00", F["sessions"]), ("Services", "garden, kiosk, prayer rooms, small library; large library closed, no cafeteria", F["services"]), ("Rooms marked Ex-Droit", "in the agronomy building", F["services"]), ("Walk to agronomy", f"{g(val_('agronomy_walk'))} m", F["agronomy_walk"]), ("Walking speed", f"normal, mean {F['walking_speed']['mean']}, sd {F['walking_speed']['sd']} m/s", F["walking_speed"]), ("When students eat", "from 11:00 to 14:00, few later", F["lunch_window"]), ("Attendance", f"lecture {F['attendance']['L']:.2f}, tutorial {F['attendance']['TD']:.2f}, lab {F['attendance']['TP']:.2f}", F["attendance"]), ("Arrival before class", f"normal, mean {g(F['arrival_lead']['mean'])}, sd {g(F['arrival_lead']['sd'])} min", F["arrival_lead"]), ("Delay before leaving", f"exponential, mean {g(F['leave_lag']['mean'])} min", F["leave_lag"]),
      ("Going out to eat", f"probability {val_('lunch_out'):.2f}, later {val_('lunch_late'):.2f}", F["lunch_out"]), ("Time outside", f"normal, mean {g(F['lunch_trip']['mean'])}, sd {g(F['lunch_trip']['sd'])} min", F["lunch_trip"]), ("Going home in a long gap", f"probability {val_('leave_in_gap'):.2f}", F["leave_in_gap"]),
+     ("Small library", f"{val_('library_seats')} places; probability {val_('library_visit'):.2f}, mean {g(F['library_stay']['mean'])} min", F["library_visit"]), ("Prayer", f"{val_('prayer_share') * 100:.0f}\\% of the free students, {g(val_('prayer_minutes'))} min", F["prayer_share"]),
      ("Kiosk", f"{val_('kiosk_sellers')} sellers, {val_('kiosk_share') * 100:.0f}\\% buy, mean {g(F['kiosk_service']['mean'])} min", F["kiosk_share"]), ("Seats", f"amphitheatre {seats['amphi']}, classroom {seats['classroom']}, lab {seats['computer_lab']}", F["seats"]), ("Volume", "amphitheatre 2400, other rooms 200 m$^3$", F["volume_m3"])]
-why = {"Session times": "faculty timetables", "Services": "situation of this semester", "When students eat": "a free slot at 11:00 or 12:30, or at 14:00 after two classes", "Attendance": "tutorials and labs are compulsory, lectures are not", "Arrival before class": "a negative draw is a late student", "Delay before leaving": "time to walk out", "Going out to eat": "no lunch is sold in the building; varied", "Time outside": "nearest university restaurant: 570 m; varied", "Going home in a long gap": "gap of two slots or more; varied", "Kiosk": "unknown; all combinations tested", "Seats": "brief, except amphitheatres: some sections exceed 500 students", "Volume": "brief; 6 m$^3$ per seat in amphitheatres"}
+why = {"Session times": "faculty timetables", "Services": "situation of this semester", "When students eat": "a free slot at 11:00 or 12:30, or at 14:00 after two classes", "Attendance": "tutorials and labs are compulsory, lectures are not", "Arrival before class": "a negative draw is a late student", "Delay before leaving": "time to walk out", "Going out to eat": "no lunch is sold in the building; varied", "Time outside": "nearest university restaurant: 570 m; varied", "Going home in a long gap": "gap of two slots or more; varied", "Kiosk": "unknown; all combinations tested", "Rooms marked Ex-Droit": "the faculty lacks rooms", "Walk to agronomy": "447 m in a straight line; varied", "Walking speed": "Weidmann (1993)", "Small library": "places reported, use assumed", "Prayer": "times computed for the date; varied", "Seats": "brief, except amphitheatres: some sections exceed 500 students", "Volume": "brief; 6 m$^3$ per seat in amphitheatres"}
 table("inputs", "@{}l>{\\raggedright\\arraybackslash}p{4.9cm}l>{\\raggedright\\arraybackslash}p{5.4cm}@{}", ["Input", "Value", "Origin", "Reason"], [[n, v, d["source"], why[n]] for n, v, d in P])
 
 bad = [k for k in N if not k.isalpha()]; assert not bad, bad

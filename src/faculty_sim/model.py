@@ -6,15 +6,19 @@ run_service     one isolated service, used for the hand trace and for validation
 Times are minutes after midnight.  All randomness comes from our own generator (rng.stream).
 """
 from collections import defaultdict
+from datetime import date, timedelta
+from math import cos, log, pi, sqrt
 import numpy as np, simpy
 from . import variates as V
+from .building import B as PLAN, DOOR, away, place_of, prayer_times, route
 from .config import PARAMS
 from .rng import stream
-from .timetable import build_groups, keep_rooms, kind, official, sessions
+from .timetable import DAYS, build_groups, keep_rooms, kind, official, sessions
 
 START, END = 450, 1080                                   # 07:30 to 18:00
 N_MIN = END - START + 1
 F, SV, B = PARAMS["faculty"], PARAMS["services"], PARAMS["brief"]
+SERVICES = PLAN["services"]
 SLOTS = {i + 1: tuple(s) for i, s in enumerate(F["sessions"]["value"])}
 
 
@@ -148,15 +152,19 @@ def _p95(x): return float(np.percentile(x, 95)) if len(x) else 0.0
 
 
 # ---------------------------------------------------------------- Model D
+PLACES = ["amphi", "classroom", "computer_lab", "science_lab", "garden", "kiosk", "library", "prayer", "corridor"]
+DRAWS = 64                                                # uniform numbers reserved for each student
+
+
 def default_options():
-    a = F["attendance"]; v = lambda k: F[k]["value"]
-    return dict(attendance={t: a[t] for t in ("L", "TD", "TP")}, lead=(F["arrival_lead"]["mean"], F["arrival_lead"]["sd"]), lag=F["leave_lag"]["mean"],
-                lunch=v("lunch_out"), lunch_late=v("lunch_late"), trip=(F["lunch_trip"]["mean"], F["lunch_trip"]["sd"]), leave_gap=v("leave_in_gap"),
-                kiosk=v("kiosk_share"), sellers=v("kiosk_sellers"), kiosk_service=F["kiosk_service"]["mean"], scale=1.0,
+    a = F["attendance"]; v = lambda k: F[k]["value"]; ms = lambda k: (F[k]["mean"], F[k]["sd"])
+    return dict(attendance={t: a[t] for t in ("L", "TD", "TP")}, lead=ms("arrival_lead"), lag=F["leave_lag"]["mean"],
+                lunch=v("lunch_out"), lunch_late=v("lunch_late"), trip=ms("lunch_trip"), leave_gap=v("leave_in_gap"),
+                kiosk=v("kiosk_share"), sellers=v("kiosk_sellers"), kiosk_service=F["kiosk_service"]["mean"],
+                library=v("library_visit"), library_seats=v("library_seats"), library_stay=F["library_stay"]["mean"],
+                prayer=v("prayer_share"), prayer_min=v("prayer_minutes"), women=v("women_share"), date=v("date"),
+                speed=ms("walking_speed"), agronomy=v("agronomy_walk"), scale=1.0,
                 keep_rooms=False, early=0.0, shift=0, shifted=())   # `early`: classes end 0 to `early` min before time; programmes in `shifted` start `shift` min later
-
-
-PLACES = ["amphi", "classroom", "computer_lab", "science_lab", "garden", "kiosk", "hall"]    # garden: free slots; hall: before the first class and before leaving
 
 
 def per_minute(times):
@@ -177,110 +185,160 @@ def lunch_start(a, b, sat, o):
     return t, o["lunch"] if t < late or (a < late + 60 and {3, 4} <= sat) else o["lunch_late"]
 
 
+class Draws:
+    """The random numbers of one student.  Each decision has its own place in the list, so a scenario changes the
+    decision and never the luck of the student: the comparison between two scenarios is as sharp as possible."""
+    def __init__(self, u): self.u = u
+    def attends(self, sl): return self.u[sl - 1]
+    def normal(self, i, m, sd): return m + sd * sqrt(-2 * log(self.u[i])) * cos(2 * pi * self.u[i + 1])
+    def lead(self, p): return self.normal(6, *p)
+    def speed(self, p): return min(max(self.normal(8, *p), .7), 2.0) * 60                      # metres per minute
+    woman = property(lambda s: s.u[10]); prays = property(lambda s: s.u[11]); buys = property(lambda s: s.u[12]); buy_when = property(lambda s: s.u[13])
+    def service(self, m): return -m * log(self.u[14])
+    def lag(self, m): return -m * log(self.u[15])
+    buy_at = property(lambda s: s.u[16])
+    def stay(self, m): return -m * log(self.u[17])
+    def home(self, sl): return self.u[17 + sl]                                               # sl = slot of the next class, 1 to 6
+    def eats(self, sl): return self.u[23 + sl]
+    def slow(self, sl): return self.u[29 + sl]
+    def reads(self, sl): return self.u[35 + sl]
+    def trip(self, sl, p): return self.normal(40 + 2 * sl, *p)                               # 42 to 53
+
+
 def simulate_day(day, seed, k=0, member=None, groups=None, over=None, trace=False):
     """One day of the real faculty.  member = which reconstructed SI timetable to use (default: replication number)."""
     o = {**default_options(), **(over or {})}
-    g, env = stream(seed, k), simpy.Environment(START - 60); tally = Tally()
-    custom = groups is not None
+    env = simpy.Environment(START - 60); tally = Tally(); custom = groups is not None
     if not custom:
         member = k if member is None else member
         groups = build_groups(member, o["scale"], keep_rooms(member) if o["keep_rooms"] else None)
     s = sessions(member or 0) if not custom else official().iloc[:0]
-    kiosk = Service(env, o["sellers"])
-    count = dict(entered=0, left=0, students=0); door, moves, log = [], [], []
-    U = g.random; g2, end_early = stream(seed + 1, k), {}; g2.random()
-
-    def ends(sl, room, delay):
-        """How many minutes before the official time this class ends (the same for everybody in the room)."""
-        if not o["early"]: return 0.0
-        if (sl, room, delay) not in end_early: end_early[sl, room, delay] = o["early"] * g2.random()
-        return end_early[sl, room, delay]
+    kiosk = Service(env, o["sellers"]); prayers = prayer_times(date.fromisoformat(o["date"]) + timedelta(DAYS.index(day)))[:2]
+    count = dict(entered=0, left=0, students=0, library=0, full=0, metres=0.0); door, moves, log_, late, links = [], [], [], [], defaultdict(list)
+    g2 = stream(seed + 1, k); ends_u = {}
+    SV_AT = {n: tuple(p) for n, p in SERVICES.items()}; far = o["agronomy"] - F["agronomy_walk"]["value"]; same_floor = PLAN["same_floor_m"]
+    if o["early"]:
+        g2.random(10)                                         # the first values after a small seed are small
+        for room in sorted({r[0] for grp in groups for _, r in grp.day(day).values()}):
+            for sl in range(1, 7): ends_u[room, sl] = g2.random()
 
     def note(who, what):
-        if trace: log.append((env.now, who, what))
+        if trace: log_.append((round(env.now, 6), who, what))
 
-    def at(place, dt):
-        """Stay dt minutes in a place."""
-        if dt <= 0: return
-        tally.add(place, env.now, 1); yield env.timeout(dt); tally.add(place, env.now, -1)
+    def way(a, b):
+        """Metres and links between two places; the distance to agronomy is an input."""
+        d, path = route(a, b)
+        return (d + far, tuple((n, w + far if n == "agronomy-street" else w) for n, w in path)) if far and "agronomy" in (a[0], b[0]) and a != b else (d, path)
 
-    def enter(): count["entered"] += 1; tally.add("present", env.now, 1); door.append(env.now)
-    def leave(): count["left"] += 1; tally.add("present", env.now, -1); door.append(env.now); moves.append(env.now)
-
-    def buy(until):
-        """Queue at the kiosk; give up when the next session starts."""
-        moves.append(env.now); tally.add("kiosk", env.now, 1)
-        yield from kiosk.visit(V.exponential(g, o["kiosk_service"]), until - env.now)
-        tally.add("kiosk", env.now, -1)
-
-    def rest(until, buys, place="garden"):
-        """Garden (or hall) until the next session, with at most one stop at the kiosk."""
-        if until - env.now <= 0: return
-        moves.append(env.now)
-        if buys:
-            yield from at(place, U() * max(until - env.now - 5, 0)); yield from buy(until)
-            if until > env.now: moves.append(env.now)
-        yield from at(place, until - env.now)
-
-    def go_out(until):
-        """Leave the faculty and be back at `until`."""
-        leave(); yield env.timeout(max(until - env.now, 0)); enter()
-
-    def free_time(b, sat, buys, who):
-        """A free slot.  Returns True when the student already waits next to the room at the end."""
-        a = env.now
-        if b - a >= 180 and U() < o["leave_gap"]: note(who, "goes home"); yield from go_out(b - 10); yield from rest(b, False, "hall"); return True
-        meal = lunch_start(a, b, sat, o)
-        if meal and U() < meal[1]:
-            if meal[0] > a: yield from rest(meal[0], False)
-            yield from at("hall", 10 * U())
-            back = min(env.now + max(V.normal(g, *o["trip"]) if o["trip"][1] else o["trip"][0], 20), b - 5)
-            note(who, "goes out to eat"); tally.add("lunch", env.now, 1); yield from go_out(back); tally.add("lunch", env.now, -1)
-        yield from rest(b, buys); return False
-
-    def student(i, plan, delay):
-        att = [(sl, *plan[sl]) for sl in sorted(plan) if U() < o["attendance"][plan[sl][0]]]
+    def student(i, plan, delay, u):
+        x = Draws(u); att = [(sl, *plan[sl]) for sl in sorted(plan) if x.attends(sl) < o["attendance"][plan[sl][0]]]
         if not att: return
-        count["students"] += 1; who, begin = f"student {i}", SLOTS[att[0][0]][0] + delay
-        lead = V.normal(g, *o["lead"]) if o["lead"][1] else o["lead"][0]
-        gaps = [j for j in range(1, len(att)) if att[j][0] > att[j - 1][0] + 1]       # free slots before session j
-        buy_at = [0, *gaps, len(att)][int(U() * (len(gaps) + 2))] if o["kiosk"] and U() < o["kiosk"] else None
-        yield env.timeout(max(begin - lead, START - 60) - env.now)
-        enter(); note(who, "arrives"); last, sat, there = None, set(), False
+        who, v = f"student {i}", x.speed(o["speed"]); prays = o["prayer"] and x.prays < o["prayer"]; prayed = set()
+        spot = [place_of(r[0], t) for _, t, r in att]; pos = ("street", 0); inside = False
+        gaps = [j for j in range(1, len(att)) if att[j][0] > att[j - 1][0] + 1]                # free slots before session j
+        buy = [0, *gaps, len(att)][int(x.buy_when * (len(gaps) + 2))] if o["kiosk"] and x.buys < o["kiosk"] else None
+        prayer_room = SV_AT["prayer_women" if x.woman < o["women"] else "prayer_men"]
+
+        def at(place, dt):
+            if dt > 0: tally.add(place, env.now, 1); yield env.timeout(dt); tally.add(place, env.now, -1)
+
+        def go(to, same=0.0):
+            """Walk to another place, through the corridors; `same` = metres to another room of the same floor."""
+            nonlocal pos, inside
+            d, path = way(pos, to) if pos != to else (same, ())
+            if d <= 0: return
+            moves.append(env.now); count["metres"] += d; t = env.now
+            for name, w in path: links[name].append(t + w / v / 2); t += w / v
+            names = [n for n, _ in path]
+            if DOOR in names:
+                n = names.index(DOOR); before = sum(w for _, w in path[:n + (0 if inside else 1)]) / v
+                yield from at("corridor" if inside else "road", before)
+                inside = not inside; door.append(env.now); tally.add("present", env.now, 1 if inside else -1)
+                count["entered" if inside else "left"] += 1; d -= before * v
+            yield from at("corridor" if inside else "road", d / v); pos = to
+
+        def need(a, b): return way(a, b)[0] / v                                               # minutes of walking
+
+        def spend(until, j, extras=True):
+            """Free time inside the faculty until the student must be in room j."""
+            sl, goal = att[j][0], spot[j]
+            if extras and until - env.now > 20:
+                for p, tp in enumerate(prayers):
+                    t0 = max(env.now, tp)
+                    if prays and p not in prayed and t0 + need(pos, prayer_room) + o["prayer_min"] + need(prayer_room, goal) <= until:
+                        if t0 > env.now + 5: yield from go(SV_AT["garden"]); yield from at("garden", t0 - env.now)
+                        yield from go(prayer_room); note(who, "prays"); yield from at("prayer", o["prayer_min"]); prayed.add(p)
+                if x.reads(sl) < o["library"] and until - env.now > 20:
+                    yield from go(SV_AT["library"]); count["library"] += 1
+                    if here["library"] >= o["library_seats"]: count["full"] += 1; note(who, "finds the library full")
+                    else:
+                        here["library"] += 1; note(who, "library"); yield from at("library", min(x.stay(o["library_stay"]), until - env.now - need(pos, goal))); here["library"] -= 1
+            if buy == j and until - env.now > 2:
+                wait = x.buy_at * max(until - env.now - 10, 0)
+                if wait > 5: yield from go(SV_AT["garden"]); yield from at("garden", wait - need(pos, SV_AT["kiosk"]))
+                yield from shop(max(until - need(SV_AT["kiosk"], goal), env.now))
+            stop = until - need(SV_AT["garden"], goal)
+            if extras and stop - need(pos, SV_AT["garden"]) - env.now > 3: yield from go(SV_AT["garden"]); yield from at("garden", stop - env.now)
+
+        def shop(until):
+            """Queue at the kiosk; give up when it is time to go to class."""
+            yield from go(SV_AT["kiosk"]); tally.add("kiosk", env.now, 1)
+            yield from kiosk.visit(x.service(o["kiosk_service"]), until - env.now); tally.add("kiosk", env.now, -1)
+
+        def go_out(minutes, back):
+            """Leave the campus, and pass the door again at `back` at the latest."""
+            yield from go(("street", 0)); yield env.timeout(max(min(env.now + minutes, back) - env.now, 0))
+
+        lead = x.lead(o["lead"]); start = SLOTS[att[0][0]][0] + delay; first = spot[0]
+        begin = start - lead - need(pos, ("hall", 0) if first[0] != "agronomy" else first)
+        yield env.timeout(max(begin, START - 60) - env.now); count["students"] += 1; note(who, "arrives"); sat, last = set(), None
         for j, (sl, typ, rooms) in enumerate(att):
-            a, b = SLOTS[sl][0] + delay, SLOTS[sl][1] + delay
-            if j in gaps: there = yield from free_time(a, sat, buy_at == j, who); last = None
-            elif j == 0: there = a > env.now; yield from rest(a, buy_at == 0, "hall")
-            elif there: yield from at("hall", a - env.now)
-            place = kind(rooms[0]); place = "classroom" if place == "unknown" else place
-            if not there and (rooms[0] != last or rooms[0] == "?"): moves.append(env.now)    # walks to another room
-            same = j + 1 < len(att) and j + 1 not in gaps and att[j + 1][2][0] == rooms[0] != "?"
-            early = 0.0 if same else ends(sl, rooms[0], delay); there = False
+            a, b = SLOTS[sl][0] + delay, SLOTS[sl][1] + delay; goal = spot[j]
+            if j == 0:
+                if buy == 0 and goal[0] != "agronomy": yield from spend(a, 0, extras=False)
+            elif j in gaps:
+                now = env.now; meal = lunch_start(now, a, sat, o)
+                if a - now >= 180 and x.home(sl) < o["leave_gap"]: note(who, "goes home"); yield from go_out(1e9, a - 10 - need(("street", 0), goal))
+                else:
+                    if meal and x.eats(sl) < meal[1]:
+                        if meal[0] > now: yield from spend(meal[0], j)
+                        yield from at("corridor" if inside else "road", 10 * x.slow(sl)); note(who, "goes out to eat"); tally.add("lunch", env.now, 1)
+                        yield from go_out(max(x.trip(sl, o["trip"]) if o["trip"][1] else o["trip"][0], 20), a - 5 - need(("street", 0), goal)); tally.add("lunch", env.now, -1)
+                        if goal[0] != "agronomy" and a - env.now > 20: yield from spend(a, j)
+                    elif pos[0] != "agronomy" or goal[0] != "agronomy": yield from spend(a, j)
+            yield from go(goal, same_floor if last and (last != rooms[0] or last == "?") else 0.0)
+            if j and j not in gaps and (rooms[0] != last or last == "?"): late.append(max(env.now - a, 0.0))
+            place = "agronomy" if goal[0] == "agronomy" else kind(rooms[0]); place = "classroom" if place == "unknown" else place
+            yield from at("agronomy" if place == "agronomy" else "corridor", a - env.now)
+            stays = j + 1 < len(att) and j + 1 not in gaps and att[j + 1][2][0] == rooms[0] != "?"
+            early = 0.0 if stays or not o["early"] else o["early"] * ends_u[rooms[0], sl]
             note(who, place); yield from at(place, b - early - env.now); last = rooms[0]; sat.add(sl)
-            if early and j + 1 < len(att) and j + 1 not in gaps: there = True; moves.append(env.now)       # walks now, waits outside the next room
-        if buy_at == len(att): yield from buy(env.now + 60)
-        if o["lag"]: yield from at("hall", V.exponential(g, o["lag"]))
-        note(who, "leaves"); leave()
+        if buy == len(att) and inside: yield from shop(env.now + 60)
+        if o["lag"] and inside: yield from at("corridor", x.lag(o["lag"]))
+        yield from go(("street", 0)); note(who, "leaves")
 
     def teacher(start, end):
         yield env.timeout(max(start - 5 - env.now, 0)); tally.add("teachers", env.now, 1)
         yield env.timeout(end - env.now); tally.add("teachers", env.now, -1)
 
-    n = 0
-    for grp in groups:
-        plan = grp.day(day)
-        if not plan: continue
+    here = defaultdict(int); todo = [(grp, grp.day(day)) for grp in groups]; todo = [(g, p) for g, p in todo if p]
+    U = stream(seed, k).random(DRAWS * sum(g.size for g, _ in todo)).reshape(-1, DRAWS).tolist(); n = 0
+    for grp, plan in todo:
         delay = o["shift"] if grp.programme in o["shifted"] else 0
-        for _ in range(grp.size): env.process(student(n, plan, delay)); n += 1
-    late = {p: o["shift"] for p in o["shifted"]}
+        for _ in range(grp.size): env.process(student(n, plan, delay, U[n])); n += 1
+    lateness = {p: o["shift"] for p in o["shifted"]}
     # one teacher per occupied room: joint lectures of several programmes are one session
-    taught = {(SLOTS[x.slot][0] + late.get(x.programme, 0), SLOTS[x.slot][1] + late.get(x.programme, 0), x.rooms if x.rooms != "?" else x.Index)
-              for x in s[s.day == day].itertuples()}
+    taught = {(SLOTS[r.slot][0] + lateness.get(r.programme, 0), SLOTS[r.slot][1] + lateness.get(r.programme, 0), r.rooms if r.rooms != "?" else r.Index)
+              for r in s[s.day == day].itertuples() if not away(r.rooms.split("+")[0])}
     for a, b, _ in sorted(taught, key=str): env.process(teacher(a, b))
     env.run()
-    present, garden, out = tally.series("present"), tally.series("garden"), tally.series("lunch")
+    present, garden, out = tally.series("present"), tally.series("garden"), tally.series("lunch"); prayer = tally.series("prayer"); agro = tally.series("agronomy")
+    flow = {n: busiest(t) for n, t in links.items() if n not in ("agronomy-street", "street-plaza", DOOR)}
     kpi = dict(peak_present=float(present.max()), door10=busiest(door), moves10=busiest(moves), garden_peak=float(garden.max()), lunch_out=float(out.max()),
+               corridor_peak=float(tally.series("corridor").max()), link10=max(flow.values(), default=0.0), late5=sum(t > 5 for t in late), changes=len(late), late_mean=_mean(late),
+               agronomy_peak=float(agro.max()), prayer_peak=float(prayer.max()), library_visits=count["library"], library_full=count["full"] / max(count["library"], 1),
+               walk_m=count["metres"] / max(count["students"], 1),
                kiosk_wait=_mean(kiosk.waits), kiosk_p95=_p95(kiosk.waits), kiosk_max_queue=kiosk.max_q, kiosk_abandon=kiosk.abandoned / max(len(kiosk.arrivals), 1),
                kiosk_customers=len(kiosk.arrivals), students=count["students"])
-    return dict(kpi=kpi, present=present, teachers=tally.series("teachers"), occupancy={p: tally.series(p) for p in PLACES}, lunch=out, entered=count["entered"], left=count["left"], trace=log,
-                door=per_minute(door), moves=per_minute(moves), kiosk_log=kiosk.log)
+    return dict(kpi=kpi, present=present, teachers=tally.series("teachers"), occupancy={p: tally.series(p) for p in PLACES}, lunch=out, agronomy=agro, entered=count["entered"], left=count["left"], trace=log_,
+                door=per_minute(door), moves=per_minute(moves), links={n: per_minute(t) for n, t in links.items()}, kiosk_log=kiosk.log, prayers=prayers)
