@@ -64,3 +64,22 @@ def test_shorter_walks_and_rebuilt_timetables_that_stay_in_one_building():
     a, b = (T.build_groups(sess=x) for x in (T.sessions(3), T.keep_rooms(3)))
     assert T.metres(b) < T.metres(a) and T.building_changes(b)[1] < T.building_changes(a)[1]
     assert T.building_changes([g for g in a if g.programme in ("L2-SI", "L3-SI")])[1] == 0
+
+
+@pytest.mark.parametrize("programme, day, slot, kind, room", [
+    ("M1-AMA", "Thu", 4, "L", "A4"), ("M1-EDPA", "Thu", 4, "L", "A4"),        # one cell over two rows
+    ("M2-ALG", "Sun", 6, "TP", "S34-ED"),                                      # room printed over another word
+    ("M1-EDPA", "Tue", 6, "TP", "ED-LK"), ("M1-AA", "Wed", 1, "TP", "ED-LN"),  # labs of the agronomy building
+    ("L3-MAT", "Thu", 3, "TD", "S18"), ("L3-MAT", "Thu", 4, "TD", "S18"),      # cells with an old and a new room
+])
+def test_cells_that_were_once_misread(programme, day, slot, kind, room):
+    x = S[(S.programme == programme) & (S.day == day) & (S.slot == slot) & (S.type == kind)]
+    assert room in set(x.rooms)
+
+
+def test_the_delayed_half_is_balanced():
+    from faculty_sim import timetable as T
+    half = set(T.best_half()); f = T.formations(); share = f.loc[list(half)].headcount.sum() / f.headcount.sum()
+    assert .44 < share < .56 and T.shift_clashes(half)[0] < 100
+    everybody = sum(T.corridor_users().values()).max(1)
+    assert (T.larger_wave(half) / everybody).max() < .62

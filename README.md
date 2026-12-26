@@ -26,7 +26,7 @@ Team: Abed Zakaria Seif Alislem, Bachtouti Faouzi, Derguine Hachem, Tali Abdelwa
 | All results, figures and tables | `reproduce.bat` | `make all` |
 | Rebuild the website (needs Node.js) | | `make site` |
 
-Python 3.12 or newer. The full reproduction takes about ten minutes on four cores. Seeds are fixed (`SEED = 20262027`), so the numbers are always the same.
+Python 3.12 or newer. The full reproduction takes about fifteen minutes on four cores. Seeds are fixed (`SEED = 20262027`), so the numbers are always the same.
 
 The PDFs need a LaTeX distribution (MiKTeX or TeX Live): run `latexmk -pdf report.tex` in `report/`, and the same in `paper/` and `slides/`.
 

@@ -104,6 +104,8 @@ export class Layout {
   }
 }
 
+/** The middle one of the three glazed bays: the only door that people use. */
+export const DOOR = 158
 /** The square lies five steps below the entrance; the main stairs go down from it to the street. */
 export const SQUARE = -.8
 export function groundY(x: number, z: number) {
@@ -134,10 +136,10 @@ export function path(l: Layout, B: Building, a: number, b: number, garden: P2 = 
     const L = l.f.building.links.find(q => (q.from === g.from[0] && q.to === g.to[0]) || (q.to === g.from[0] && q.from === g.to[0]))!, via = (L.via ?? []).slice(); if (L.from !== g.from[0]) via.reverse()
     const outside = (k: string) => ['street', 'plaza', 'agronomy'].includes(k)
     if (!(from && out.length && g === legs[0] && ['a', 'f'].includes(from.block))) push(node(g.from[0]), outside(g.from[0]) ? groundY(...node(g.from[0])) : 0)
-    if (g.link === 'street-plaza') for (const z of g.from[0] === 'street' ? [152, 137] : [137, 152]) push([157, z], groundY(157, z))
-    if (g.link === 'plaza-hall') for (const z of g.from[0] === 'plaza' ? [128.1, 125.6] : []) push([164.6, z], groundY(164.6, z))
+    if (g.link === 'street-plaza') { const up = g.from[0] === 'street', x = up ? 161.4 : 152.6; for (const z of up ? [152, 137] : [137, 152]) push([x, z], groundY(x, z)) }  // one flight up, the other down
+    if (g.link === 'plaza-hall') for (const z of g.from[0] === 'plaza' ? [128.1, 125.6] : []) push([DOOR, z], groundY(DOOR, z))
     for (const v of via) push(v, outside(g.from[0]) || outside(g.to[0]) ? groundY(...v) : 0)
-    if (g.link === 'plaza-hall' && g.to[0] === 'plaza') for (const z of [125.6, 128.1]) push([164.6, z], groundY(164.6, z))
+    if (g.link === 'plaza-hall' && g.to[0] === 'plaza') for (const z of [125.6, 128.1]) push([DOOR, z], groundY(DOOR, z))
     if (!(to && g === legs[legs.length - 1] && ['a', 'f'].includes(to.block))) push(node(g.to[0]), outside(g.to[0]) ? groundY(...node(g.to[0])) : 0)
   }
   if (to) { for (const h of to.hall) push(h, levelY(to.floor)); push(to.door, levelY(to.floor)) }

@@ -43,7 +43,7 @@ In 6 rows the Excel holds the total of the section, not the sessions of one grou
 
 - 55 of 57 programmes have an official timetable. Missing: L2-SI, L3-SI (922 students, 12.5 %).
 - L3-MBD has a timetable but no row in the Excel, so its size is unknown and it is left out of the simulation.
-- 2047 sessions read. Room not printed or unreadable for 36 of them.
+- 2050 sessions read. Room not printed or unreadable for 34 of them.
 
 Programmes where the number of groups differs:
 

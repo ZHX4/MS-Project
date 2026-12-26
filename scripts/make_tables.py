@@ -100,6 +100,7 @@ for k, n in (("moves10", "Moves"), ("link10", "Link"), ("door10", "Door"), ("gar
 clock = lambda i: f"{(450 + 5 * i) // 60}:{(450 + 5 * i) % 60:02d}"
 for k, n in (("moves", "Moves"), ("door", "Door")):
     for d in ("Sun", "Thu"): N[n + "Time" + d] = clock(int(np.argmax(base[d][k])))
+top = max(base[d]["kpi"]["door10"][0] for d in DAY); num("DoorFlow", top / 600, "{:.1f}"); num("DoorWidth", top / 600 / 1.23, "{:.1f}")   # 1.23 persons per metre and second: Weidmann
 for k, n in (("peak_present", "Peak"), ("moves10", "Moves"), ("door10", "Door"), ("link10", "Link"), ("kiosk_wait", "Kiosk")): num("Need" + n, max(base[d]["n_needed"][k] for d in DAY), "{:,}")
 def star(v, g=0): x = ci(v, g, 1, True); return f"\\textbf{{\\boldmath {x}}}" if abs(v[0]) > v[1] else x
 Q, rows = ("moves10", "link10", "door10", "peak_present"), []
@@ -110,6 +111,8 @@ table("scenarios", "lrrrr", ["Scenario", "Walks, 10 min", "Busiest corridor", "D
 for n, a in (("+20% students", "Plus"), ("30 min shift for half", "Shift"), ("15 min offset for half", "Offset"), ("Rooms closer together", "Keep"), ("Offset and closer rooms", "Both")):
     for k, m in (("moves10", "Moves"), ("link10", "Link"), ("door10", "Door"), ("peak_present", "Peak"), ("late5", "Late")):
         cut = [(1 - kp(k, d, n) / kp(k, d)) * 100 * (-1 if a == "Plus" else 1) for d in DAY]; num(a + m + "Lo", min(cut), "{:.0f}"); num(a + m + "Hi", max(cut), "{:.0f}")
+cut = {n: {d: (1 - kp("link10", d, n) / kp("link10", d)) * 100 for d in DAY} for n in ("15 min offset for half", "30 min shift for half")}; o_, s_ = cut.values(); low = min(o_, key=o_.get)
+num("OffsetLinkFour", sorted(o_.values())[1], "{:.0f}"); N["OffsetLowDay"] = DAY[low]; num("ShiftMoreLow", s_[low] - o_[low], "{:.0f}"); num("ShiftMoreRest", max(s_[d] - o_[d] for d in DAY if d != low), "{:.0f}")
 rm = sc["rooms"]; num("ChangeShare", rm["changes"] / rm["consecutive"] * 100, "{:.0f}"); num("ChangeKept", rm["changes_kept"] / rm["consecutive"] * 100, "{:.0f}"); num("ChangeCut", (1 - rm["changes_kept"] / rm["changes"]) * 100, "{:.0f}"); num("ChangeWeek", round(rm["changes"] - rm["changes_kept"], -2), "{:,.0f}"); num("RoomsMoved", rm["moved"], "{:.0f}")
 num("Consecutive", round(rm["consecutive"], -2), "{:,.0f}"); num("Crossings", rm["buildings"], "{:,.0f}"); num("CrossShare", rm["buildings"] / rm["consecutive"] * 100, "{:.1f}"); num("CrossAfter", rm["buildings_after"], "{:,.0f}"); num("CrossCut", (1 - rm["buildings_after"] / rm["buildings"]) * 100, "{:.0f}")
 num("KmWeek", rm["metres"] / 1000, "{:,.0f}"); num("KmAfter", rm["metres_after"] / 1000, "{:,.0f}"); num("KmCut", (1 - rm["metres_after"] / rm["metres"]) * 100, "{:.0f}")

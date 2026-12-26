@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { Building } from '../src/sim/building'
 import { SPOT, type Faculty } from '../src/sim/types'
-import { AMPHI_A, AMPHI_F, BC, DE, inside, Layout, path, STREET } from '../src/three/layout'
+import { AMPHI_A, AMPHI_F, BC, DE, DOOR, inside, Layout, path, STREET } from '../src/three/layout'
 
 const f: Faculty = JSON.parse(readFileSync(new URL('../src/data/faculty.json', import.meta.url), 'utf8')), l = new Layout(f), B = new Building(f, 600)
 
@@ -25,4 +25,14 @@ it('walks have the length that the simulator counts', () => {
     for (const q of p) expect(q.every(Number.isFinite)).toBe(true)
   }
   expect(path(l, B, SPOT.street, SPOT.kiosk)[0][1]).toBe(STREET)
+})
+
+const room = (n: string) => f.rooms.findIndex(r => r[0] === n)
+it('everybody uses the middle door, one flight of the stairs up and the other down', () => {
+  const at = (p: [number, number, number][], z: number) => { for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; if ((a[2] - z) * (b[2] - z) <= 0 && a[2] !== b[2]) return a[0] + (b[0] - a[0]) * (z - a[2]) / (b[2] - a[2]) } return NaN }
+  for (const r of [room('A2'), room('S15'), room('LC11'), SPOT.garden, SPOT.kiosk]) {
+    const come = path(l, B, SPOT.street, r), go = path(l, B, r, SPOT.street)
+    for (const p of [come, go]) expect(at(p, 125.25)).toBeCloseTo(DOOR, 5)
+    expect(at(come, 145)).toBeGreaterThan(157.3 + 1.3); expect(at(go, 145)).toBeLessThan(156.7 - 1.3)
+  }
 })

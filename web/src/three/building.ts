@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { AMPHI_A, AMPHI_F, BC, CEILING, DE, LEVEL, levelY, ORIGIN, SQUARE, STREET, WELLS, type Cell, Layout, type P2, type P3 } from './layout'
+import { AMPHI_A, AMPHI_F, BC, CEILING, DE, DOOR, LEVEL, levelY, ORIGIN, SQUARE, STREET, WELLS, type Cell, Layout, type P2, type P3 } from './layout'
 import { lettering, type Materials } from './materials'
 import { many, Mesher, prop, type Spot3 } from './mesher'
 
@@ -56,10 +56,10 @@ export function buildFaculty(l: Layout, m: Materials) {
   // stars of marble on the floor of the hall, administration counter, columns, kiosk, machines
   const starAt = (M: Mesher, x: number, z: number, r: number, y: number) => M.quad(m.mosaic, [x - r, y, z + r], [x + r, y, z + r], [x + r, y, z - r], [x - r, y, z - r], [0, 0, 1, 0, 1, 1, 0, 1])
   for (const [x, z, r] of [[163, 97, 2.6], [156, 95, 1.6], [164.5, 103.5, 1.5], [163.5, 80, 1.4], [163.5, 68, 1.4]]) starAt(M.mid, x, z, r, .015)
-  for (const [x, z] of [[158.5, 92.5], [168, 92.5], [158.5, 102.5], [168, 102.5]]) M.mid.box(m.cream, x - .3, 0, z - .3, x + .3, LEVEL - .3, z + .3)
+  for (const [x, z] of [[158.5, 92.5], [168, 92.5], [160.4, 102.5], [168, 102.5]]) M.mid.box(m.cream, x - .3, 0, z - .3, x + .3, LEVEL - .3, z + .3)
   M.mid.wall(m.partition, [171.5, 90.2], [171.5, 104.5], 0, CEILING, .16, m.cut); M.mid.wall(m.partition, [171.5, 98], [181.4, 98], 0, CEILING, .16, m.cut); M.mid.box(m.wood, 170.2, 0, 94, 170.9, 1.1, 101)
   M.mid.box(m.wood, 148.6, 0, 102.6, 153.6, 1.1, 103.3); M.mid.box(m.ochre, 148.4, 2.5, 102.3, 153.8, 2.8, 105.4); M.mid.box(m.wood, 148.4, 0, 105, 153.8, 2.5, 105.4)
-  for (const x of [155, 156.2]) { M.mid.box(m.iron, x, 0, 104.8, x + .95, 1.9, 105.6); M.mid.box(m.red, x + .08, .9, 104.74, x + .6, 1.75, 104.8) }
+  for (const x of [146.3, 147.35]) { M.mid.box(m.iron, x, 0, 104.8, x + .95, 1.9, 105.6); M.mid.box(m.red, x + .08, .9, 104.74, x + .6, 1.75, 104.8) }
 
   // doctor and toilets: reported by the team, exact position not known
   const cabin = (x0: number, z0: number, x1: number, z1: number, door: 's' | 'e') => { const w = (a: P2, b: P2) => M.mid.wall(m.partition, a, b, 0, CEILING, .12, m.cut); w([x0, z1], [x0, z0]); w([x0, z0], [x1, z0]); if (door === 's') { w([x1, z0], [x1, z1]); w([x0, z1], [(x0 + x1) / 2 - .6, z1]); w([(x0 + x1) / 2 + .6, z1], [x1, z1]) } else { w([x0, z1], [x1, z1]); w([x1, z0], [x1, (z0 + z1) / 2 - .6]); w([x1, (z0 + z1) / 2 + .6], [x1, z1]) } }
@@ -130,10 +130,18 @@ export function buildFaculty(l: Layout, m: Materials) {
   // west face of the tall tower: five rows of strip windows; south face of the low one: entrance and letters
   const strips: Spot3[] = []; for (let r = 0; r < 5; r++) for (const z of [112.2, 115.4, 118.6]) strips.push({ at: [167, 8.4 + r * 3.7, z], turn: Math.PI / 2, size: [1.52, .95, 1.4] }); frames.tower.push(...strips)
   // entrance, as on the photograph: glazed hall on the left, door in the low tower, green marble frame, glazed hall between the towers
-  const glazing = (x0: number, x1: number, z: number, top: number) => { const d = (x0 + x1) / 2; M.mid.wall(m.dark, [d - 1, z], [x0, z], .12, top, .08); M.mid.wall(m.dark, [x1, z], [d + 1, z], .12, top, .08); M.mid.wall(m.dark, [d + 1, z], [d - 1, z], 2.5, top, .08); for (const x of [x0, x1]) M.mid.box(m.iron, x - .07, 0, z - .1, x + .07, top, z + .1); M.mid.box(m.iron, x0, top - .1, z - .1, x1, top, z + .1); const c = (x0 + x1) / 2; for (const x of [c - 1, c + 1]) M.mid.box(m.iron, x - .05, 0, z - .02, x + .05, 2.5, z + .12); M.mid.box(m.iron, c - 1, 2.42, z - .02, c + 1, 2.52, z + .12) }
+  /** A glazed bay with a door in the middle; only one bay has its door open. */
+  const glazing = (x0: number, x1: number, z: number, top: number, open = false) => {
+    const mid = (x0 + x1) / 2, w = open ? 1.4 : 1, bar = (x: number, h: number, t = .05) => M.mid.box(m.iron, x - t, 0, z - .02, x + t, h, z + .12)
+    M.mid.wall(m.dark, [mid - w, z], [x0, z], .12, top, .08); M.mid.wall(m.dark, [x1, z], [mid + w, z], .12, top, .08); M.mid.wall(m.dark, [mid + w, z], [mid - w, z], open ? 2.5 : .12, top, .08)
+    for (const x of [x0, x1]) M.mid.box(m.iron, x - .07, 0, z - .1, x + .07, top, z + .1); M.mid.box(m.iron, x0, top - .1, z - .1, x1, top, z + .1)
+    bar(mid - w, 2.5); bar(mid + w, 2.5); M.mid.box(m.iron, mid - w, 2.42, z - .02, mid + w, 2.52, z + .12)
+    if (!open) { bar(mid, 2.5, .04); M.mid.box(m.iron, mid - w, 1, z - .02, mid + w, 1.07, z + .12) }
+    M.mid.solid.push(...(open ? [[x0, z, mid - w, z, 0, top], [mid + w, z, x1, z, 0, top]] : [[x0, z, x1, z, 0, top]]))
+  }
   M.mid.slab(m.marble, [[144.6, 117], [154, 117], [154, 125.6], [144.6, 125.6]], .02); M.mid.slab(m.marble, [[161.5, 106], [167.2, 106], [167.2, 125.6], [161.5, 125.6]], .02)
   M.mid.box(m.cream, 144.6, SQUARE, 117.6, 145, 5.2, 125.3); M.mid.box(m.cream, 145, SQUARE, 124.7, 146.1, 5.2, 125.3); M.mid.box(m.cream, 146.1, 4, 124.7, 153.6, 5.2, 125.3); M.midRoof.slab(m.roof, [[144.6, 117.6], [154, 117.6], [154, 125.3], [144.6, 125.3]], 5.15); M.mid.box(m.ochre, 144.5, 5.2, 124.6, 153.6, 5.38, 125.4); M.mid.box(m.ochre, 144.5, 5.2, 117.6, 144.9, 5.38, 125.4); glazing(146.1, 153.4, 125, 4)
-  glazing(155.7, 160.3, 125.25, 3.9)
+  glazing(155.7, 160.3, 125.25, 3.9, true)
   M.mid.box(m.greenMarble, 160.75, 0, 124.95, 163.1, 2.95, 125.42); M.mid.box(m.cream, 161.1, 0, 125.4, 162.75, 2.1, 125.5); M.mid.box(m.cream, 161.35, 2.1, 125.4, 162.5, 2.5, 125.5); M.mid.box(m.iron, 161.6, 1.6, 125.48, 162.25, 2, 125.54)
   M.mid.box(m.cream, 161.5, 0, 124.5, 163.1, 3.7, 124.95); M.mid.box(m.cream, 161.5, 3.7, 124.5, 167.2, 5, 125, m.cream, true); M.mid.box(m.ochre, 161.5, 5, 124.4, 167.2, 5.12, 125.05); M.midRoof.slab(m.roof, [[161.5, 106], [167.2, 106], [167.2, 124.6], [161.5, 124.6]], 4.95); M.midRoof.slab(m.white, [[161.5, 109], [167.2, 109], [167.2, 124.6], [161.5, 124.6]], 3.6, [], false); glazing(163.1, 167.1, 124.75, 3.7)
   M.tower.box(m.cream, 161.5, 5, 107, 167.2, 7.4, 116.5, m.roof); M.tower.box(m.ochre, 161.4, 7.4, 116.2, 167.3, 7.65, 116.7)
@@ -153,7 +161,7 @@ export function buildFaculty(l: Layout, m: Materials) {
   // ---- square in front of the entrance, main stairs, planters
   const plaza: P2[] = [[146, 105.9], [161.5, 109.3], [169, 109.3], [188, 107], [190, 118], [188, 128], [181, 136], [172, 138.4], [147.4, 138.4], [147.4, 125]]
   M.earth.slab(m.marble, plaza, SQUARE); for (let i = 3; i < 9; i++) M.earth.wall(m.cream, plaza[i], plaza[i + 1], -5.6, i === 7 ? SQUARE : SQUARE + .5, .4)
-  for (const [x, z, r] of [[149.4, 131.6, 1.7], [157.2, 131.6, 2.1], [165.2, 131.6, 2.1], [173, 131.6, 1.9]]) starAt(M.earth, x, z, r, SQUARE + .015); for (const z of [112, 118.6]) starAt(M.mid, 164.35, z, 1.8, .03)
+  for (const [x, z, r] of [[149.4, 131.6, 1.7], [157.2, 131.6, 2.1], [165.2, 131.6, 2.1], [173, 131.6, 1.9]]) starAt(M.earth, x, z, r, SQUARE + .015); for (const z of [112, 118.6]) starAt(M.mid, 164.35, z, 1.8, .03), starAt(M.mid, DOOR, z, 1.8, .03)
   const n = 30; for (let i = 0; i < n; i++) { const z = 137 + i * .5, y = SQUARE + (STREET - SQUARE) * (i + 1) / n; for (const [x0, x1] of [[148.4, 156.7], [157.3, 165.6]]) M.earth.box(m.marble, x0, y - .5, z, x1, y + (SQUARE - STREET) / n, z + .5) }
   for (const [x0, x1] of [[147.4, 148.4], [156.7, 157.3], [165.6, 166.6]]) { const a: P3 = [x0, SQUARE + .5, 137], b: P3 = [x1, SQUARE + .5, 137]; M.earth.quad(m.cream, [x0, STREET + .5, 152.4], [x1, STREET + .5, 152.4], b, a); M.earth.quad(m.cream, [x1, STREET - .6, 152.4], [x1, STREET - .6, 137], b, [x1, STREET + .5, 152.4]); M.earth.quad(m.cream, [x0, STREET - .6, 137], [x0, STREET - .6, 152.4], [x0, STREET + .5, 152.4], a); M.earth.quad(m.cream, [x0, STREET - .6, 152.4], [x1, STREET - .6, 152.4], [x1, STREET + .5, 152.4], [x0, STREET + .5, 152.4]) }
   for (const x of [157, 166.1]) for (let i = 0; i <= 15; i++) { const z = 137 + i, y = SQUARE + (STREET - SQUARE) * i / 15 + .5; M.earth.box(m.iron, x - .03, y, z - .03, x + .03, y + .95, z + .03); if (i < 15) { const y2 = SQUARE + (STREET - SQUARE) * (i + 1) / 15 + .5; for (const h of [.93, .5, .1]) M.earth.quad(m.iron, [x + .03, y + h, z], [x + .03, y2 + h, z + 1], [x + .03, y2 + h + .06, z + 1], [x + .03, y + h + .06, z]), M.earth.quad(m.iron, [x - .03, y2 + h, z + 1], [x - .03, y + h, z], [x - .03, y + h + .06, z], [x - .03, y2 + h + .06, z + 1]) } }

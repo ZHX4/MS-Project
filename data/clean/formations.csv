@@ -44,7 +44,7 @@ M2-CS,Master,M2,CYBER SECURITY,Informatique,19,1,1,1,,4,0.0,5,8.0,8,TD not label
 M2-AMA,Master,M2,Analyse mathématique et Applications (AMA),Mathématiques,27,1,1,1,,6,5.0,0,0.0,11,differs,False,5.0,0.0
 M2-EDPA,Master,M2,Equations aux Déérivées Partielles et Applications (EDPA),Mathématiques,15,1,1,1,,6,6.0,0,0.0,11,agrees,False,6.0,0.0
 M2-OPT,Master,M2,Optimisation et contrôle,Mathématiques,48,1,1,1,,5,5.0,0,0.0,11,agrees,False,5.0,0.0
-M2-ALG,Master,M2,Algèbre et géométrie,Mathématiques,15,1,1,1,,6,5.0,2,0.0,8,differs,False,5.0,0.0
+M2-ALG,Master,M2,Algèbre et géométrie,Mathématiques,15,1,1,1,,6,5.0,2,1.0,8,differs,False,5.0,1.0
 M2-CPH,Master,M2,chimie physique,Chimie,30,1,1,1,,5,0.0,4,10.0,8,TD not labelled in timetable,False,0.0,10.0
 M2-CPM,Master,M2,chimie pharmaceutique,Chimie,56,1,2,2,2.0,5,0.0,2,6.0,10,TD not labelled in timetable,False,0.0,6.0
 M2-CAN,Master,M2,Chimie analytique,Chimie,30,1,1,1,,4,0.0,3,8.0,8,TD not labelled in timetable,False,0.0,8.0

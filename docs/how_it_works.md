@@ -9,7 +9,7 @@ Every student must be able to explain every part.
 2. Model B with constant rates is compared with exact formulas, so we know the program is correct.
 3. Model D follows 7,379 students through their real timetable, so we can answer the administration's questions.
 4. Model D has only what exists this semester: garden, kiosk, prayer rooms, a small library, and 25 rooms borrowed in the agronomy building. The large library is closed, there is no cafeteria, and lunch is eaten outside.
-5. The timetable has no break, so thousands of students walk at the same minute, and up to 1,362 take the corridor from the hall to blocks B and C within ten minutes. Starting half of the classes 15 minutes later cuts this by 36 to 42%, depending on the day.
+5. The timetable has no break, so thousands of students walk at the same minute, and up to 1,358 take the corridor from the hall to blocks B and C within ten minutes. Starting half of the classes 15 minutes later cuts this by 24 to 40%, depending on the day.
 
 ## Data: `scripts/parse_timetables.py`, `check_data.py`, `reconstruct_si.py`
 
@@ -25,6 +25,8 @@ Every student must be able to explain every part.
 - `place_of(room)` gives the block and floor of a room from its name and type. `route(a, b)` gives the shortest way.
 - **What do we know, and what did we estimate?** Blocks, floors and services: reported by the team. Outline: OpenStreetMap. Estimates: the walk to agronomy (447 m in a straight line, 600 m on foot), 15 m between two rooms of a floor, 15 m for a floor of stairs.
 - **Walking speed?** Normal, mean 1.34 m/s, standard deviation 0.26 (Weidmann 1993). It does not drop in a crowd, because we do not know the width of the corridors.
+- **Which door?** The front has three glazed doors. Everybody uses the middle one, in the model and in the 3D view.
+- **Is one door enough?** Sunday brings about 2,300 people in ten minutes, 3.8 per second. At 1.23 people per second and metre (Weidmann) this needs about 3.1 m of clear width. We have not measured the door. The model has no queue there.
 - **Prayer times?** Computed from the height of the sun in Sétif for the simulated date.
 
 ## Random numbers: `rng.py`
@@ -82,10 +84,10 @@ Every student must be able to explain every part.
 
 - `keep_rooms` changes classrooms only, never the hour. For each slot it solves an assignment problem: which session goes to which room so that the students walk the fewest metres from the previous room and to the next one (`linear_sum_assignment`, the Hungarian method).
 - **Is the new room big enough?** A room only receives a session no larger than the largest one it already hosts in the official week.
-- **What does it give?** 32% fewer metres between consecutive classes.
+- **What does it give?** 33% fewer metres between consecutive classes.
 - **Why does the busiest corridor hardly change?** Most people in it go to the garden, an amphitheatre, a lab or the exit, not from classroom to classroom.
 - `close_labs` closes the busiest computer labs and counts how many sessions find another free lab in the same slot.
-- `best_half` chooses which programmes start later, with few room conflicts.
+- `best_half` chooses which programmes start later: about half of the students, few room conflicts, and two waves of similar size in the corridor to blocks B and C every day (`larger_wave`). Without the last condition one wave can keep two thirds of the people of a day, and the gain on that day is small.
 
 ## Air quality: `co2.py`
 
@@ -117,5 +119,5 @@ Every student must be able to explain every part.
 - *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the large library is closed and there is no cafeteria, so Model D has only the small library.
 - *Is the position of each room on the map real?* The outline, the blocks and the floors are real. The place of each room inside a block is only a drawing.
 - *Can you say where people get stuck?* We can say which corridor is the busiest. We cannot say whether people get stuck, because we do not know the width of the corridors.
-- *Is the offset practical?* It creates 74 room conflicts out of 2,343 bookings. We did not check the teachers.
+- *Is the offset practical?* It creates 91 room conflicts out of 2,347 bookings. We did not check the teachers.
 - *Did an AI write this?* Yes, with Claude Code, and the report says so. Then show that you understand it.

@@ -195,31 +195,36 @@ def words_page(args):
         width = (starts[1] - starts[0]); lo = starts[0] - (width - (heads[1]["x1"] - heads[0]["x0"])) / 2
         slot = lambda x: int((x - lo) // width) + 1
         lines = defaultdict(list)
-        for w in words:
+        for w in sorted(words, key=lambda w: w["top"]):               # words of one line differ by a fraction of a point
             if w["x0"] > lo - 2 and w["top"] > heads[0]["bottom"]:
-                lines[slot((w["x0"] + w["x1"]) / 2), round(w["top"])].append(w)
+                s = slot((w["x0"] + w["x1"]) / 2)
+                lines[s, next((y for (q, y) in lines if q == s and abs(y - w["top"]) < 2.5), w["top"])].append(w)
         items = sorted((s, y, " ".join(w["text"] for w in sorted(ws, key=lambda w: w["x0"]))) for (s, y), ws in lines.items())
         if src == "D06":
             code = ["L2-MAT", "L3-MAT"][k]
             for n, (s, y, t) in enumerate(items):
                 day = min(days, key=lambda d: abs(d[0] - y))[1]
-                if m := re.match(r"(TP )?(.+?) ?/(G\d) ?/ ?(Lab ?\d+|S\.?\d+)(?:/S\.?\d+)?", t):
+                if m := re.match(r"(TP )?(.+?) ?/(G\d) ?/ ?(Lab ?\d+|S\.?\d+)(?:/S\.?(\d+))?", t):   # "S20/S.18": S20 is taken at that hour, the second room is the new one
                     typ = "TP" if m[1] or m[4].startswith("Lab") else "TD"
-                    out.append(rec(src, code, day, s, typ, [m[3]], [norm_room(m[4])], m[2]))
+                    out.append(rec(src, code, day, s, typ, [m[3]], [f"S{int(m[5]):02d}" if m[5] else norm_room(m[4])], m[2]))
                 elif m := re.match(r"TP / Lab (\d+) / ([G\d+]+)", t):
                     out.append(rec(src, code, day, s, "TP", m[2].split("+"), [f"L{int(m[1]):02d}"], items[n + 1][2].split("/")[0]))
         else:
             level = ["M1", "M2"][k]
             code = {"MAA": "AMA", "PDEA": "EDPA", "AA": "AA", "ALG-GEO": "ALG", "OPT-CON": "OPT"}
             rows = [((w["top"] + w["bottom"]) / 2, code[w["text"]]) for w in words if w["text"] in code and w["x0"] < 145]
+            items = [(s, y, t.replace("TSDD3 /4 /", "SD34 /")) for s, y, t in items]        # "TD" is printed over "SD34" in one cell
             for n, (s, y, t) in enumerate(items):
+                if m := re.match(r"Amphi (\d) \(Fac\. Sci\)", t):             # one cell over the rows MAA and PDEA
+                    day = min(days, key=lambda d: abs(d[0] - y))[1]
+                    out += [rec(src, f"{level}-{q}", day, s, "L", ["*"], [f"A{m[1]}"], items[n + 1][2]) for q in ("AMA", "EDPA")]; continue
                 m = re.match(r"(S ?D ?\d+|Lab \w+|[^/]{1,8}/? ?\d*) ?/ (.+)", t)
                 if not m or t.startswith(("Cours", "TD /", "TP /", "Anal.")): continue
                 nxt = items[n + 1][2] if n + 1 < len(items) and items[n + 1][0] == s else ""
                 ty = re.search(r"\b(Cours|TD|TP)\b", nxt)
                 yy = y + 8
                 day = min(days, key=lambda d: abs(d[0] - yy))[1]; pr = min(rows, key=lambda r: abs(r[0] - yy))[1]
-                room = f"S{re.sub(chr(92)+'D','',m[1])}-ED" if re.match(r"S ?D ?\d", m[1]) else "?"
+                room = f"S{re.sub(chr(92)+'D','',m[1])}-ED" if re.match(r"S ?D ?\d", m[1]) else f"ED-L{m[1][-1]}" if re.match(r"Lab [A-Z]$", m[1]) else "?"   # (Fac. Agro)
                 out.append(rec(src, f"{level}-{pr}", day, s, {"Cours": "L"}.get(ty[1], ty[1]) if ty else "L", ["*"], [room], m[2]))
     return out
 

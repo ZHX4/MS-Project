@@ -1,10 +1,10 @@
 {
- "about": "Plan of the Faculty of Sciences. Blocks and floors: reported by the team, December 2026. Positions: OpenStreetMap outline. Room positions inside a block are not known. Agronomy: Department of Agricultural Sciences on the official campus map, 447 m in a straight line from the entrance; walking distance estimated.",
+ "about": "Plan of the Faculty of Sciences. Blocks and floors: reported by the team, December 2026. Everybody enters and leaves by the middle one of the three front doors. Positions: OpenStreetMap outline. Room positions inside a block are not known. Agronomy: Department of Agricultural Sciences on the official campus map, 447 m in a straight line from the entrance; walking distance estimated.",
  "unit": "metres, x to the east, y to the south, same axes as faculty_outline.json",
  "nodes": {
   "agronomy": [290, 560],
   "street": [157, 154],
-  "plaza": [163, 131],
+  "plaza": [158, 131],
   "hall": [157, 97],
   "bc": [163.5, 47],
   "a": [110, 43],
@@ -29,8 +29,8 @@
    "from": "plaza",
    "to": "hall",
    "via": [
-    [165, 124],
-    [165, 106]
+    [158, 124],
+    [157, 107]
    ]
   },
   {

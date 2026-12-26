@@ -1265,10 +1265,10 @@ D06,L3-MAT,Thu,1,TD,G1,S20,ODE
 D06,L3-MAT,Thu,1,TD,G3,S19,Optimization
 D06,L3-MAT,Thu,2,TD,G2,S20,ODE
 D06,L3-MAT,Thu,2,TD,G4,S19,Optimization
-D06,L3-MAT,Thu,3,TD,G2,S22,NVS
+D06,L3-MAT,Thu,3,TD,G2,S18,NVS
 D06,L3-MAT,Thu,3,TD,G5,S19,Optimization
 D06,L3-MAT,Thu,3,TD,G6,S20,Measure & Int
-D06,L3-MAT,Thu,4,TD,G1,S20,NVS
+D06,L3-MAT,Thu,4,TD,G1,S18,NVS
 D06,L3-MAT,Thu,4,TD,G5,S20,Measure & Int
 D04,L3-MBD,Sun,1,TP,G1,L14,ML2
 D04,L3-MBD,Sun,3,TP,G1,S25,BIO-INF
@@ -1373,7 +1373,7 @@ D09,M1-AA,Tue,1,L,*,S34-ED,Logic & Formal Struct
 D09,M1-AA,Tue,2,TD,*,S34-ED,Logic & Formal Struct
 D09,M1-AA,Tue,4,L,*,S35-ED,Arith. & Combinatorics
 D09,M1-AA,Tue,5,L,*,S34-ED,Ring Theory
-D09,M1-AA,Wed,1,TP,*,?,Symbolic Com. &
+D09,M1-AA,Wed,1,TP,*,ED-LN,Symbolic Com. &
 D09,M1-AA,Wed,3,L,*,S34-ED,Logic & Formal Struct
 D09,M1-AA,Wed,4,TD,*,S34-ED,Scient. Communication
 D09,M1-AA,Thu,3,L,*,S34-ED,Cryptography 1
@@ -1392,6 +1392,7 @@ D09,M1-AMA,Wed,2,TD,*,S36-ED,Differential Calculus
 D09,M1-AMA,Wed,5,L,*,S36-ED,Dist. & Fourier Anal. 1
 D09,M1-AMA,Wed,6,TD,*,S36-ED,Dist. & Fourier Anal. 1
 D09,M1-AMA,Thu,3,L,*,S33-ED,Dist. & Fourier Anal. 1
+D09,M1-AMA,Thu,4,L,*,A4,Math. Modeling
 D10,M1-CAN,Sun,1,L,*,S24-ED,Chimie analytique
 D10,M1-CAN,Sun,2,L,*,S24-ED,Méthodes d'analyse quantitative
 D10,M1-CAN,Sun,4,L,*,S24-ED,Synthèse de produits
@@ -1503,13 +1504,14 @@ D09,M1-EDPA,Mon,4,TD,*,S33-ED,ODE
 D09,M1-EDPA,Tue,1,TD,*,S33-ED,Math. Modeling
 D09,M1-EDPA,Tue,4,L,*,S33-ED,Matrix Numerical Anal
 D09,M1-EDPA,Tue,5,TD,*,S33-ED,Matrix Numerical Anal
-D09,M1-EDPA,Tue,6,TP,*,?,Matrix Numerical
+D09,M1-EDPA,Tue,6,TP,*,ED-LK,Matrix Numerical
 D09,M1-EDPA,Wed,1,L,*,S33-ED,Dist. & Fourier Anal. 1
 D09,M1-EDPA,Wed,2,TD,*,S33-ED,Dist. & Fourier Anal. 1
 D09,M1-EDPA,Wed,5,L,*,S35-ED,Functional Analysis 1
 D09,M1-EDPA,Wed,6,L,*,S35-ED,ODE
 D09,M1-EDPA,Thu,1,L,*,S36-ED,Variational Approximat
 D09,M1-EDPA,Thu,2,TD,*,S36-ED,Variational Approximat
+D09,M1-EDPA,Thu,4,L,*,A4,Math. Modeling
 D08,M1-ISITN,Sun,1,L,*,S32-ED,AUSI
 D08,M1-ISITN,Sun,2,TD,*,S31-ED,AUSI
 D08,M1-ISITN,Sun,3,TP,*,ED-LO,AUSI
@@ -1706,6 +1708,7 @@ D08,M1-SD,Thu,4,TP,G1,ED-LN,PSD
 D08,M1-SD,Thu,5,TP,G2,ED-LK,PSD
 D09,M2-ALG,Sun,3,L,*,S35-ED,Galois Theory
 D09,M2-ALG,Sun,4,L,*,S35-ED,Galois Theory
+D09,M2-ALG,Sun,6,TP,*,S34-ED,Free Software
 D09,M2-ALG,Mon,1,L,*,S34-ED,Sub-Riemannian Geo
 D09,M2-ALG,Mon,2,TD,*,S34-ED,Sub-Riemannian Geo
 D09,M2-ALG,Mon,3,TD,*,S34-ED,Nilpotent Groups

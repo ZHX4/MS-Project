@@ -1,9 +1,10 @@
 """Groups, their weekly schedule, and the reconstruction of missing timetables."""
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 import numpy as np, pandas as pd
 from scipy.optimize import linear_sum_assignment
-from .building import away, distance
+from .building import away, distance, place_of, route
 from .config import PARAMS, ROOT
 
 DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu"]
@@ -238,8 +239,32 @@ def metres(groups):
     return sum(g.size * distance(r[0], g.plan[d, sl + 1][1][0], t, g.plan[d, sl + 1][0]) for g in groups for (d, sl), (t, r) in g.plan.items() if (d, sl + 1) in g.plan)
 
 
-def best_half(seed=0, iters=4000):
-    """Local search: about half of the students, with as few room clashes as possible when they start later."""
+@lru_cache(None)
+def corridor_users(members=10):
+    """Per programme: expected students who pass between the hall and blocks B and C, array day x change of slot (0 before the first)."""
+    a = PARAMS["faculty"]["attendance"]; out = {c: np.zeros((5, 7)) for c in formations().index}
+    uses = lru_cache(None)(lambda x, y: any(g[0] == "hall-bc" for g in route(place_of(x) if x else ("street", 0), place_of(y) if y else ("street", 0))[1]))
+    for m in range(members):
+        for g in build_groups(m):
+            for d, day in enumerate(DAYS):
+                p = g.day(day)
+                for b in range(7):
+                    x, y = p.get(b), p.get(b + 1)
+                    if (x or y) and uses(x and x[1][0], y and y[1][0]): out[g.programme][d, b] += g.size * a[(x or y)[0]] / members
+    return out
+
+
+def larger_wave(shifted):
+    """Per day: people of the larger of the two waves in that corridor, at the busiest change of slot."""
+    u = corridor_users(); late = sum((v for c, v in u.items() if c in shifted), np.zeros((5, 7)))
+    return np.maximum(late, sum(u.values()) - late).max(1)
+
+
+def best_half(seed=0, iters=24000, person=0.05):
+    """Local search: about half of the students, few room clashes when they start later, and two waves of similar size in the busiest corridor.
+
+    One clash counts as much as 20 people more in the larger wave of one day.
+    """
     f, s = formations(), sessions(0); codes = list(f.index); size = f.headcount.to_dict(); half = sum(size.values()) / 2
     nxt, joint = defaultdict(int), defaultdict(int); use = defaultdict(set)
     for x in s.itertuples():
@@ -251,7 +276,8 @@ def best_half(seed=0, iters=4000):
             for b in v:
                 if a < b: joint[a, b] += 1
     cost = lambda S: sum(n for (a, b), n in nxt.items() if a in S and b not in S) + sum(n for (a, b), n in joint.items() if (a in S) != (b in S)) \
-        + 0.5 * max(0, abs(sum(size.get(c, 0) for c in S) - half) - 370)     # within 5 % of one half
+        + 0.5 * max(0, abs(sum(size.get(c, 0) for c in S) - half) - 370) \
+        + person * larger_wave(S).sum()     # within 5 % of one half
     r, best = np.random.default_rng(seed), None
     for _ in range(6):
         S = {c for c in codes if r.random() < .5}; c = cost(S)

@@ -8086,7 +8086,7 @@
    "q_min": 1149.6205349194481
   },
   {
-   "room": "S08",
+   "room": "S09",
    "kind": "classroom",
    "day": "Mon",
    "slot": 6,
@@ -8823,9 +8823,9 @@
    "q_min": 1149.6205349194481
   },
   {
-   "room": "S09",
+   "room": "S-Startup",
    "kind": "classroom",
-   "day": "Mon",
+   "day": "Tue",
    "slot": 6,
    "people": 35.1,
    "over_seats": false,
@@ -8870,7 +8870,7 @@
    "room": "S32-ED",
    "kind": "classroom",
    "day": "Wed",
-   "slot": 6,
+   "slot": 4,
    "people": 35.1,
    "over_seats": false,
    "closed": 3753.588119782269,
@@ -12442,10 +12442,10 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "S17",
+   "room": "S13",
    "kind": "classroom",
-   "day": "Mon",
-   "slot": 1,
+   "day": "Sun",
+   "slot": 6,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -12453,10 +12453,10 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "L04",
+   "room": "ED-LP",
    "kind": "computer_lab",
-   "day": "Thu",
-   "slot": 2,
+   "day": "Tue",
+   "slot": 6,
    "people": 36.1,
    "over_seats": true,
    "closed": 3848.562140288886,
@@ -12475,9 +12475,9 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "L14",
+   "room": "L17",
    "kind": "computer_lab",
-   "day": "Tue",
+   "day": "Thu",
    "slot": 6,
    "people": 36.1,
    "over_seats": true,
@@ -12486,10 +12486,10 @@
    "q_min": 1120.093074531672
   },
   {
-   "room": "S23",
+   "room": "S10",
    "kind": "classroom",
-   "day": "Sun",
-   "slot": 4,
+   "day": "Thu",
+   "slot": 3,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -12497,10 +12497,10 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "S16",
+   "room": "S20",
    "kind": "classroom",
    "day": "Sun",
-   "slot": 1,
+   "slot": 4,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -12728,10 +12728,10 @@
    "q_min": 1120.093074531672
   },
   {
-   "room": "S37",
+   "room": "S27",
    "kind": "classroom",
-   "day": "Thu",
-   "slot": 2,
+   "day": "Tue",
+   "slot": 1,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -12739,10 +12739,10 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "S-Startup",
+   "room": "S16",
    "kind": "classroom",
-   "day": "Mon",
-   "slot": 4,
+   "day": "Thu",
+   "slot": 2,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -12827,7 +12827,7 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "S16",
+   "room": "S17",
    "kind": "classroom",
    "day": "Tue",
    "slot": 6,
@@ -12838,7 +12838,7 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "L02",
+   "room": "L09",
    "kind": "computer_lab",
    "day": "Tue",
    "slot": 2,
@@ -12849,9 +12849,9 @@
    "q_min": 1120.093074531672
   },
   {
-   "room": "S21-ED",
+   "room": "S32",
    "kind": "classroom",
-   "day": "Thu",
+   "day": "Sun",
    "slot": 4,
    "people": 34.2,
    "over_seats": false,
@@ -12860,10 +12860,10 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "S37",
+   "room": "S10",
    "kind": "classroom",
-   "day": "Wed",
-   "slot": 1,
+   "day": "Thu",
+   "slot": 5,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -12948,9 +12948,9 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "S27",
+   "room": "S16",
    "kind": "classroom",
-   "day": "Tue",
+   "day": "Sun",
    "slot": 1,
    "people": 34.2,
    "over_seats": false,
@@ -12959,9 +12959,9 @@
    "q_min": 1061.0078208994441
   },
   {
-   "room": "L17",
+   "room": "L02",
    "kind": "computer_lab",
-   "day": "Sun",
+   "day": "Tue",
    "slot": 2,
    "people": 36.1,
    "over_seats": true,
@@ -12970,7 +12970,7 @@
    "q_min": 1120.093074531672
   },
   {
-   "room": "L01",
+   "room": "L17",
    "kind": "computer_lab",
    "day": "Sun",
    "slot": 6,
@@ -12981,10 +12981,10 @@
    "q_min": 1120.093074531672
   },
   {
-   "room": "S-Sout",
+   "room": "S17",
    "kind": "classroom",
    "day": "Tue",
-   "slot": 2,
+   "slot": 1,
    "people": 34.2,
    "over_seats": false,
    "closed": 3668.1115013263134,
@@ -13190,7 +13190,7 @@
    "q_min": 1033.0020189738907
   },
   {
-   "room": "S13",
+   "room": "S12",
    "kind": "classroom",
    "day": "Sun",
    "slot": 6,
@@ -13212,10 +13212,10 @@
    "q_min": 1090.5561538558723
   },
   {
-   "room": "S12",
+   "room": "S-PhysTh",
    "kind": "classroom",
    "day": "Thu",
-   "slot": 4,
+   "slot": 3,
    "people": 33.300000000000004,
    "over_seats": false,
    "closed": 3582.634882870358,
@@ -13223,10 +13223,10 @@
    "q_min": 1033.0020189738907
   },
   {
-   "room": "S32",
+   "room": "S31",
    "kind": "classroom",
    "day": "Tue",
-   "slot": 6,
+   "slot": 5,
    "people": 33.300000000000004,
    "over_seats": false,
    "closed": 3582.634882870358,
@@ -13333,10 +13333,10 @@
    "q_min": 1033.0020189738907
   },
   {
-   "room": "S37",
+   "room": "S32",
    "kind": "classroom",
    "day": "Sun",
-   "slot": 5,
+   "slot": 6,
    "people": 33.300000000000004,
    "over_seats": false,
    "closed": 3582.634882870358,
@@ -13344,10 +13344,10 @@
    "q_min": 1033.0020189738907
   },
   {
-   "room": "L17",
+   "room": "L05",
    "kind": "computer_lab",
    "day": "Sun",
-   "slot": 6,
+   "slot": 2,
    "people": 35.15,
    "over_seats": true,
    "closed": 3758.3368208075995,
@@ -13454,7 +13454,7 @@
    "q_min": 1033.0020189738907
   },
   {
-   "room": "S22",
+   "room": "S09",
    "kind": "classroom",
    "day": "Sun",
    "slot": 1,
@@ -13465,10 +13465,10 @@
    "q_min": 1033.0020189738907
   },
   {
-   "room": "L03",
+   "room": "L14",
    "kind": "computer_lab",
    "day": "Mon",
-   "slot": 4,
+   "slot": 1,
    "people": 35.15,
    "over_seats": true,
    "closed": 3758.3368208075995,
@@ -13586,7 +13586,7 @@
    "q_min": 1090.5561538558723
   },
   {
-   "room": "S37",
+   "room": "S17",
    "kind": "classroom",
    "day": "Mon",
    "slot": 1,
@@ -13905,15 +13905,15 @@
    "q_min": 976.9434509517007
   },
   {
-   "room": "S20",
+   "room": "S18",
    "kind": "classroom",
    "day": "Thu",
    "slot": 4,
-   "people": 62.1,
-   "over_seats": true,
-   "closed": 6317.886673460938,
-   "open": 1165.1903069617883,
-   "q_min": 1927.2403625517268
+   "people": 31.5,
+   "over_seats": false,
+   "closed": 3411.6816459584466,
+   "open": 797.9950832414868,
+   "q_min": 976.9434509517007
   },
   {
    "room": "S18",
@@ -13982,7 +13982,7 @@
    "q_min": 976.9434509517007
   },
   {
-   "room": "S22",
+   "room": "S18",
    "kind": "classroom",
    "day": "Thu",
    "slot": 3,
@@ -14206,6 +14206,17 @@
    "kind": "classroom",
    "day": "Thu",
    "slot": 3,
+   "people": 30.6,
+   "over_seats": false,
+   "closed": 3326.2050275024912,
+   "open": 787.1952237203014,
+   "q_min": 948.8845339043964
+  },
+  {
+   "room": "S20",
+   "kind": "classroom",
+   "day": "Thu",
+   "slot": 4,
    "people": 30.6,
    "over_seats": false,
    "closed": 3326.2050275024912,
@@ -17238,6 +17249,17 @@
    "q_min": 1064.1187755060819
   },
   {
+   "room": "A4",
+   "kind": "amphi",
+   "day": "Thu",
+   "slot": 4,
+   "people": 66.5,
+   "over_seats": false,
+   "closed": 1145.2256381226944,
+   "open": 905.4987099119144,
+   "q_min": 852.2773815926734
+  },
+  {
    "room": "S33-ED",
    "kind": "classroom",
    "day": "Sun",
@@ -17324,6 +17346,17 @@
    "closed": 4351.9244489739585,
    "open": 916.7935379745254,
    "q_min": 1284.743608234153
+  },
+  {
+   "room": "ED-LK",
+   "kind": "computer_lab",
+   "day": "Tue",
+   "slot": 6,
+   "people": 43.699999999999996,
+   "over_seats": true,
+   "closed": 4570.364696139179,
+   "open": 944.3931789731101,
+   "q_min": 1356.1550111705633
   },
   {
    "room": "S33-ED",
@@ -17451,99 +17484,110 @@
    "kind": "classroom",
    "day": "Sun",
    "slot": 6,
+   "people": 49.4,
+   "over_seats": true,
+   "closed": 5111.716613026896,
+   "open": 1012.7922892739506,
+   "q_min": 1533.0878897780776
+  },
+  {
+   "room": "S33-ED",
+   "kind": "classroom",
+   "day": "Mon",
+   "slot": 1,
+   "people": 25.9,
+   "over_seats": false,
+   "closed": 2879.827131121389,
+   "open": 730.7959573318891,
+   "q_min": 801.8278265858368
+  },
+  {
+   "room": "S33-ED",
+   "kind": "classroom",
+   "day": "Mon",
+   "slot": 2,
+   "people": 33.300000000000004,
+   "over_seats": false,
+   "closed": 3582.634882870358,
+   "open": 819.5948022838575,
+   "q_min": 1033.0020189738907
+  },
+  {
+   "room": "S34-ED",
+   "kind": "classroom",
+   "day": "Mon",
+   "slot": 4,
+   "people": 25.9,
+   "over_seats": false,
+   "closed": 2879.827131121389,
+   "open": 730.7959573318891,
+   "q_min": 801.8278265858368
+  },
+  {
+   "room": "S34-ED",
+   "kind": "classroom",
+   "day": "Mon",
+   "slot": 5,
+   "people": 33.300000000000004,
+   "over_seats": false,
+   "closed": 3582.634882870358,
+   "open": 819.5948022838575,
+   "q_min": 1033.0020189738907
+  },
+  {
+   "room": "S34-ED",
+   "kind": "classroom",
+   "day": "Tue",
+   "slot": 1,
+   "people": 25.9,
+   "over_seats": false,
+   "closed": 2879.827131121389,
+   "open": 730.7959573318891,
+   "q_min": 801.8278265858368
+  },
+  {
+   "room": "S34-ED",
+   "kind": "classroom",
+   "day": "Tue",
+   "slot": 2,
+   "people": 33.300000000000004,
+   "over_seats": false,
+   "closed": 3582.634882870358,
+   "open": 819.5948022838575,
+   "q_min": 1033.0020189738907
+  },
+  {
+   "room": "S35-ED",
+   "kind": "classroom",
+   "day": "Tue",
+   "slot": 4,
+   "people": 25.9,
+   "over_seats": false,
+   "closed": 2879.827131121389,
+   "open": 730.7959573318891,
+   "q_min": 801.8278265858368
+  },
+  {
+   "room": "S34-ED",
+   "kind": "classroom",
+   "day": "Tue",
+   "slot": 5,
+   "people": 25.9,
+   "over_seats": false,
+   "closed": 2879.827131121389,
+   "open": 730.7959573318891,
+   "q_min": 801.8278265858368
+  },
+  {
+   "room": "ED-LN",
+   "kind": "computer_lab",
+   "day": "Wed",
+   "slot": 1,
    "people": 35.15,
-   "over_seats": false,
+   "over_seats": true,
    "closed": 3758.3368208075995,
    "open": 841.7945135218495,
    "q_min": 1090.5561538558723
-  },
-  {
-   "room": "S33-ED",
-   "kind": "classroom",
-   "day": "Mon",
-   "slot": 1,
-   "people": 25.9,
-   "over_seats": false,
-   "closed": 2879.827131121389,
-   "open": 730.7959573318891,
-   "q_min": 801.8278265858368
-  },
-  {
-   "room": "S33-ED",
-   "kind": "classroom",
-   "day": "Mon",
-   "slot": 2,
-   "people": 33.300000000000004,
-   "over_seats": false,
-   "closed": 3582.634882870358,
-   "open": 819.5948022838575,
-   "q_min": 1033.0020189738907
-  },
-  {
-   "room": "S34-ED",
-   "kind": "classroom",
-   "day": "Mon",
-   "slot": 4,
-   "people": 25.9,
-   "over_seats": false,
-   "closed": 2879.827131121389,
-   "open": 730.7959573318891,
-   "q_min": 801.8278265858368
-  },
-  {
-   "room": "S34-ED",
-   "kind": "classroom",
-   "day": "Mon",
-   "slot": 5,
-   "people": 33.300000000000004,
-   "over_seats": false,
-   "closed": 3582.634882870358,
-   "open": 819.5948022838575,
-   "q_min": 1033.0020189738907
-  },
-  {
-   "room": "S34-ED",
-   "kind": "classroom",
-   "day": "Tue",
-   "slot": 1,
-   "people": 25.9,
-   "over_seats": false,
-   "closed": 2879.827131121389,
-   "open": 730.7959573318891,
-   "q_min": 801.8278265858368
-  },
-  {
-   "room": "S34-ED",
-   "kind": "classroom",
-   "day": "Tue",
-   "slot": 2,
-   "people": 33.300000000000004,
-   "over_seats": false,
-   "closed": 3582.634882870358,
-   "open": 819.5948022838575,
-   "q_min": 1033.0020189738907
-  },
-  {
-   "room": "S35-ED",
-   "kind": "classroom",
-   "day": "Tue",
-   "slot": 4,
-   "people": 25.9,
-   "over_seats": false,
-   "closed": 2879.827131121389,
-   "open": 730.7959573318891,
-   "q_min": 801.8278265858368
-  },
-  {
-   "room": "S34-ED",
-   "kind": "classroom",
-   "day": "Tue",
-   "slot": 5,
-   "people": 25.9,
-   "over_seats": false,
-   "closed": 2879.827131121389,
-   "open": 730.7959573318891,
-   "q_min": 801.8278265858368
   },
   {
    "room": "S34-ED",

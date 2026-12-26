@@ -203,7 +203,7 @@ Each student receives all random numbers at the start of the day, one for each d
 The file \texttt{site/index.html} shows the simulated day in a 3D model of the building, in any recent browser and without internet (Figure~\ref{fig:site}). The same simulator was written a second time, in TypeScript, so that the page can compute a day in less than a second when the visitor changes an input. Automatic tests check that both programs give the same numbers for the same seed. The visitor can move through the day, open each floor, colour the rooms by occupation or \cotwo{}, follow one student, walk inside, and compare a change with the present situation over ten days.
 
 The outline, the blocks, the floors and the services are those of Section~2. The heights, the furniture, the trees and the position of each room inside its block are drawn to look like photographs of the faculty, and no result depends on them.
-\begin{figure}[!htb]\centering\includegraphics[width=.49\linewidth]{site_entrance}\hfill\includegraphics[width=.49\linewidth]{site_floor}\caption{The 3D faculty: entrance (left) and garden level with the simulated students, rooms coloured by occupation (right).}\label{fig:site}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.44\linewidth]{site_entrance}\hfill\includegraphics[width=.44\linewidth]{site_floor}\caption{The 3D faculty: entrance (left) and garden level with the simulated students, rooms coloured by occupation (right).}\label{fig:site}\end{figure}
 
 \subsection{Air quality}
 In a room of volume $V$ with $n$ people and ventilation $Q$, with $G=0.018$ m$^3$/h per student (close to published values for seated adults \cite{persily}),
@@ -248,8 +248,8 @@ Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building
 \begin{figure}[!htb]\centering\includegraphics[width=\linewidth]{rooms_used}\caption{Share of the rooms in use in each slot (\%), from the timetable.}\label{fig:rooms}\end{figure}
 \begin{table}[!htb]\centering\tab{roomuse}\caption{Use of the rooms over the week. Seats are assumed, so a value above 100\% means that the real rooms are larger than we assumed or that groups are too large for them.}\end{table}
 
-\textbf{Movements.} The six slots follow each other without a break. When a slot ends, everybody moves at once (Figure~\ref{fig:flows}). In the busiest ten minutes of the day, between \nMovesMin{} (\nMovesMinDay) and \nMovesMax{} (\nMovesDay) walks between two places begin; one person can count twice, for example from a class to the garden and then to the kiosk. On Sunday this happens at \nMovesTimeSun. The doors are busiest at \nDoorTimeSun{} on Sunday, when the last classes end and up to \nDoorMax{} people pass within ten minutes. The model assumes that classes end exactly on time; Section~\ref{sec:sens} tests classes that end earlier.
-\begin{figure}[!htb]\centering\includegraphics[width=.8\linewidth]{flows}\caption{Walks between places and people through the doors (both directions), mean of 30 days.}\label{fig:flows}\end{figure}
+\textbf{Movements.} The six slots follow each other without a break. When a slot ends, everybody moves at once (Figure~\ref{fig:flows}). In the busiest ten minutes of the day, between \nMovesMin{} (\nMovesMinDay) and \nMovesMax{} (\nMovesDay) walks between two places begin; one person can count twice, for example from a class to the garden and then to the kiosk. On Sunday this happens at \nMovesTimeSun. The doors are busiest at \nDoorTimeSun{} on Sunday, when the last classes end and up to \nDoorMax{} people pass within ten minutes. The front of the building has three glazed doors, but only the middle one is used. It must therefore pass \nDoorFlow{} people per second for ten minutes. At the highest flow that Weidmann gives for level ground, 1.23 people per second and metre~\cite{weidmann}, this needs a clear width of \nDoorWidth~m. If the door is narrower, a queue forms that our model does not show. The model assumes that classes end exactly on time; Section~\ref{sec:sens} tests classes that end earlier.
+\begin{figure}[!htb]\centering\includegraphics[width=.7\linewidth]{flows}\caption{Walks between places and people through the doors (both directions), mean of 30 days.}\label{fig:flows}\end{figure}
 
 \textbf{Corridors.} Inside the building, the busiest place is the corridor from the hall to blocks B and C (Figure~\ref{fig:corridors}). On Sunday \nLinkHbc{} people take it within ten minutes. The way from amphitheatres 4 to 6 to the hall comes next with \nLinkFh, then the stairs to the computer labs with \nLinkUbc. The corridors of J and K are quiet. We know the number of people but not the width of the corridors, so we do not compute a density.
 \begin{figure}[!htb]\centering\includegraphics[width=.95\linewidth]{corridors}\caption{People in each corridor and staircase in its busiest ten minutes on Sunday, mean of 30 days.}\label{fig:corridors}\end{figure}
@@ -265,7 +265,7 @@ Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building
 \textbf{Brief's faculty.} Model~B gives the values of Table~\ref{tab:brief}.
 The cafeteria queue forms at noon, and the printer stays far from its limit (Figure~\ref{fig:queues}).
 \begin{table}[!htb]\centering\tab{brief}\caption{Model~B, 30 days.}\label{tab:brief}\end{table}
-\begin{figure}[!htb]\centering\includegraphics[width=.45\linewidth]{queues}\caption{Model~B: mean number of students waiting.}\label{fig:queues}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.4\linewidth]{queues}\caption{Model~B: mean number of students waiting.}\label{fig:queues}\end{figure}
 
 \subsection{Scenarios}
 Each scenario uses the same random streams as the base case, so we compare day by day and compute the interval of the \emph{paired} difference over 20 days. A difference is significant when its interval does not contain zero. We ran every scenario on the five weekdays. Table~\ref{tab:sc} shows Sunday, the busiest day at the doors, and Thursday, the calmest; Figure~\ref{fig:sc} shows all five.
@@ -274,9 +274,9 @@ Each scenario uses the same random streams as the base case, so we compare day b
 \begin{itemize}
 \item \textbf{20\% more students} adds about \nPlusLinkHi\% to the walks, to the corridors and to the doors: crowding grows like the number of students.
 \item \textbf{A 30-minute shift for half of the students} cuts the busiest corridor by \nShiftLinkLo{} to \nShiftLinkHi\% and the doors by \nShiftDoorLo{} to \nShiftDoorHi\%.
-\item \textbf{Our first scenario, an offset of only 15 minutes}, gives most of this effect: \nOffsetLinkLo{} to \nOffsetLinkHi\% in the corridor and \nOffsetDoorLo{} to \nOffsetDoorHi\% at the doors. Once the two halves no longer move in the same ten minutes, a longer delay adds only a few points.
+\item \textbf{Our first scenario, an offset of only 15 minutes}, gives most of this effect: \nOffsetLinkLo{} to \nOffsetLinkHi\% in the corridor and \nOffsetDoorLo{} to \nOffsetDoorHi\% at the doors. The gain in the corridor is at least \nOffsetLinkFour\% on four days and smallest on \nOffsetLowDay. There a delay of 30 minutes adds \nShiftMoreLow{} points; on the other days it adds at most \nShiftMoreRest.
 \item \textbf{Our second scenario keeps the hours and changes the rooms}. We reassigned the classrooms slot by slot so that the students walk as few metres as possible between two consecutive classes. A room only receives groups no larger than the largest one it already hosts. About \nRoomsMoved{} sessions move to another classroom. The distance walked between consecutive classes falls from \nKmWeek{} to \nKmAfter~km a week for all students together (\nKmCut\%), the changes of building from \nCrossings{} to \nCrossAfter, and late students by \nKeepLateLo{} to \nKeepLateHi\%. The busiest corridor hardly changes, and gets slightly busier on some days: most people who pass there go to the garden, to an amphitheatre, to a lab or to the exit.
-\item \textbf{Both together} give almost the same peak as the offset alone (\nBothLinkLo{} to \nBothLinkHi\% less in the corridor), with the shorter walks as well.
+\item \textbf{Both together} cut the corridor by \nBothLinkLo{} to \nBothLinkHi\%, a little more than the offset alone, with the shorter walks as well.
 \end{itemize}
 
 \textbf{Closing computer labs.} In the real faculty a closed lab matters for classes. We closed the busiest labs and looked for a free computer lab in the same slot (Figure~\ref{fig:labs}). With one lab closed, \nLabsLostOne{} of its \nLabsOne{} weekly sessions find none (\nLabsLostShareOne\%). With four closed, \nLabsLostFour{} of \nLabsFour{} do not (\nLabsLostShareFour\%). The faculty can lose one lab at a small cost, and not four.
@@ -285,7 +285,7 @@ Each scenario uses the same random streams as the base case, so we compare day b
 \textbf{The brief's faculty.} The questions on the cafeteria and on the saturation of the labs need Model~B (Table~\ref{tab:briefstudy}). A fourth counter reduces the mean wait at noon from \nBsWaitBase{} to \nBsWaitFour{} minutes. With 20\% more students the wait rises to \nBsWaitPlus{} minutes, because three counters are then close to their limit. The labs are the weak point: \nBsLabBase\% of the moves towards a lab find all seats taken, and \nBsLabClosed\% when one lab is closed. No free-access user is refused in these runs: this stream has its own 90 computers, as in the default table, and uses about a quarter of them.
 \begin{table}[!htb]\centering\tab{briefstudy}\caption{Model~B: scenarios, and each input changed by $\mp20\%$. Mean of 200 days, 95\% interval. \emph{Labs full}: share of the students moving to a lab who find no seat; its interval is at most $\pm0.3$ points.}\label{tab:briefstudy}\end{table}
 
-\textbf{Is the offset feasible?} If a delayed class uses a room that another class needs at the normal time, the two collide. We therefore did not choose the half at random. A local search looked for programmes with about half of the students and as few collisions as possible. It found \nHalfProgrammes{} programmes with \nHalfStudents{} students (listed in \texttt{results/scenarios.json}) and \nClashes{} collisions among \nRoomSlots{} weekly room bookings, or \nClashShare\%; taking every second programme gives \nClashesAlt. These \nClashes{} bookings would have to move to another room. The search does not check teachers who work in both halves, nor subjects shared between programmes.
+\textbf{Is the offset feasible?} If a delayed class uses a room that another class needs at the normal time, the two collide. We therefore did not choose the half at random. A local search looked for programmes with about half of the students, few collisions, and two waves of similar size in the busiest corridor on each day. The last condition matters: with a half chosen for the collisions alone, one wave could keep up to two thirds of the people of a day. It found \nHalfProgrammes{} programmes with \nHalfStudents{} students (listed in \texttt{results/scenarios.json}) and \nClashes{} collisions among \nRoomSlots{} weekly room bookings, or \nClashShare\%; taking every second programme gives \nClashesAlt. These \nClashes{} bookings would have to move to another room. The search does not check teachers who work in both halves.
 
 \subsection{Sensitivity analysis}\label{sec:sens}
 \textbf{Cafeteria and labs (Model~B).} The service time has the strongest effect on the wait at the cafeteria: 20\% more brings it from \nBsWaitBase{} to \nBsWaitServeHi{} minutes, 20\% less to \nBsWaitServeLo. The arrival rate comes next. The saturation of the labs depends first on how long students stay in the faculty (\nBsLabStayLo\% to \nBsLabStayHi\%). The free-access inputs hardly matter.
@@ -303,7 +303,7 @@ We separated the two sources of variation on Sunday. With one fixed timetable an
 
 \subsection{Air quality in the real rooms}
 \begin{table}[!htb]\centering{\footnotesize\input{tables/air.tex}}\caption{\cotwo{} at the end of the \nCoSessions{} weekly room sessions, starting from fresh air: share above 1000 ppm with 100 m$^3$/h (closed windows) and 1500 m$^3$/h (ventilated), and flow $Q_{90}$ that is enough for 90\% of the sessions.}\label{tab:air}\end{table}
-With closed windows, \nCoClosedAll\% of the sessions end above 1000 ppm. With 1500 m$^3$/h, \nCoOpenAll\% do, mostly in amphitheatres, where this flow is far too small for hundreds of people. Classrooms need about \nCoQClassroom{} m$^3$/h to satisfy 90\% of their sessions. The table is optimistic because each session starts with fresh air. The real timetable has no break, so without airing a room starts with the \cotwo{} of the previous class; the website shows this effect.
+With closed windows, \nCoClosedAll\% of the sessions end above 1000 ppm. With 1500 m$^3$/h, \nCoOpenAll\% do, mostly in amphitheatres, where this flow is far too small for hundreds of people. Classrooms need about \nCoQClassroom{} m$^3$/h to satisfy 90\% of their sessions. The table is optimistic: each session starts with fresh air, but without airing a room starts with the \cotwo{} of the previous class. The website shows this effect.
 
 \section{Comparison with another tool and of the three techniques}
 \subsection{JMT}
@@ -333,23 +333,22 @@ Each technique corrected another one. The timetables contradicted the Excel file
 \item \textbf{Close at most one computer lab at a time} for maintenance. From four closed labs on, about one session in \nLabsRatioFour{} has no place in its slot.
 \item \textbf{Ventilate during and between classes.} A classroom with 40 students needs about \nQmin{} m$^3$/h, twelve times the flow with closed windows.
 \item \textbf{Correct the tutorial column of the statistics file}, and use the timetables as a reference.
-\item \textbf{Count attendance in ten lectures and people at the main entrance for one hour}, following the plan of Section~\ref{sec:plan}. This would remove the main uncertainty of the study.
+\item \textbf{Count attendance in ten lectures and people at the main entrance for one hour}, following the plan of Section~\ref{sec:plan}. This would remove the main uncertainty of the study. Measure the middle door too: below \nDoorWidth~m, open a side door at the change of classes.
 \end{enumerate}
 
 \subsection{Limits}
 \begin{itemize}
-\item Nothing was measured on campus. The facts about services and habits come from the team, and their probabilities are assumptions. Attendance matters most.
+\item Nothing was measured on campus: this is an approximate simulation, built on official data and on what the team knows of student life. The facts about services and habits come from the team, and their probabilities are assumptions. Attendance matters most.
 \item We count people in each corridor, not their density. The width of the corridors and stairs is unknown, and walkers do not slow each other down in the model. We can say which corridor is the busiest, not whether people get stuck.
 \item The split of the rooms between floors, the walk to the agronomy building and the use of the prayer rooms and the small library are estimates.
-\item The kiosk, printing and the free use of computers are not decided by this study in the real faculty.
+\item The kiosk, printing, the free use of computers and the few visitors of the medical service are not studied in the real faculty.
 \item \nMissingShare\% of the students follow a rebuilt timetable.
 \item The fits of Section~3 use synthetic data and prove only that the method works.
 \item Students decide independently; friends who move together would make the peaks sharper.
-\item The two to five visitors of the medical service are not counted.
 \item The model covers semester~1. The data of semester~2 can be loaded without changing the code.
 \end{itemize}
 
-{\small\setlength{\parskip}{0pt}\bibliographystyle{plain}\bibliography{refs}}
+{\footnotesize\setlength{\parskip}{0pt}\setlength{\itemsep}{0pt}\let\oldbib\thebibliography\renewcommand{\thebibliography}[1]{\oldbib{#1}\setlength{\itemsep}{1pt}}\bibliographystyle{plain}\bibliography{refs}}
 
 \appendix
 \section{Logbook}
@@ -361,7 +360,7 @@ Install (once, with internet) & \texttt{setup.bat} & \texttt{make setup}\\
 3D website, needs no installation & \texttt{run\_demo.bat} & \texttt{make demo}\\
 All tests & \texttt{reproduce.bat test} & \texttt{make test}\\
 All results, figures and tables & \texttt{reproduce.bat} & \texttt{make all}\\\bottomrule\end{tabular}\end{center}
-The full reproduction takes about ten minutes on four processor cores. The README lists the script behind each figure and table.
+The full reproduction takes about fifteen minutes on four processor cores. The README lists the script behind each figure and table.
 \section{Use of AI tools and external code}
 We declare the use of \textbf{Claude Code} (Anthropic), an AI programming assistant. It was used to read the timetables, to write the program, its tests and the website, to run the experiments, and to write drafts of this report, the paper and the slides. The team supplied the data, the scope and the requirements, and is responsible for the content. The file \texttt{docs/how\_it\_works.md} explains each part of the code for the team and for the examiners.
 
