@@ -14,11 +14,11 @@
 % ---------------------------------------------------------------- part 1
 \begin{frame}{Every 90 minutes, the whole faculty moves at once}
 \centering\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{slide_flows}\\[2mm]
-The timetable has no break: up to \nMovesMax{} walks start within ten minutes, for \nPeakMax{} students present.
+The timetable has no break: up to \nMovesMax{} walks start within ten minutes, and \nLinkMax{} people take one corridor.
 \note{Part 1, first speaker, about 4 minutes. Everybody in the room knows this moment. One person can count twice: class to garden, garden to kiosk.}
 \end{frame}
 \begin{frame}{The real building this semester}
-\begin{columns}\begin{column}{.62\linewidth}\includegraphics[width=\linewidth]{plan}\end{column}\begin{column}{.36\linewidth}\begin{itemize}\item Rest and snacks: the garden\item Kiosk in the hall, no lunch\item Lunch: outside, 11:00 to 14:00\item Library closed for maintenance\item \nLectClass{} of \nLectAll{} lectures are in classrooms\end{itemize}\end{column}\end{columns}\vspace{1mm}{\tiny Outline: \copyright{} OpenStreetMap contributors}
+\begin{columns}\begin{column}{.62\linewidth}\includegraphics[width=\linewidth]{plan}\end{column}\begin{column}{.36\linewidth}\begin{itemize}\item A ring of corridors around the garden, blocks of three floors\item \nRoomsFar{} rooms are in the agronomy building, \nAgroMinutes{} to 8 min on foot\item Kiosk, prayer rooms, small library\item Lunch: outside, 11:00 to 14:00\item Large library closed\end{itemize}\end{column}\end{columns}\vspace{1mm}{\tiny Outline: \copyright{} OpenStreetMap contributors}
 \end{frame}
 \begin{frame}{We used the real faculty, not only the default one}
 \begin{columns}\begin{column}{.5\linewidth}\begin{itemize}\item \nStudents{} students, \nGroups{} groups\item 13 official timetable documents\item \nOfficialSessions{} sessions a week in \nRooms{} rooms\item Two timetables were never published\end{itemize}\end{column}
@@ -50,25 +50,29 @@ These numbers assume constant rates and services that are always open.
 \centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{presence}\\[3mm]Presence is similar every day. The doors are not: \nDoorMax{} people in ten minutes on Sunday, \nDoorMin{} on Thursday.
 \end{frame}
 \begin{frame}{Live demonstration}
-\begin{enumerate}\item Faculty map: play Sunday, watch 11:00, switch to \cotwo\item Try a change: Sunday, 15-minute offset, 5 days\item Theory: move the counters of the M/M/c queue\end{enumerate}
-\note{run\_demo.bat, started before the talk. No internet needed. If it fails, show the next slides.}
+\begin{enumerate}\item Play Sunday, stop at 11:00, open the garden level\item Follow one student, then colour the rooms by \cotwo\item Change: 15 minutes later for half, compare ten days\item Theory: move the counters of the M/M/c queue\end{enumerate}\vspace{2mm}\centering\includegraphics[height=.5\textheight]{site_entrance}\hspace{3mm}\includegraphics[height=.5\textheight]{site_floor}
+\note{Double-click run\_demo.bat (or site/index.html) before the talk. No internet needed. Plug in the laptop and use Chrome or Edge. If it fails, show the next slides.}
 \end{frame}
 % ---------------------------------------------------------------- part 4
-\begin{frame}{A 15-minute offset cuts the peak by \nOffsetMovesLo{} to \nOffsetMovesHi\%}
+\begin{frame}{The busiest corridor joins the hall to blocks B and C}
+\centering\includegraphics[width=\linewidth,height=.7\textheight,keepaspectratio]{slide_corridors}\\[1mm]
+\nLateMin{} to \nLateMax{} students a day are more than 5 minutes late, mostly on the way to the other building.
+\end{frame}
+\begin{frame}{A 15-minute offset cuts the corridor peak by \nOffsetLinkLo{} to \nOffsetLinkHi\%}
 \centering\includegraphics[width=\linewidth,height=.62\textheight,keepaspectratio]{slide_scenarios}\\[1mm]
-Walks: \nOffsetMovesLo{} to \nOffsetMovesHi\% less. Doors: \nOffsetDoorLo{} to \nOffsetDoorHi\% less. Still \nEarlyCutLo{} to \nEarlyCutHi\% when classes end early.\\Price: \nClashShare\% of the room bookings must move.
+Corridor: \nOffsetLinkLo{} to \nOffsetLinkHi\% less. Doors: \nOffsetDoorLo{} to \nOffsetDoorHi\% less. Walks: still \nEarlyCutLo{} to \nEarlyCutHi\% less when classes end early.\\Price: \nClashShare\% of the room bookings must move.
 \note{Part 4, fourth speaker, about 4 minutes. Intervals are for paired differences.}
 \end{frame}
 \begin{frame}{Better rooms, same hours}
-\begin{columns}\begin{column}{.5\linewidth}\begin{itemize}\item \nChangeShare\% of students with two classes in a row change rooms\item We reassign classrooms slot by slot: \nChangeKept\%\item \nChangeWeek{} fewer walks a week, no hour changes\item The peak itself hardly moves (\nKeepMovesLo{} to \nKeepMovesHi\%)\end{itemize}\end{column}\begin{column}{.48\linewidth}\includegraphics[width=\linewidth]{slide_labs_closed}\\\footnotesize One closed computer lab is harmless. Four are not.\end{column}\end{columns}
+\begin{columns}\begin{column}{.5\linewidth}\begin{itemize}\item We reassign classrooms slot by slot, so that students walk less\item \nKmCut\% fewer metres between two classes, no hour changes\item Changes of building: from \nCrossings{} to \nCrossAfter{} a week\item The busiest corridor hardly changes\end{itemize}\end{column}\begin{column}{.48\linewidth}\includegraphics[width=\linewidth]{slide_labs_closed}\\\footnotesize One closed computer lab costs little: \nLabsLostOne{} sessions a week find no other lab. With four, \nLabsLostFour.\end{column}\end{columns}
 \end{frame}
 \begin{frame}{Closed windows: \nCoClosedAll\% of sessions end above 1000 ppm}
 \centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{co2}\\[1mm]A classroom with 40 students needs \nQmin{} m$^3$/h.
 \end{frame}
 \begin{frame}{What we do not know}
-\begin{columns}\begin{column}{.66\linewidth}\includegraphics[width=\linewidth]{slide_sensitivity}\end{column}\begin{column}{.33\linewidth}\begin{itemize}\item Nothing was measured on campus\item Lunch and kiosk habits hardly matter (at most \nFirstMoves\%)\item Attendance matters: measure it first\end{itemize}\end{column}\end{columns}
+\begin{columns}\begin{column}{.66\linewidth}\includegraphics[width=\linewidth]{slide_sensitivity}\end{column}\begin{column}{.33\linewidth}\begin{itemize}\item Nothing was measured on campus\item Lunch, prayer and kiosk habits hardly matter\item Attendance matters: measure it first\end{itemize}\end{column}\end{columns}
 \end{frame}
 \begin{frame}{Recommendations}
-\begin{enumerate}\item Start half of the classes 15 minutes later\item Let a group keep its room between two classes\item Close one computer lab at a time\item Air the rooms during and between classes\item Correct the tutorial column of the statistics file\item Count attendance and the main entrance for one hour\end{enumerate}
+\begin{enumerate}\item Start half of the classes 15 minutes later\item Give each group rooms that are close together\item Close one computer lab at a time\item Air the rooms during and between classes\item Correct the tutorial column of the statistics file\item Count attendance and the main entrance for one hour\end{enumerate}
 \end{frame}
 \end{document}

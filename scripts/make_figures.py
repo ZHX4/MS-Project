@@ -146,9 +146,9 @@ def outline(ax):
 def plan():
     """The building: outline from OpenStreetMap, blocks as the team described them."""
     f, ax = plt.subplots(figsize=(6.4, 4.2)); outline(ax)
-    for x, y, t, u in ((108, 20, "A", "Amphitheatres\n1, 2, 3"), (162, 25, "B", "3 floors"), (186, 47, "C", "3 floors"), (24, 80, "D", "3 floors"), (41, 107, "E", "3 floors"), (100, 105, "F", "Amphitheatres\n4, 5, 6"), (157, 97, "G", "Hall"), (69, 19, "J", ""), (38, 38, "K", "")):
+    for x, y, t, u in ((108, 20, "A", "Amphitheatres\n1, 2, 3"), (162, 25, "B", "3 floors"), (186, 47, "C", "3 floors"), (24, 80, "D", "3 floors"), (42, 101, "E", "3 floors"), (100, 105, "F", "Amphitheatres\n4, 5, 6"), (157, 97, "G", "Hall"), (69, 19, "J", ""), (38, 38, "K", "")):
         ax.text(x, y, t, ha="center", va="center", fontsize=10, fontweight="bold"); ax.text(x, y + 8.5, u, ha="center", va="center", fontsize=6.2, color=MUTED)
-    for x, y, t in ((102, 62, "Garden"), (199, 112, "Administration"), (160, 141, "Main stairs")): ax.text(x, y, t, ha="center", va="center", fontsize=7.5)
+    for x, y, t in ((102, 62, "Garden"), (204, 112, "Administration"), (160, 141, "Main stairs")): ax.text(x, y, t, ha="center", va="center", fontsize=7.5)
     ax.plot([0, 50], [138, 138], color=INK, lw=2); ax.text(25, 134, "50 m", ha="center", fontsize=7); save(f, "plan")
 
 

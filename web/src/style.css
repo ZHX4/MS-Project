@@ -11,14 +11,14 @@ button { cursor: pointer; border: 0; background: none; padding: 0 }
 :focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px }
 h1, h2, h3, p { margin: 0 }
 .panel { background: var(--marble); border-radius: 6px }
-.panel, .tools > button, .day { will-change: transform }
+.panel, .tools > button, .day { will-change: transform; opacity: .999 }
 body.intro-on #ui { visibility: hidden }
 
 .brand { position: fixed; left: 24px; top: 20px; color: #fff; display: flex; flex-direction: column; text-shadow: 0 1px 10px rgb(10 30 50 / .55); pointer-events: none }
 
 .brand b { align-self: flex-start; font-family: 'IBM Plex Sans Arabic'; font-size: 27px; line-height: 1.25 }
 .brand span { font-weight: 560; font-size: 15px }
-.brand::before { content: ''; position: absolute; inset: -20px -60px -30px -24px; background: radial-gradient(closest-side at 40% 45%, rgb(10 30 50 / .5), transparent); z-index: -1 }
+.brand::before { content: ''; position: absolute; inset: -20px -60px -30px -24px; background: radial-gradient(closest-side at 40% 45%, rgb(10 30 50 / .3), transparent); z-index: -1 }
 nav { position: fixed; right: 20px; top: 20px; display: flex; padding: 4px; z-index: 5 }
 nav button { white-space: nowrap; padding: 7px 14px; border-radius: 4px; font-weight: 560 }
 nav button:hover { background: #e3e9ea }
@@ -85,14 +85,14 @@ body.carded .tools > :nth-child(n+5):not(.panel) { display: none }
 .close { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; border-radius: 4px; font-size: 21px; line-height: 1 }
 .close:hover { background: #e3e9ea }
 
-.day { position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot); background: var(--marble); display: grid; grid-template-columns: 250px 1fr 218px }
+.day { opacity: .999; position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot); background: var(--marble); display: grid; grid-template: 100% / 250px 1fr 218px }
 .hour { display: flex; align-items: center; gap: 14px; padding-left: 20px }
 .play { width: 46px; height: 46px; border-radius: 6px; background: var(--ink); display: grid; place-items: center; flex: none }
 .play:hover { background: #1c3b59 }
 .play svg { width: 18px; fill: #fff }
 .hour strong { display: block; font-size: 40px; line-height: 1; font-weight: 620; font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -.01em }
 .hour span { color: var(--soft); font-size: 14px }
-.curve { position: relative; cursor: ew-resize; touch-action: none; outline-offset: -3px }
+.curve { position: relative; min-height: 0; cursor: ew-resize; touch-action: none; outline-offset: -3px }
 .curve svg { display: block; width: 100%; height: 100% }
 .curve text { font-size: 12.5px; fill: var(--soft); font-weight: 500 }
 .live { padding: 14px 20px 0 18px; font-size: 14px }

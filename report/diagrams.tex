@@ -30,6 +30,6 @@
  \draw[{Stealth[length=2mm]}-{Stealth[length=2mm]},draw=fsnavy,semithick](re)--(e);\draw[go](us)to[bend right=8](e);\draw[go](e)to[bend left=8](id);
  \draw[go](te)to[bend right=15](c);\draw[go](c)to[bend right=15](aw);\draw[go](aw)to[bend right=15](b);\draw[go](b)to[bend right=15](te);\end{tikzpicture}}
 \newcommand{\Architecture}{\begin{tikzpicture}[node distance=6mm and 9mm]
- \node[box](x){Excel headcounts\\13 timetable PDFs};\node[box,right=of x](p){Reading, checks,\\reconstruction};\node[box,right=of p](s){SimPy simulator\\students, teachers,\\services};\node[box,right=of s](e){Experiments\\replications, CI,\\scenarios};\node[box,right=of e](o){Figures, tables,\\dashboard};
+ \node[box](x){Excel headcounts\\13 timetable PDFs\\plan of the building};\node[box,right=of x](p){Reading, checks,\\reconstruction};\node[box,right=of p](s){SimPy simulator\\students, teachers,\\services};\node[box,right=of s](e){Experiments\\replications, CI,\\scenarios};\node[box,right=of e](o){Figures, tables,\\3D website};
  \node[box,above=of s](r){Own LCG and\\random variates};\node[box,below=of s](c){CO$_2$ model\\exact, Euler, RK4};\node[box,above=of e](a){Queues, Markov,\\Petri net, JMT};
  \foreach \u/\v in {x/p,p/s,s/e,e/o,r/s,a/e}{\draw[go](\u)--(\v);}\draw[go](p)|-(c);\draw[go](c)-|(e);\end{tikzpicture}}

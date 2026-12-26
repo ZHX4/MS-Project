@@ -41,10 +41,10 @@ export class World {
   setTime(date: string, minute: number) {
     const key = date + Math.round(minute / 6); if (key === this.sunKey) return; this.sunKey = key
     const { alt, az } = sunAt(date, minute), turn = 4.7 * Math.PI / 180, d = new THREE.Vector3(Math.cos(alt) * Math.sin(az + turn), Math.sin(alt), -Math.cos(alt) * Math.cos(az + turn)), h = Math.max(0, Math.min(1, (alt + .06) / .5)), low = Math.max(0, Math.min(1, (alt + .1) / .16))
-    this.sun.position.copy(this.sun.target.position).addScaledVector(d.y > .05 ? d : new THREE.Vector3(d.x, .05, d.z).normalize(), 260); this.renderer.toneMappingExposure = .92 + .5 * Math.max(0, low - h * 2.2); this.sun.color.set('#ffb980').lerp(new THREE.Color('#fff3e0'), Math.min(1, h * 1.5)); this.sun.intensity = 3.5 * Math.min(1, low * (.62 + h))
-    this.fill.intensity = .3 + .42 * h + .75 * Math.max(0, low - h * 1.8); this.dark = 1 - Math.min(1, low * 1.2)
+    this.sun.position.copy(this.sun.target.position).addScaledVector(d.y > .05 ? d : new THREE.Vector3(d.x, .05, d.z).normalize(), 260); this.renderer.toneMappingExposure = .92 + .75 * Math.max(0, low - h * 1.25); this.sun.color.set('#ffb980').lerp(new THREE.Color('#fff3e0'), Math.min(1, h * 2.2)); this.sun.intensity = 3.5 * Math.min(1, low * (.72 + h))
+    this.fill.intensity = .3 + .42 * h + 1.1 * Math.max(0, low - h * 1.1); this.dark = 1 - Math.min(1, low * 1.2)
     const u = (this.sky.material as THREE.ShaderMaterial).uniforms; u.sunPosition.value.copy(d.y > -.02 ? d : new THREE.Vector3(d.x, -.02, d.z)); u.rayleigh.value = 1.1 + (1 - h) * 1.4; u.mieCoefficient.value = .004; u.mieDirectionalG.value = .8; if (u.cloudCoverage) { u.cloudCoverage.value = .42; u.cloudDensity.value = .45; u.time.value = minute * 14 }
-    const fog = this.scene.fog as THREE.Fog; fog.color.set('#3c4656').lerp(new THREE.Color('#d7b48f'), Math.min(1, low * 1.4)).lerp(new THREE.Color('#cbd9e4'), Math.min(1, h * 1.6))
+    const fog = this.scene.fog as THREE.Fog; fog.color.set('#3c4656').lerp(new THREE.Color('#d7b48f'), Math.min(1, low * 1.4)).lerp(new THREE.Color('#cbd9e4'), Math.min(1, h * 2.4))
     const s = new THREE.Scene(); s.add(this.sky); if (u.showSunDisc) u.showSunDisc.value = 0; const old = this.env; this.env = this.pmrem.fromScene(s, 0, .1, 6000); if (u.showSunDisc) u.showSunDisc.value = 1; old?.dispose(); this.scene.add(this.sky); this.scene.environment = this.env.texture; this.scene.environmentIntensity = .16 + .16 * Math.max(0, low - h * .6)
     this.mats.globe.emissiveIntensity = this.dark * 3; this.mats.pane.emissive.set('#ffc56e'); this.mats.pane.emissiveIntensity = this.dark * .5; this.renderer.shadowMap.needsUpdate = true
   }

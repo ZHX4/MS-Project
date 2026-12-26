@@ -8,8 +8,8 @@ Every student must be able to explain every part.
 1. The same simulator runs a small default faculty (**Model B**, from the brief) and the real faculty (**Model D**, from the timetables).
 2. Model B with constant rates is compared with exact formulas, so we know the program is correct.
 3. Model D follows 7,379 students through their real timetable, so we can answer the administration's questions.
-4. Model D has only what exists this semester: garden, hall and kiosk. No library (closed), no cafeteria. Lunch is eaten outside.
-5. The timetable has no break, so thousands of students walk at the same minute. Starting half of the classes 15 minutes later cuts this peak by 31 to 44%, depending on the day.
+4. Model D has only what exists this semester: garden, kiosk, prayer rooms, a small library, and 25 rooms borrowed in the agronomy building. The large library is closed, there is no cafeteria, and lunch is eaten outside.
+5. The timetable has no break, so thousands of students walk at the same minute, and up to 1,362 take the corridor from the hall to blocks B and C within ten minutes. Starting half of the classes 15 minutes later cuts this by 36 to 42%, depending on the day.
 
 ## Data: `scripts/parse_timetables.py`, `check_data.py`, `reconstruct_si.py`
 
@@ -18,6 +18,14 @@ Every student must be able to explain every part.
 - **Why rebuild two timetables?** L2-SI and L3-SI are 12.5% of the students. Leaving them out would lower every result.
 - **How?** Sessions are placed at random in free rooms, never two at once for a group, more often in slots that are popular in the real timetables. If one cannot be placed, everything starts again.
 - **How do you know it works?** Eight known programmes were hidden and rebuilt. The error on the whole faculty is 2 to 5%.
+
+## Building: `data/building.json`, `building.py`
+
+- The building is a graph. Nodes are the blocks (hall, B and C, A, J, K, D and E, F, garden, agronomy). Edges are corridors and stairs with their length in metres, measured on the OpenStreetMap outline.
+- `place_of(room)` gives the block and floor of a room from its name and type. `route(a, b)` gives the shortest way.
+- **What do we know, and what did we estimate?** Blocks, floors and services: reported by the team. Outline: OpenStreetMap. Estimates: the walk to agronomy (447 m in a straight line, 600 m on foot), 15 m between two rooms of a floor, 15 m for a floor of stairs.
+- **Walking speed?** Normal, mean 1.34 m/s, standard deviation 0.26 (Weidmann 1993). It does not drop in a crowd, because we do not know the width of the corridors.
+- **Prayer times?** Computed from the height of the sun in Sétif for the simulated date.
 
 ## Random numbers: `rng.py`
 
@@ -58,9 +66,12 @@ Every student must be able to explain every part.
 - SimPy, process interaction: `yield env.timeout(t)` lets time pass and `yield request` waits for a counter.
 - `Service` is a queue with counters, optional capacity (printer) and patience (students leave when class starts).
 - `simulate_brief` is Model B: arrivals with rate λ(t), then a Markov move every 30 minutes.
-- `simulate_day` is Model D: `student` follows the group's plan. In a free slot, `free_time` decides: go home (long gap), go out to eat (11:00 to 14:00), or rest in the garden.
+- `simulate_day` is Model D: `student` follows the group's plan. In a free slot the student goes home (long gap), goes out to eat (11:00 to 14:00), or rests in the garden, and may pray, visit the small library or buy at the kiosk.
+- **Why 64 random numbers per student, drawn in advance?** Each decision always uses the same number. When a scenario changes one input, the other decisions stay the same, so the comparison is precise.
 - **What is a walk?** Each time a student goes from one place to another. Two classes in the same room give no walk. `busiest` finds the ten minutes with the most walks.
-- **Why no Markov chain in Model D?** The chain of the brief has a library and a cafeteria. The real faculty has neither this semester. The chain is used in Model B.
+- **Busiest corridor?** Each walk leaves a time in every corridor and staircase it passes. We take the corridor with the most people in ten minutes.
+- **Late between two classes?** The student reaches the second room more than 5 minutes after its start. It happens mostly between the faculty and agronomy.
+- **Why no Markov chain in Model D?** The chain of the brief has a large library and a cafeteria. The real faculty has neither this semester. The chain is used in Model B.
 - **Why no free computers and no printer in Model D?** We do not know the rules, so we do not guess.
 - **`early`?** Classes may end some minutes before time. We use it to check that the result does not need punctual teachers.
 - **Non-homogeneous Poisson?** The rate is constant on each piece, and the exponential has no memory, so we restart at each boundary.
@@ -68,9 +79,10 @@ Every student must be able to explain every part.
 
 ## Rooms: `timetable.py`
 
-- `keep_rooms` changes classrooms only, never the hour. For each slot it solves an assignment problem: which session goes to which room so that the most students stay where they are (`linear_sum_assignment`, the Hungarian method).
+- `keep_rooms` changes classrooms only, never the hour. For each slot it solves an assignment problem: which session goes to which room so that the students walk the fewest metres from the previous room and to the next one (`linear_sum_assignment`, the Hungarian method).
 - **Is the new room big enough?** A room only receives a session no larger than the largest one it already hosts in the official week.
-- **Why does the peak hardly change?** Most walks at the peak go to the garden, an amphitheatre, a lab or the exit, not from classroom to classroom.
+- **What does it give?** 32% fewer metres between consecutive classes.
+- **Why does the busiest corridor hardly change?** Most people in it go to the garden, an amphitheatre, a lab or the exit, not from classroom to classroom.
 - `close_labs` closes the busiest computer labs and counts how many sessions find another free lab in the same slot.
 - `best_half` chooses which programmes start later, with few room conflicts.
 
@@ -89,11 +101,20 @@ Every student must be able to explain every part.
 - **Why paired differences?** The two cases share the random numbers, so chance cancels and the interval is shorter.
 - **K–S with estimated parameters?** The usual table is wrong in that case, so the p-value is simulated (Lilliefors).
 
+## 3D website: `web/`, built into `site/index.html`
+
+- One file, opened by a double click, with no internet and no installation. Written in TypeScript with three.js.
+- `web/src/sim` is the same simulator as `model.py`. `web/test/parity.test.ts` checks that both give the same numbers for the same seed. **Why write it twice?** Python does not run in a page, and the visitor must be able to change an input and see the new day at once.
+- `web/src/three` draws the building: walls, floors, furniture and garden from code, no photographs. Thousands of students are drawn as copies of one figure (instancing), which keeps it fast.
+- **What is exact?** Outline, blocks, floors, services, number of rooms. **What is drawn?** Heights, furniture, trees, and the place of each room inside its block. The results do not depend on them.
+- **Where is the agronomy building?** It is in the simulation, not in the drawing. Its students leave by the main stairs.
+- To rebuild it: `make site` (needs Node.js).
+
 ## Questions to expect
 
-- *You measured nothing. Why should we believe you?* The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, kiosk and arrival habits by ±20% and the peak of the walks moved by less than 2%. Attendance does matter, so it is the first thing to measure.
-- *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the library is closed and there is no cafeteria, so Model D does not have them.
-- *Is the position of each room on the map real?* The outline of the building is real (OpenStreetMap). The place of each room inside a block is only a drawing.
-- *Can you say where people get stuck?* No. We count walks. We do not know the width of the corridors.
-- *Is the offset practical?* It creates 58 room conflicts out of 2,343 bookings. We did not check the teachers.
+- *You measured nothing. Why should we believe you?* The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, prayer, kiosk and arrival habits by ±20% and the busiest corridor moved by less than 2%. Attendance does matter, so it is the first thing to measure.
+- *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the large library is closed and there is no cafeteria, so Model D has only the small library.
+- *Is the position of each room on the map real?* The outline, the blocks and the floors are real. The place of each room inside a block is only a drawing.
+- *Can you say where people get stuck?* We can say which corridor is the busiest. We cannot say whether people get stuck, because we do not know the width of the corridors.
+- *Is the offset practical?* It creates 74 room conflicts out of 2,343 bookings. We did not check the teachers.
 - *Did an AI write this?* Yes, with Claude Code, and the report says so. Then show that you understand it.

@@ -101,7 +101,7 @@ rr = {r for x in s.rooms for r in x.split("+") if r != "?"}; far = {r for r in r
 LK = base["Sun"]["links"]
 for a_, k_ in (("Hbc", "hall-bc"), ("Fh", "f-hall"), ("Bca", "bc-a"), ("Def", "de-f"), ("Ubc", "bc upstairs"), ("Dbc", "bc downstairs")): num("Link" + a_, LK[k_], "{:,.0f}")
 pt = [prayer_times(date.fromisoformat(PARAMS["faculty"]["date"]["value"]) + timedelta(i)) for i in range(5)]; hm = lambda t: f"{int(t) // 60}:{int(t) % 60:02d}"; N["Dhuhr"], N["Asr"] = hm(pt[0][0]), hm(pt[0][1])
-num("WalkMin", PARAMS["faculty"]["agronomy_walk"]["value"] / PARAMS["faculty"]["walking_speed"]["mean"] / 60, "{:.0f}")
+num("AgroMinutes", PARAMS["faculty"]["agronomy_walk"]["value"] / PARAMS["faculty"]["walking_speed"]["mean"] / 60, "{:.0f}")
 for n, w in zip(("1", "2", "4", "6"), ("One", "Two", "Four", "Six")): x = rm["labs"][n]; num("Labs" + w, x[0], "{:.0f}"); num("LabsLost" + w, x[0] - x[1], "{:.0f}"); num("LabsLostShare" + w, (1 - x[1] / x[0]) * 100, "{:.0f}")
 num("LabsRatioFour", 1 / (1 - rm["labs"]["4"][1] / rm["labs"]["4"][0]), "{:.0f}"); num("LectAll", int((s.type == "L").sum())); num("LectClass", int(((s.type == "L") & s.rooms.map(lambda r: T.kind(r) == "classroom")).sum()))
 num("Clashes", sc["clashes"]); num("ClashesAlt", sc["clashes_alternate"]); num("RoomSlots", sc["room_slots"], "{:,}"); num("ClashShare", sc["clashes"] / sc["room_slots"] * 100, "{:.1f}"); num("HalfStudents", sc["half_students"], "{:,}"); num("HalfProgrammes", len(sc["half"])); N["HalfList"] = ", ".join(sc["half"])
