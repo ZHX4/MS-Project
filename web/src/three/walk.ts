@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { AMPHI_A, AMPHI_F, BC, DE, groundY, inside, LEVEL, ORIGIN, WELLS, type P2 } from './layout'
+import { COURT, BC, DE, FLOORS, GARDEN, groundY, inside, LEVEL, ORIGIN, Layout, WELLS, type P2 } from './layout'
 import { terrainY } from './site'
 
 const PLAZA: P2[] = [[146, 105], [188, 106], [190, 118], [188, 128], [181, 136], [172, 138.4], [147.4, 138.4]]
 /** Visit on foot: keyboard and mouse, walls stop the visitor, stairs go up and down. */
 export class Walk {
   on = false; private keys = new Set<string>(); private yaw = 0; private pitch = 0; private grid = new Map<number, number[][]>(); private p = new THREE.Vector3(); private feet = 0
-  constructor(private camera: THREE.PerspectiveCamera, private canvas: HTMLCanvasElement, solid: number[][], private outline: P2[], private leave: () => void) {
+  constructor(private camera: THREE.PerspectiveCamera, private canvas: HTMLCanvasElement, solid: number[][], private layout: Layout, private leave: () => void) {
     for (const s of solid) { const x0 = Math.min(s[0], s[2]) - .4, x1 = Math.max(s[0], s[2]) + .4, z0 = Math.min(s[1], s[3]) - .4, z1 = Math.max(s[1], s[3]) + .4; for (let i = Math.floor(x0 / 4); i <= Math.floor(x1 / 4); i++) for (let j = Math.floor(z0 / 4); j <= Math.floor(z1 / 4); j++) { const k = i * 1000 + j; this.grid.set(k, [...(this.grid.get(k) ?? []), s]) } }
     addEventListener('keydown', (e: KeyboardEvent) => { if (!this.on || (e.target as HTMLElement).tagName === 'INPUT') return; if (e.code === 'Escape') this.stop(); else if (/^(Key[WASDZQ]|Arrow|Shift)/.test(e.code)) { this.keys.add(e.code); e.preventDefault() } }); addEventListener('keyup', (e: KeyboardEvent) => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear())
     let drag = false; canvas.addEventListener('pointerdown', () => { if (this.on) drag = true }); addEventListener('pointerup', () => { drag = false }); addEventListener('pointermove', (e: PointerEvent) => { if (!this.on || !drag) return; this.yaw += e.movementX * .0032; this.pitch = Math.min(1.2, Math.max(-1.2, this.pitch + e.movementY * .0032)) })
@@ -21,8 +21,9 @@ export class Walk {
       for (const b of [-LEVEL, 0]) c.push(z < w.z0 + 1.5 ? b + LEVEL / 2 : x < m ? b + t * LEVEL / 2 : b + LEVEL - t * LEVEL / 2)
       return Math.max(...c.filter(h => h <= y + .7), -LEVEL)
     }
+    const hall = this.layout.cells.find(a => a.kind === 'amphi' && x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1); if (hall) return Layout.step(hall, x, z)
     if (bc || de) c.push(-LEVEL, 0, LEVEL)
-    if (inside(q, this.outline) || inside(q, AMPHI_A) || inside(q, AMPHI_F)) c.push(0); if (inside(q, PLAZA)) c.push(groundY(x, z))
+    if (FLOORS.some(p => inside(q, p)) || inside(q, GARDEN) || inside(q, COURT)) c.push(0); if (inside(q, PLAZA)) c.push(groundY(x, z))
     if (!c.length) c.push(x > 147 && x < 167 && z > 136 && z < 153 ? groundY(x, z) : terrainY(x, z)); const ok = c.filter(h => h <= y + .7); return ok.length ? Math.max(...ok) : Math.min(...c)
   }
   private free(x: number, z: number) { for (const s of this.grid.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) ?? []) { if (s[5] < this.feet + .5 || s[4] > this.feet + 1.7) continue; const ux = s[2] - s[0], uz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * ux + (z - s[1]) * uz) / (ux * ux + uz * uz))); if (Math.hypot(x - s[0] - t * ux, z - s[1] - t * uz) < .32) return false } return true }

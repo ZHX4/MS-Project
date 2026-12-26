@@ -24,7 +24,7 @@ export class World {
   constructor(public canvas: HTMLCanvasElement, f: Faculty, public quality: Quality) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' }); const r = this.renderer
     r.shadowMap.enabled = quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .92
-    this.layout = new Layout(f); this.model = buildFaculty(this.layout, this.mats); this.site = buildSite(this.mats, f.outline.outline, quality !== 'low'); this.scene.add(this.model.root, this.site.root)
+    this.layout = new Layout(f); this.model = buildFaculty(this.layout, this.mats); this.site = buildSite(this.mats, quality !== 'low'); this.scene.add(this.model.root, this.site.root)
     this.pmrem = new THREE.PMREMGenerator(r); this.sky.scale.setScalar(4000); this.scene.add(this.sky, this.fill, this.sun, this.sun.target)
     const c = this.sun.shadow.camera; c.left = -135; c.right = 135; c.top = 105; c.bottom = -105; c.near = 10; c.far = 520; this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(quality === 'high' ? 4096 : 2048); this.sun.shadow.normalBias = .35; this.sun.shadow.bias = -.0004; this.sun.target.position.set(6, 0, 4)
     this.scene.fog = new THREE.Fog('#cfdbe4', 450, 3400)
@@ -32,10 +32,12 @@ export class World {
     this.show('outside'); this.resize(); this.setTime('2026-11-15', 600)
   }
   resize() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality === 'high' ? 2 : this.quality === 'medium' ? 1.5 : 1)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix() }
+  /** Furniture is drawn on one floor only: the one that can be seen. */
+  furnish(v: number) { const f = this.model.furniture; f.low.visible = v === -1; f.mid.visible = v === 0; f.high.visible = v === 1 }
   show(v: FloorView) {
     this.floor = v; const g = this.model.groups, o = v === 'outside'
-    g.low.visible = v === -1; g.mid.visible = v !== -1; g.midRoof.visible = o || v === 1; g.high.visible = o || v === 1; g.highRoof.visible = o; g.tower.visible = o || v === 1
-    this.renderer.shadowMap.needsUpdate = true
+    g.low.visible = v === -1; g.low2.visible = false; g.stairs.visible = v === -1 || v === 0; g.shaft.visible = v === 0; g.mid.visible = v !== -1; g.midRoof.visible = o || v === 1; g.high.visible = o || v === 1; g.highRoof.visible = o; g.tower.visible = o || v === 1
+    this.furnish(o ? 0 : v); this.renderer.shadowMap.needsUpdate = true
   }
   /** Sun, sky and lamps for a time of the day. */
   setTime(date: string, minute: number) {

@@ -2,13 +2,39 @@ import * as THREE from 'three'
 import type { Building } from '../sim/building'
 import { DOORWAY, SPOT, type Day, type Faculty } from '../sim/types'
 import type { FloorView } from './building'
-import { levelY, ORIGIN, path, type Cell, type Layout, type P2, type P3 } from './layout'
-import { dice, prop, type Piece, type Spot3 } from './mesher'
-import { FOUNTAIN, paving } from './site'
+import { at, Garden, GARDEN, inside as insideOf, levelY, ORIGIN, path, queue, stageOf, type Cell, type Layout, type P2, type P4, type Seat } from './layout'
+import { dice, prop, type Piece } from './mesher'
 
-type Way = { p: Float32Array; s: Float32Array; length: number }
+/** A way with its length up to each point and the direction to the right in each corner. */
+type Way = { p: P4[]; n: P2[]; s: Float64Array; length: number }
 /** Posture: 0 walks, 1 stands, 2 sits, 3 kneels. */
-export type Pose = { x: number; y: number; z: number; turn: number; posture: number; phase: number; spot: number; to: number; shown: boolean }
+export type Pose = { x: number; y: number; z: number; turn: number; posture: number; phase: number; spot: number; to: number; level: number; shown: boolean }
+const blank = (): Pose => ({ x: 0, y: 0, z: 0, turn: 0, posture: 0, phase: 0, spot: 0, to: 0, level: 0, shown: false })
+const BRISK = 105, PACE = 76, A = [0, 0, 0], B_ = [0, 0, 0], C_ = [0, 0, 0]                                  // metres per minute inside a room
+function track(q: P4[]): Way {
+  const p = q.filter((v, i) => !i || Math.hypot(v[0] - q[i - 1][0], v[1] - q[i - 1][1], v[2] - q[i - 1][2]) > .02); if (p.length < 2) p.push([p[0][0], p[0][1], p[0][2] - .02, 0])
+  const s = new Float64Array(p.length), d: P2[] = []; for (let i = 1; i < p.length; i++) { const x = p[i][0] - p[i - 1][0], z = p[i][2] - p[i - 1][2], l = Math.hypot(x, z) || 1; d.push([-z / l, x / l]); s[i] = s[i - 1] + Math.hypot(x, z, p[i][1] - p[i - 1][1]) }
+  const n = p.map((_, i): P2 => { const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i)], x = a[0] + b[0], z = a[1] + b[1], l = Math.hypot(x, z); if (l < .5) return a; const k = Math.min(1.5, 2 / l); return [x / l * k, z / l * k] })
+  return { p, n, s, length: s[s.length - 1] }
+}
+/** Metres to the right of the centre line for somebody with the habit u (0..1) where `h` metres are free. */
+const lane = (h: number, u: number) => h < .45 ? h * .5 : .225 + u * (h - .45)
+function spotOn(w: Way, s: number, u: number, back: boolean, o: number[]) {
+  let a = 0, b = w.p.length - 1; while (b - a > 1) { const m = (a + b) >> 1; w.s[m] <= s ? a = m : b = m } const k = Math.min(1, Math.max(0, (s - w.s[a]) / Math.max(w.s[b] - w.s[a], 1e-6))), p = w.p[a], q = w.p[b], g = back ? -1 : 1, la = lane(p[3], u) * g, lb = lane(q[3], u) * g, na = w.n[a], nb = w.n[b]
+  o[0] = p[0] + na[0] * la + (q[0] + nb[0] * lb - p[0] - na[0] * la) * k; o[1] = p[1] + (q[1] - p[1]) * k; o[2] = p[2] + na[1] * la + (q[2] + nb[1] * lb - p[2] - na[1] * la) * k; return o
+}
+/** Keeps people who walk close to each other apart: a small step aside, computed anew for every picture. */
+class Near {
+  private head = new Int32Array(1 << 14); private x = new Float32Array(7000); private z = new Float32Array(7000); private next = new Int32Array(7000); private level = new Int8Array(7000); private g = new Int8Array(7000); private k = new Int32Array(7000); private sh = new Int32Array(7000); private n = 0
+  private cell(x: number, z: number) { return ((Math.floor(x * 2) * 73856093) ^ (Math.floor(z * 2) * 19349663)) & 16383 }
+  clear() { this.head.fill(-1); this.n = 0 }
+  add(x: number, z: number, level: number, g: number, k: number, sh: number) { const i = this.n; if (i >= 7000) return; this.n++; const c = this.cell(x, z); this.x[i] = x; this.z[i] = z; this.level[i] = level; this.g[i] = g; this.k[i] = k; this.sh[i] = sh; this.next[i] = this.head[c]; this.head[c] = i }
+  push(move: (g: number, k: number, shadow: number, dx: number, dz: number) => void) {
+    const D = .46; for (let i = 0; i < this.n; i++) { if (this.g[i] < 0) continue; let dx = 0, dz = 0
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let j = this.head[this.cell(this.x[i] + a * .5, this.z[i] + b * .5)]; j >= 0; j = this.next[j]) { if (j === i || this.level[j] !== this.level[i]) continue; const x = this.x[i] - this.x[j], z = this.z[i] - this.z[j], d = Math.hypot(x, z); if (d < D && d > 1e-4) { const f = (D - d) / d * (this.g[j] < 0 ? .7 : .5); dx += x * f; dz += z * f } }
+      const l = Math.hypot(dx, dz); if (l > 0) { const f = Math.min(1, .24 / l); move(this.g[i], this.k[i], this.sh[i], dx * f, dz * f) } }
+  }
+}
 const HIP = .86
 /** Vertices carry the limb they belong to: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm. */
 function figure(woman: boolean) {
@@ -54,90 +80,140 @@ const TOPS = ['#2f4a6d', '#8a3c3c', '#d8d3c8', '#3c3f45', '#6d7f5a', '#b08a4a', 
 export class People {
   group = new THREE.Group(); visible = 0; total = 0; indoors = 0
   private meshes: THREE.InstancedMesh[]; private act: THREE.InstancedBufferAttribute[]; private colors: THREE.InstancedBufferAttribute[][]; private shadow: THREE.InstancedMesh; private look: Uint8Array[] = []; private who: Int32Array[]
-  private ways = new Map<number, Way>(); private seat = new Int16Array(0); private at = new Uint32Array(0); private side = new Float32Array(0); private benches: [number, number, number][]; private lawn: P2[] = []
-  day?: Day; private tmp: Pose = { x: 0, y: 0, z: 0, turn: 0, posture: 0, phase: 0, spot: 0, to: 0, shown: false }; private prev = { ...this.tmp }
-  constructor(private layout: Layout, private building: Building, private f: Faculty, benches: Spot3[], private limit: number) {
-    const mat = material(); this.who = [0, 1, 2, 3].map(() => new Int32Array(limit))
+  private ways = new Map<number, Way>(); private inner = new Map<string | Seat, Way>(); private garden = new Garden(); private at = new Uint32Array(0); private side = new Float32Array(0)
+  // the day as it is drawn: beginning and end of each stretch, minutes to reach and to leave the place, and the place
+  private T0 = new Float32Array(0); private T1 = new Float32Array(0); private go = new Float32Array(0); private back = new Float32Array(0); private place: (Seat | undefined)[] = []; private spotNo = new Int32Array(0); private line: { t0: number; t1: number }[] = []; private lineNo = new Int32Array(0)
+  day?: Day; private tmp: Pose = blank(); private near = new Near(); private taught = new Int16Array(0)
+  constructor(private layout: Layout, private building: Building, _f: Faculty, private limit: number) {
+    const mat = material(); this.who = [0, 1, 2, 3].map(() => new Int32Array(limit)); this.taught = new Int16Array(layout.cells.length)
     this.meshes = [figure(true), figure(false), small(true), small(false)].map(q => { const o = new THREE.InstancedMesh(q, mat, limit); o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o })
     const attr = (o: THREE.InstancedMesh, n: string, k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(limit * k), k); a.setUsage(THREE.DynamicDrawUsage); o.geometry.setAttribute(n, a); return a }
     this.act = this.meshes.map(o => attr(o, 'act', 4)); this.colors = this.meshes.map(o => ['cTop', 'cLow', 'cHead'].map(n => attr(o, n, 3)))
     this.shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.36, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#141414', transparent: true, opacity: .26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), limit); this.shadow.frustumCulled = false; this.shadow.count = 0
     this.group.add(...this.meshes, this.shadow)
-    this.benches = benches.flatMap(b => [-.45, .45].map(o => [b.at[0] + Math.cos(b.turn!) * o, b.at[2] - Math.sin(b.turn!) * o, b.turn! + Math.PI] as [number, number, number]))
-    const r = dice(77); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; this.benches.push([FOUNTAIN.x + 6.4 * Math.cos(a), FOUNTAIN.z + 6.4 * Math.sin(a), -Math.PI / 2 - a]) }
-    while (this.lawn.length < 1100) { const x = 46 + r() * 112, z = 27 + r() * 72, d = paving(x, z); if (d < -.35 && d > -1000 && Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) > 7.2) this.lawn.push([x, z]) }
-    this.lawn = this.lawn.filter(p => this.inGarden(p))
   }
-  private inGarden(p: P2) { const g = this.f.outline.garden; let c = false; for (let i = 0, j = g.length - 1; i < g.length; j = i++) if (g[i][1] > p[1] !== g[j][1] > p[1] && p[0] < ((g[j][0] - g[i][0]) * (p[1] - g[i][1])) / (g[j][1] - g[i][1]) + g[i][0]) c = !c; return c }
 
-  /** Seats for everybody, once per simulated day. */
+  /** Gives everybody a place for each stay, and turns the stretches of the simulator into continuous walks from place to place.
+   *  The simulator counts the way between doors; the way inside a room is taken from the stay, a few seconds at each end. */
   load(day: Day) {
-    this.day = day; const n = day.t0.length; this.seat = new Int16Array(n); this.at = new Uint32Array(day.students); this.side = new Float32Array(day.students); this.ways.clear(); const r = dice(5)
-    this.look = [new Uint8Array(day.students), new Uint8Array(day.students), new Uint8Array(day.students)]; for (let i = 0; i < day.students; i++) { this.at[i] = day.start[i]; this.side[i] = r() * 2 - 1; for (const l of this.look) l[i] = Math.floor(r() * 40) }
-    // the lowest free seat when the person arrives
-    const order = Array.from({ length: n }, (_, i) => i).filter(i => day.b[i] < 0).sort((a, b) => day.t0[a] - day.t0[b]), free = new Map<number, { until: number; seat: number }[]>(), next = new Map<number, number>()
-    for (const i of order) { const spot = day.a[i], list = free.get(spot) ?? []; free.set(spot, list); const k = list.findIndex(x => x.until <= day.t0[i] + .01); if (k >= 0) { this.seat[i] = list[k].seat; list[k].until = day.t1[i] } else { const s = next.get(spot) ?? 0; next.set(spot, s + 1); this.seat[i] = s; list.push({ until: day.t1[i], seat: s }) } }
+    this.day = day; const n = day.t0.length, L = this.layout, r = dice(5); this.ways.clear(); this.at = day.start.slice(0, day.students); this.side = new Float32Array(day.students); this.T0 = new Float32Array(n); this.T1 = new Float32Array(n); this.go = new Float32Array(n); this.back = new Float32Array(n); this.place = new Array(n); this.spotNo = new Int32Array(n).fill(-1); this.lineNo = new Int32Array(n).fill(-1); this.line = []
+    this.look = [new Uint8Array(day.students), new Uint8Array(day.students), new Uint8Array(day.students)]; for (let i = 0; i < day.students; i++) { this.side[i] = r(); for (const l of this.look) l[i] = Math.floor(r() * 40) }
+    // a visit is a stay, or several in a row at the same spot
+    const visits: { k: number; e: number; spot: number; t0: number; t1: number; before: number }[] = [], first = new Uint8Array(n), last = new Uint8Array(n)
+    for (let i = 0; i < day.students; i++) for (let k = day.start[i], was = -1; k < day.start[i + 1]; k++) { if (day.b[k] >= 0) { was = -1; continue } let e = k; while (e + 1 < day.start[i + 1] && day.b[e + 1] < 0 && day.a[e + 1] === day.a[k]) e++; first[k] = last[e] = 1; visits.push({ k, e, spot: day.a[k], t0: day.t0[k], t1: day.t1[e], before: was }); was = visits.length - 1; k = e }
+    const order = visits.map((_, i) => i).sort((a, b) => visits[a].t0 - visits[b].t0), taken = new Map<Seat, number>(), free = new Map<number, { until: number; no: number }[]>(), next = new Map<number, number>()
+    const wait = (c: Cell, v: typeof visits[0]) => { const l = L.waitAt(c), old = v.before >= 0 ? this.place[visits[v.before].k] : undefined; let s = old && l.includes(old) ? old : undefined; const h = c.hall[c.hall.length - 1], reach = (v.t1 - v.t0) * PACE * .36, D = (q: Seat) => Math.hypot(q.at[0] - h[0], q.at[2] - h[1])
+      if (!s) for (const q of l) { if (D(q) > Math.max(6, reach)) break; if ((taken.get(q) ?? -1) <= v.t0) { s = q; break } }
+      // no free place within reach: join the crowd in front of the door
+      if (!s) { const q = l[Math.floor(r() * Math.min(l.length, 16))]; return { ...q, at: [q.at[0] + (r() - .5) * .3, q.at[1], q.at[2] + (r() - .5) * .3] as Seat['at'], posture: 1 as const } }
+      taken.set(s, v.t1 + .7); return s }
+    for (const i of order) {
+      const v = visits[i], c = L.cellOf(v.spot); let s: Seat | undefined, no = -1
+      if (v.spot === SPOT.kiosk) { this.lineNo.fill(this.line.length, v.k, v.e + 1); this.line.push({ t0: v.t0, t1: v.t1 }); continue }
+      if (v.spot !== SPOT.garden && !c) continue
+      if (v.spot >= DOORWAY && v.spot < SPOT.street) s = wait(c!, v)
+      else {
+        const list = free.get(v.spot) ?? []; free.set(v.spot, list); const k = list.findIndex(x => x.until <= v.t0 + .01), all = c ? c.seats : this.garden.spots; if (k >= 0) { no = list[k].no; list[k].until = v.t1 } else { no = next.get(v.spot) ?? 0; next.set(v.spot, no + 1); list.push({ until: v.t1, no }) }
+        s = all[no]; if (!s) { s = wait(c ?? L.byLabel.get('A2')!, v); no = -1 }
+      }
+      for (let k = v.k; k <= v.e; k++) { this.place[k] = s; this.spotNo[k] = no }
+    }
+    // one after the other through the doors: who sits far from the door enters first and leaves last
+    const come = new Map<string, number[]>(), leave = new Map<string, number[]>(), shift = new Float32Array(n), put = (m: Map<string, number[]>, id: string, k: number) => { const l = m.get(id); l ? l.push(k) : m.set(id, [k]) }, far = (k: number) => this.place[k]?.length ?? 0
+    for (const v of visits) { const c = L.cellOf(v.spot); if (!c || v.spot >= DOORWAY && v.spot < SPOT.street) continue; if (v.before >= 0 && visits[v.before].e === v.k - 1) put(come, `${v.spot} ${Math.round(v.t0 * 3)}`, v.k); put(leave, `${v.spot} ${Math.round(v.t1 * 3)}`, v.e) }
+    const pace = (k: number, m: number) => Math.min(L.cellOf(day.a[k])!.kind === 'amphi' ? .007 : .014, 2.2 / m)
+    for (const l of come.values()) { l.sort((a, b) => far(b) - far(a)); l.forEach((k, i) => { shift[k - 1] = i * pace(k, l.length) }) }
+    for (const l of leave.values()) { l.sort((a, b) => far(a) - far(b)); l.forEach((k, i) => { shift[k] = (i - l.length * .6) * pace(k, l.length) }) }
+    for (let i = 0; i < day.students; i++) {
+      let now = day.t0[day.start[i]]; for (let k = day.start[i]; k < day.start[i + 1]; k++) {
+        this.T0[k] = now
+        if (day.b[k] >= 0) now += Math.max(day.t1[k] - day.t0[k], this.way(day.a[k], day.b[k]).length / BRISK)         // the drawn way can be longer than the simulated one: the time is taken from the next stay
+        else {
+          const m = day.b[k] < 0 && (this.place[k] || this.lineNo[k] >= 0) ? this.inside(k, i) : 0; let a = first[k] ? m / PACE : 0, b = last[k] ? (day.a[k] === SPOT.garden ? this.inside(k, i, true) : m) / PACE : 0; now = Math.max(now + .02 + (a + b) * .56, day.t1[k] + shift[k]); const room = (now - this.T0[k]) * .94; if (a + b > room) { a *= room / (a + b); b = room - a } this.go[k] = a; this.back[k] = Math.min(b, room)
+        }
+        this.T1[k] = now
+      }
+    }
   }
-  private way(a: number, b: number): Way {
-    const id = a * 1000 + b; let w = this.ways.get(id); if (w) return w
-    const q = path(this.layout, this.building, a, b), p = new Float32Array(q.length * 3), s = new Float32Array(q.length); let d = 0; q.forEach((v, i) => { p.set(v, i * 3); if (i) d += Math.hypot(v[0] - q[i - 1][0], v[1] - q[i - 1][1], v[2] - q[i - 1][2]); s[i] = d }); this.ways.set(id, w = { p, s, length: Math.max(d, .01) }); return w
+  /** Metres between the front of the door and the place. */
+  private inside(k: number, i: number, out = false) { const w = this.door(k, i, out); return w ? w.length : this.lineNo[k] >= 0 ? 22 : 0 }
+  private gate(spot: number) { const l = this.building.route(this.layout.placeOf(spot), ['garden', 0]).legs; return l[l.length - 1].from[0] }
+  /** The way into or out of the place of stretch k.  Where the simulator goes from one place to the next without time for the way, the way is drawn as part of the entry. */
+  private door(k: number, i: number, out: boolean): Way | undefined {
+    const d = this.day!, w = this.step(k, i, out), a = k > d.start[i] && d.b[k - 1] < 0 ? d.a[k - 1] : -1, b = d.a[k]; if (!w || out || a < 0 || a === b || a >= SPOT.street && a < SPOT.library || this.layout.cellOf(a) === this.layout.cellOf(b)) return w
+    const id = `${a}>${b} ${w.p[w.p.length - 1]}`; let q = this.inner.get(id); if (!q) this.inner.set(id, q = track([...path(this.layout, this.building, a, b), ...w.p.slice(1)])); return q
   }
-  /** Where a person stays. */
-  private stay(spot: number, seat: number, i: number, o: Pose) {
-    const c = this.layout.cellOf(spot), r = (k: number) => { const v = Math.sin((seat + 1) * 12.9898 + k * 78.233 + spot) * 43758.5453; return v - Math.floor(v) }; o.spot = spot; o.to = -1; o.phase = r(3); o.posture = 1; o.shown = true
-    if (spot >= DOORWAY && spot < SPOT.street) { const k = spot - DOORWAY, q = this.layout.byRoom.get(k); if (!q) { o.shown = false; return } const along = q.side === 'n' || q.side === 's', out = q.side === 'n' || q.side === 'w' ? -1 : 1, u = (Math.floor(seat / 3) % 7 - 1.5) * .8 + r(1) * .4, v = .5 + (seat % 3) * .55 + r(2) * .2; o.x = q.door[0] + (along ? u : out * v); o.z = q.door[1] + (along ? out * v : u); o.y = levelY(q.floor); o.turn = r(4) * 6.28; return }
-    if (c) return this.sit(c, seat, o, r)
-    if (spot === SPOT.garden) { o.y = 0; if (seat < this.benches.length) { [o.x, o.z, o.turn] = this.benches[(seat * 7) % this.benches.length]; o.posture = 2 } else { const g = (seat - this.benches.length), base = this.lawn[Math.floor(g / 3) * 13 % this.lawn.length], a = (g % 3) * 2.09 + base[0]; o.x = base[0] + Math.cos(a) * .48; o.z = base[1] + Math.sin(a) * .48; o.turn = Math.PI / 2 - a } return }
-    if (spot === SPOT.kiosk) { const row = Math.floor(seat / 5); o.x = 149.2 + (seat % 5) * .95 + (row % 2) * .3; o.z = 101.9 - row * .8; o.y = 0; o.turn = Math.PI; return }
-    o.shown = false; o.x = 157; o.z = 154; o.y = -5
+  private step(k: number, i: number, out: boolean): Way | undefined {
+    const d = this.day!, s = this.place[k]; if (!s) return
+    if (d.a[k] === SPOT.garden && this.spotNo[k] >= 0) { const q = out ? (k + 1 < d.start[i + 1] && d.b[k + 1] >= 0 ? d.b[k + 1] : SPOT.kiosk) : k > d.start[i] ? d.a[k - 1] : SPOT.kiosk, g = q === SPOT.garden ? 'a' : this.gate(q), id = g + this.spotNo[k]; let w = this.inner.get(id); if (!w) this.inner.set(id, w = track(this.garden.way(g, this.spotNo[k]))); return w }
+    const c = this.layout.cellOf(d.a[k]) ?? this.layout.byLabel.get('A2')!, h = c.hall[c.hall.length - 1], y = levelY(c.floor), id = s.way.length ? s : `${c.label} ${s.at}`; let w = this.inner.get(id)
+    if (!w) { const front: P4 = [h[0], y, h[1], .5]; const q = s.way.length ? [] : this.layout.around([h[0], h[1]], [s.at[0], s.at[2]], c.floor); this.inner.set(id, w = track(s.way.length ? [front, ...s.way] : [front, ...q.slice(1, -1).map((v): P4 => [v[0], y, v[1], .5]), [...s.at, 0]])) } return w
   }
-  private sit(c: Cell, seat: number, o: Pose, r: (k: number) => number) {
-    o.y = levelY(c.floor)
-    if (c.kind === 'prayer') { const cols = Math.floor((c.x1 - c.x0 - 1.2) / .8), rows = Math.max(1, Math.floor((c.z1 - c.z0 - 1.5) / 1.15)), k = seat % (cols * rows); o.x = c.x0 + .6 + (k % cols) * .8; o.z = c.z0 + .8 + Math.floor(k / cols) * 1.15; o.turn = 0; o.posture = 3; return }
-    if (c.kind === 'library') { const t = seat % 20, k = Math.floor(t / 4), xm = (c.x0 + c.x1) / 2 - 2.4 + (k % 3) * 2.4, zm = (c.z0 + c.z1) / 2 + 1 + Math.floor(k / 3) * 2.4, s = t % 2 ? 1 : -1; o.x = xm + (t % 4 < 2 ? -.42 : .42); o.z = zm + s * .72; o.turn = s > 0 ? 0 : Math.PI; o.posture = 2; return }
-    const [p, turn] = this.layout.seat(c, seat); o.x = p[0]; o.y = p[1]; o.z = p[2]; o.turn = turn; o.posture = c.kind === 'science_lab' && r(1) > .3 ? 1 : 2
+  private way(a: number, b: number): Way { const id = a * 1000 + b; let w = this.ways.get(id); if (!w) this.ways.set(id, w = track(path(this.layout, this.building, a, b))); return w }
+
+  /** Place in the queue of the kiosk: moves up when somebody in front has been served. */
+  private queued(no: number, t: number, o: Pose) {
+    const me = this.line[no]; let n = 0; for (let i = no - 1; i >= 0 && i > no - 400; i--) { const q = this.line[i]; if (q.t1 > t - .12) n += Math.min(1, 1 - (t - q.t1) / .12) } void me
+    const i = Math.floor(n), [p, turn] = queue(i), [q] = queue(i + 1), u = n - i, jump = Math.hypot(q[0] - p[0], q[1] - p[1]) > 6 ? 0 : u; o.x = p[0] + (q[0] - p[0]) * jump; o.z = p[1] + (q[1] - p[1]) * jump; o.y = 0; o.turn = turn; o.posture = u > .02 && u < .98 ? 0 : 1
+  }
+  private stay(k: number, i: number, t: number, o: Pose) {
+    const d = this.day!, no = this.lineNo[k], s = this.place[k], a = t - this.T0[k], b = this.T1[k] - t; o.spot = d.a[k]; o.to = -1; o.phase = this.side[i]; o.shown = true
+    if (no >= 0) {
+      this.queued(no, t, o); const g = this.go[k], e = this.back[k]; if (a >= g && b >= e) return
+      const x = o.x, z = o.z, turn = o.turn, w = track([[157, 0, 97, 1.7], [161.4, 0, 89.4, .9], [163.1, 0, Math.min(z, 82), .5], [x, 0, z, 0]]); a < g ? this.along(w, a / g * w.length, i, o, false, turn) : this.along(w, b / e * w.length, i, o, true); return
+    }
+    if (!s) { o.shown = false; return }
+    const c = this.layout.cellOf(d.a[k]); o.x = s.at[0]; o.y = s.at[1]; o.z = s.at[2]; o.turn = s.turn; o.posture = s.posture; o.level = c && Math.abs(o.y - levelY(c.floor)) < 6 ? (this.spotNo[k] >= 0 || d.a[k] >= DOORWAY ? c.floor : Math.round(o.y / 4)) : 0
+    const level = o.level; if (a < this.go[k]) { const w = this.door(k, i, false)!; this.along(w, a / this.go[k] * w.length, i, o, false, s.turn); o.level = level } else if (b < this.back[k]) { const w = this.door(k, i, true)!; this.along(w, b / this.back[k] * w.length, i, o, true); o.level = level }
+    else if (o.posture === 3 && Math.sin(t * 2.1 + (Math.floor(s.at[0] * .3) % 3)) > .1) o.posture = 1                                       // standing and kneeling in turn
+  }
+  /** Puts somebody at s metres on a way, on the right of its centre line; `back` walks it from the end. */
+  private along(w: Way, s: number, i: number, o: Pose, back = false, end?: number) {
+    const u = this.side[i], p = spotOn(w, s, u, back, A), f = spotOn(w, Math.min(w.length, s + .3), u, back, B_), g = spotOn(w, Math.max(0, s - .3), u, back, C_); let dx = f[0] - g[0], dz = f[2] - g[2]; if (back) { dx = -dx; dz = -dz }
+    o.x = p[0]; o.y = p[1]; o.z = p[2]; o.posture = 0; o.phase = (s / 1.42 + u * 7) % 1; if (dx * dx + dz * dz > 1e-6) o.turn = Math.atan2(-dx, -dz); if (back) o.phase = 1 - o.phase
+    if (end !== undefined && w.length - s < .6) { const k = 1 - (w.length - s) / .6, q = Math.atan2(Math.sin(end - o.turn), Math.cos(end - o.turn)); o.turn += q * k }
+    o.level = o.z > 109.5 && o.x > 140 ? 0 : Math.round(o.y / 4)
   }
   /** Position of student i at minute t. */
   pose(i: number, t: number, o: Pose = this.tmp): Pose {
-    const d = this.day!, a = d.start[i], b = d.start[i + 1]; let k = Math.min(Math.max(this.at[i], a), Math.max(b - 1, a)); o.shown = false; if (a === b) return o
-    while (k > a && d.t0[k] > t) k--; while (k < b - 1 && d.t1[k] <= t) k++; this.at[i] = k
-    if (t < d.t0[k] || t > d.t1[k] + .02) return o
-    if (d.b[k] < 0) { this.stay(d.a[k], this.seat[k], i, o); if (k > a && t - d.t0[k] < .12 && d.b[k - 1] < 0) { const q = this.prev; this.stay(d.a[k - 1], this.seat[k - 1], i, q); this.blend(o, q, (t - d.t0[k]) / .12) } return o }
-    const w = this.way(d.a[k], d.b[k]), u = (t - d.t0[k]) / Math.max(d.t1[k] - d.t0[k], 1e-6), s = u * w.length; let j = 1; while (j < w.s.length - 1 && w.s[j] < s) j++
-    const p = w.p, q = Math.min(1, Math.max(0, (s - w.s[j - 1]) / Math.max(w.s[j] - w.s[j - 1], 1e-6))), A = (j - 1) * 3, B = j * 3, dx = p[B] - p[A], dz = p[B + 2] - p[A + 2], L = Math.hypot(dx, dz) || 1, lane = (Math.abs(p[B + 1] - p[A + 1]) > .05 && Math.abs(p[A]) < 1e9 && L < 9 ? .25 : 1) * (.65 + this.side[i] * .6) * Math.min(1, s / 2, (w.length - s) / 2)
-    o.x = p[A] + dx * q - dz / L * lane; o.y = p[A + 1] + (p[B + 1] - p[A + 1]) * q; o.z = p[A + 2] + dz * q + dx / L * lane; o.turn = Math.atan2(-dx, -dz); o.posture = 0; o.phase = (d.t1[k] - d.t0[k]) * d.speed[i] * u / 1.45; o.spot = d.a[k]; o.to = d.b[k]; o.shown = o.z < 172
-    if (s < 2.5 && k > a && d.b[k - 1] < 0) { const v = this.prev; this.stay(d.a[k - 1], this.seat[k - 1], i, v); if (v.shown) this.blend(o, v, s / 2.5) }
-    else if (w.length - s < 2.5 && k < b - 1 && d.b[k + 1] < 0) { const v = this.prev; this.stay(d.a[k + 1], this.seat[k + 1], i, v); if (v.shown) this.blend(o, v, (w.length - s) / 2.5) }
-    return o
+    const d = this.day!, a = d.start[i], b = d.start[i + 1]; o.shown = false; o.level = 0; if (a === b) return o; let k = Math.min(Math.max(this.at[i], a), b - 1)
+    while (k > a && this.T0[k] > t) k--; while (k < b - 1 && this.T1[k] <= t) k++; this.at[i] = k; if (t < this.T0[k] || t > this.T1[k] + .02) return o
+    if (d.b[k] < 0) { this.stay(k, i, t, o); return o }
+    const w = this.way(d.a[k], d.b[k]); this.along(w, Math.min(1, (t - this.T0[k]) / Math.max(this.T1[k] - this.T0[k], 1e-6)) * w.length, i, o); o.spot = d.a[k]; o.to = d.b[k]; o.shown = o.z < 172; return o
   }
-  private blend(o: Pose, v: Pose, k: number) { o.x = v.x + (o.x - v.x) * k; o.y = v.y + (o.y - v.y) * k; o.z = v.z + (o.z - v.z) * k; if (o.posture !== 0) o.posture = k < .9 ? 0 : o.posture }
 
   /** Places everybody who can be seen from the chosen view. */
   update(t: number, view: FloorView, eye: THREE.Vector3, inside: boolean, follow = -1, gait = -1) {
-    const d = this.day; if (!d) return; const n = [0, 0, 0, 0], ex = eye.x, ey = eye.y, ez = eye.z, M = this.meshes.map(m => m.instanceMatrix.array as Float32Array), A = this.act.map(a => a.array as Float32Array), C = this.colors.map(c => c.map(a => a.array as Float32Array)); let shadows = 0; const S = this.shadow.instanceMatrix.array as Float32Array; let visible = 0
+    const d = this.day; if (!d) return; const n = [0, 0, 0, 0], ex = eye.x, ey = eye.y, ez = eye.z, M = this.meshes.map(m => m.instanceMatrix.array as Float32Array), A = this.act.map(a => a.array as Float32Array), C = this.colors.map(c => c.map(a => a.array as Float32Array)), S = this.shadow.instanceMatrix.array as Float32Array; let shadows = 0, visible = 0; const near = this.near; near.clear(); this.taught.fill(0)
+    const draw = (o: Pose, man: number, who: number, a: number[], b: number[], h: number[], size: number, walk: number) => {
+      const rx = o.x - ORIGIN[0] - ex, rz = o.z - ORIGIN[1] - ez, far = rx * rx + rz * rz + (o.y - ey) ** 2 > 3600 ? 2 : 0, g = man + far, k = n[g]; if (k >= this.limit) return; n[g]++; this.who[g][k] = who
+      const c = Math.cos(o.turn), s = Math.sin(o.turn), x = o.x - ORIGIN[0], z = o.z - ORIGIN[1], q = k * 16, m = M[g]
+      m[q] = c; m[q + 1] = 0; m[q + 2] = -s; m[q + 3] = 0; m[q + 4] = 0; m[q + 5] = 1; m[q + 6] = 0; m[q + 7] = 0; m[q + 8] = s; m[q + 9] = 0; m[q + 10] = c; m[q + 11] = 0; m[q + 12] = x; m[q + 13] = o.y + .015; m[q + 14] = z; m[q + 15] = 1
+      A[g][k * 4] = o.posture; A[g][k * 4 + 1] = walk; A[g][k * 4 + 2] = man ? size : size * .95; A[g][k * 4 + 3] = man ? .52 : .26; C[g][0].set(a, k * 3); C[g][1].set(b, k * 3); C[g][2].set(h, k * 3)
+      if (o.posture < 2 && shadows < this.limit) { const e = shadows++ * 16; S[e] = S[e + 5] = S[e + 10] = S[e + 15] = 1; S[e + 12] = x; S[e + 13] = o.y + .035; S[e + 14] = z }
+      if (o.posture === 0 && !far) near.add(o.x, o.z, o.level, g, k, shadows - 1); else if (!far) near.add(o.x, o.z, o.level, -1, -1, -1)
+    }
     for (let i = 0; i < d.students; i++) {
       if (d.start[i] === d.start[i + 1]) continue
-      const o = this.pose(i, t); if (!o.shown) continue; visible++
+      const o = this.pose(i, t); if (!o.shown) continue; visible++; if (o.to < 0 && o.posture > 0) { const c = this.layout.byRoom.get(o.spot); if (c) this.taught[this.layout.cells.indexOf(c)]++ }
       if (i !== follow && !this.seen(o, view, inside)) continue
-      const man = d.woman[i] ? 0 : 1, rx = o.x - ORIGIN[0] - ex, rz = o.z - ORIGIN[1] - ez, far = rx * rx + rz * rz + (o.y - ey) ** 2 > 3600 ? 2 : 0, g = man + far, k = n[g]; if (k >= this.limit) continue; n[g]++; this.who[g][k] = i
-      const c = Math.cos(o.turn), s = Math.sin(o.turn), x = o.x - ORIGIN[0], z = o.z - ORIGIN[1], q = k * 16, m = M[g], size = .93 + (this.look[0][i] % 7) * .02
-      m[q] = c; m[q + 1] = 0; m[q + 2] = -s; m[q + 3] = 0; m[q + 4] = 0; m[q + 5] = 1; m[q + 6] = 0; m[q + 7] = 0; m[q + 8] = s; m[q + 9] = 0; m[q + 10] = c; m[q + 11] = 0; m[q + 12] = x; m[q + 13] = o.y + .02; m[q + 14] = z; m[q + 15] = 1
-      A[g][k * 4] = o.posture; A[g][k * 4 + 1] = (gait < 0 ? o.phase : gait + this.side[i]) % 1; A[g][k * 4 + 2] = man ? size : size * .95; A[g][k * 4 + 3] = man ? .52 : .26
-      const [a, b, h] = man ? [TOPC[this.look[0][i] % TOPC.length], TROUSERC[this.look[1][i] % TROUSERC.length], BAGC[this.look[2][i] % BAGC.length]] : [GOWNC[this.look[0][i] % GOWNC.length], this.look[1][i] % 3 ? GOWNC[this.look[0][i] % GOWNC.length] : TROUSERC[this.look[1][i] % TROUSERC.length], SCARFC[this.look[2][i] % SCARFC.length]]
-      C[g][0].set(a, k * 3); C[g][1].set(b, k * 3); C[g][2].set(h, k * 3)
-      if (o.posture < 2) { const e = shadows++ * 16; S[e] = S[e + 5] = S[e + 10] = S[e + 15] = 1; S[e + 12] = x; S[e + 13] = o.y + .035; S[e + 14] = z }
+      const man = d.woman[i] ? 0 : 1, [a, b, h] = man ? [TOPC[this.look[0][i] % TOPC.length], TROUSERC[this.look[1][i] % TROUSERC.length], BAGC[this.look[2][i] % BAGC.length]] : [GOWNC[this.look[0][i] % GOWNC.length], this.look[1][i] % 3 ? GOWNC[this.look[0][i] % GOWNC.length] : TROUSERC[this.look[1][i] % TROUSERC.length], SCARFC[this.look[2][i] % SCARFC.length]]
+      draw(o, man, i, a, b, h, .93 + (this.look[0][i] % 7) * .02, (gait < 0 ? o.phase : gait + this.side[i]) % 1)
     }
+    // teachers and staff are drawn, not simulated: a teacher stands at the board while a class sits in the room
+    const p = this.tmp, staff = (x: number, y: number, z: number, turn: number, level: number, posture: number, look: number, no = -1) => { Object.assign(p, { x, y, z, turn, posture, level, spot: SPOT.kiosk, to: -1, shown: true, phase: 0 }); if (this.seen(p, view, inside)) draw(p, look % 2, no, look % 2 ? TOPC[look % TOPC.length] : GOWNC[look % GOWNC.length], look % 2 ? TROUSERC[look % TROUSERC.length] : GOWNC[look % GOWNC.length], look % 2 ? TOPC[look % TOPC.length] : SCARFC[look % SCARFC.length], 1, 0) }
+    this.layout.cells.forEach((c, i) => { if (this.taught[i] < 3) return; const f = c.front, v = f.board[0] + Math.sin(t * .5 + i * 2) * f.board[1] * .3, q = at(f, .85, v); staff(q[0], c.kind === 'amphi' ? stageOf(c) + .18 : levelY(c.floor), q[1], f.turn + Math.PI, c.floor, 1, i * 7 + 3) })
+    if (t > 470 && t < 1000) { staff(166.15, 0, 82.2, Math.PI / 2, 0, 1, 1); staff(166.15, 0, 85.6, Math.PI / 2, 0, 1, 5); for (const z of [95.2, 97.6, 100]) staff(171.95, 0, z, Math.PI / 2, 0, 2, Math.round(z) + 1); const c = this.layout.byLabel.get('Small library')!; staff((c.x0 + c.x1) / 2, levelY(-1), c.z1 - 2.35, 0, -1, 1, 4) }
+    near.push((g, k, sh, dx, dz) => { M[g][k * 16 + 12] += dx; M[g][k * 16 + 14] += dz; if (sh >= 0) { S[sh * 16 + 12] += dx; S[sh * 16 + 14] += dz } })
     this.meshes.forEach((m, g) => { m.count = n[g]; for (const a of [m.instanceMatrix, this.act[g], ...this.colors[g]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n[g] * a.itemSize); a.needsUpdate = true } }); this.shadow.count = shadows; this.shadow.instanceMatrix.clearUpdateRanges(); this.shadow.instanceMatrix.addUpdateRange(0, shadows * 16); this.shadow.instanceMatrix.needsUpdate = true
     this.visible = n[0] + n[1] + n[2] + n[3]; this.total = visible
   }
   private seen(o: Pose, view: FloorView, inside: boolean) {
-    const open = o.y < .5 && (o.z > 109.5 && o.x > 145 || (o.x > 45 && o.x < 158 && o.spot === SPOT.garden && o.to < 0) || (o.x > 48 && o.x < 157 && o.z > 27 && o.z < 99 && this.inGarden([o.x, o.z])))
-    if (inside) return true
-    if (view === 'outside') return open || (o.x > 141 && o.x < 160 && o.y < .5 && o.z > 48) || (o.y > -.5 && o.y < .5 && o.posture === 0 && o.z < 100 && o.z > 38 && o.x > 88)
-    return Math.round((o.y - (o.spot < SPOT.street && o.y > 0 && o.y < 3.5 && view === 0 ? o.y : 0)) / 4) === view || (view === 0 && open) || (open && o.y < .5 && view === -1 && o.z > 109)
+    if (inside) return true; const ground = o.y < .5 && o.level === 0, square = ground && o.z > 109.5 && o.x > 145, garden = ground && o.x < 161 && o.z < 100 && o.z > 23 && insideOf([o.x, o.z], GARDEN)
+    if (view === 'outside') return square || garden || (ground && o.x > 144 && o.z > 84 && o.z < 126)
+    return o.level === view || square || (garden && view === 1)
   }
   /** Student drawn nearest to a ray. */
-  pick(ray: THREE.Ray) { let best = 1.1, who = -1; const p = new THREE.Vector3(); this.meshes.forEach((m, g) => { const a = m.instanceMatrix.array; for (let k = 0; k < m.count; k++) { p.set(a[k * 16 + 12], a[k * 16 + 13] + 1, a[k * 16 + 14]); const d = ray.distanceToPoint(p) + ray.origin.distanceTo(p) * .004; if (d < best) { best = d; who = this.who[g][k] } } }); return who }
+  pick(ray: THREE.Ray) { let best = 1.1, who = -1; const p = new THREE.Vector3(); this.meshes.forEach((m, g) => { const a = m.instanceMatrix.array; for (let k = 0; k < m.count; k++) { p.set(a[k * 16 + 12], a[k * 16 + 13] + 1, a[k * 16 + 14]); if (this.who[g][k] < 0) continue; const d = ray.distanceToPoint(p) + ray.origin.distanceTo(p) * .004; if (d < best) { best = d; who = this.who[g][k] } } }); return who }
 }
 const rgb = (l: string[]) => l.map(c => { const q = new THREE.Color(c); return [q.r, q.g, q.b] }), TOPC = rgb(TOPS), GOWNC = rgb(GOWNS), SCARFC = rgb(SCARVES), TROUSERC = rgb(TROUSERS), BAGC = rgb(BAGS)
-void (0 as unknown as P3)

@@ -65,7 +65,7 @@ tests                automatic tests
 ## What is not official
 
 - Nothing was measured on campus. Attendance, lunch and kiosk habits and room sizes are assumptions, listed in `data/params.yaml`. The blocks, the floors and the services of this semester are reported by the team: the large library is closed and there is no cafeteria.
-- In the 3D model the outline, the blocks and the floors are real. The heights, the furniture, the trees and the place of each room inside its block are drawn. The walk to the agronomy building (600 m) is an estimate.
+- In the 3D model the outline, the blocks and the floors are real. The heights, the furniture, the trees and the place of each room inside its block are drawn. The walk to the agronomy building (600 m) is an estimate. The garden was traced from aerial photographs. Teachers and staff are drawn but not simulated. Parts of blocks A, F, J and K whose use we do not know are drawn closed.
 - The timetables of L2 and L3 Systèmes Informatiques were not published. They are replaced by 30 random timetables. To use the real ones, add their sessions to `data/clean/sessions.csv` with the codes `L2-SI` and `L3-SI`; they replace the reconstruction.
 - The timetable PDFs contain teachers' names and are not in this repository. `data/raw/timetable_sources.csv` has the links.
 

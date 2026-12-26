@@ -16,7 +16,7 @@ export class Tint {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.MeshBasicMaterial({ transparent: true, opacity: .84, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false }), d = new THREE.Object3D()
     this.sets = ([[model.groups.low, -1], [model.groups.mid, 0], [model.groups.high, 1]] as [THREE.Group, number][]).map(([group, floor]) => {
       const list = cells.filter(c => c.floor === floor && c.room >= 0), mesh = new THREE.InstancedMesh(g, m, list.length)
-      list.forEach((c, i) => { d.position.set((c.x0 + c.x1) / 2 - ORIGIN[0], levelY(floor) + (c.kind === 'amphi' ? 3.6 : .05), (c.z0 + c.z1) / 2 - ORIGIN[1]); d.scale.set(c.x1 - c.x0 - .2, 1, c.z1 - c.z0 - .2); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); mesh.setColorAt(i, this.c.set('#fff')) }); mesh.visible = false; group.add(mesh); return { mesh, cells: list }
+      list.forEach((c, i) => { d.position.set((c.x0 + c.x1) / 2 - ORIGIN[0], levelY(floor) + (c.kind === 'amphi' ? 2 : .05), (c.z0 + c.z1) / 2 - ORIGIN[1]); d.scale.set(c.x1 - c.x0 - .2, 1, c.z1 - c.z0 - .2); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); mesh.setColorAt(i, this.c.set('#fff')) }); mesh.visible = false; group.add(mesh); return { mesh, cells: list }
     })
   }
   update(p: Paint, rooms: RoomDay[], minute: number) {

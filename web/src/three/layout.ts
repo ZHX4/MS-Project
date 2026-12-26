@@ -1,93 +1,200 @@
 import type { Building, Leg } from '../sim/building'
 import { DOORWAY, SPOT, type Faculty, type Place } from '../sim/types'
+import { BASINS, BENCHES, BOLLARDS, clear, edge, FIXTURES, FLOORS, FOYER_A, FOYER_F, GATES, groundY, HALL, inside, JK, LAMPS, levelY, LINK, NODES, OBSTACLES, queue, segment, SERVICES, toRect, WAYS, WELLS, type P2, type P3, type Point, type Rect , LANDING_OBSTACLES, LANDINGS, type Fixture } from './plan'
+export * from './plan'
 
-export type P2 = [x: number, z: number]
-export type P3 = [x: number, y: number, z: number]
-export type Rect = { x0: number; z0: number; x1: number; z1: number }
 export type Side = 'n' | 's' | 'e' | 'w'
+/** The teaching wall of a room.  Board, desk, teacher, rows, seats and steps all use this one frame, so they cannot disagree.
+ *  A point is given by its distance `t` from the wall and `v` along it. */
+export type Front = { o: P2; d: P2; r: P2; depth: number; v0: number; v1: number; board: [v: number, width: number]; turn: number }
+/** Somewhere to be: position, direction (turn 0 looks north, -z), posture and the way from the door. */
+export type Seat = { at: P3; turn: number; posture: 1 | 2 | 3; way: P4[]; length: number }
+export type P4 = [x: number, y: number, z: number, half: number]
 /** A room of the 3D model.  Its place inside the block is a drawing; its block and floor come from data/building.json. */
-export type Cell = Rect & { label: string; room: number; kind: string; floor: number; block: 'bc' | 'de' | 'a' | 'f'; door: P2; side: Side; hall: P2[] }
-
-export const LEVEL = 4, STREET = -5, CEILING = 3.4, ORIGIN: P2 = [102, 62]
-export const levelY = (floor: number) => floor * LEVEL
-
-// ---- ground plans in the metres of data/faculty_outline.json
-export const BC: P2[] = [[149, 5.8], [164.6, 6], [164.9, 13], [174.8, 13.2], [175, 33], [177.8, 34.1], [196.3, 34.3], [196.3, 44.6], [203, 44.8], [203, 59.3], [168.5, 59], [163, 59], [158, 53.5], [149, 47.2]]
-export const DE: P2[] = [[0.2, 67.3], [47.2, 67.3], [54, 76.5], [54, 85], [53, 121.6], [38, 121.7], [38.2, 114.8], [28.2, 114.4], [28.2, 95.6], [26.5, 93.6], [6.6, 93.5], [6.5, 83], [0, 82.9]]
-export const AMPHI_A: P2[] = [[92, 0.1], [127.6, 0.2], [127.6, 38.8], [92, 38.8]]
-export const AMPHI_F: P2[] = [[80.8, 86], [112, 86], [112, 124.4], [80.8, 124.2]]
-export const inside = ([x, z]: P2, p: P2[]) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c }
+export type Cell = Rect & { label: string; room: number; kind: string; floor: number; block: 'bc' | 'de' | 'a' | 'f'; door: P2; side: Side; hall: P2[]; need: number; front: Front; seats: Seat[]; chairs: number }
 
 type Strip = { along: 'x' | 'z'; from: number; to: number; a: number; b: number; side: Side; hall: (d: P2) => P2[] }
 // a strip of rooms next to a corridor; `side` is the wall with the doors
 const STRIPS: Record<'bc' | 'de', Strip[]> = {
   bc: [
-    { along: 'z', from: 7, to: 43, a: 150, b: 160, side: 'e', hall: d => [[161.5, 46.8], [161.5, d[1]]] },
+    { along: 'z', from: 7, to: 41.5, a: 150, b: 160, side: 'e', hall: d => [[161.5, 46.8], [161.5, d[1]]] },
     { along: 'z', from: 14, to: 33, a: 163, b: 174.4, side: 'w', hall: d => [[161.5, 46.8], [161.5, d[1]]] },
-    { along: 'x', from: 166.4, to: 195.8, a: 35, b: 45, side: 's', hall: d => [[d[0], 46.8]] },
-    { along: 'x', from: 169, to: 202.5, a: 48.6, b: 58.6, side: 'n', hall: d => [[d[0], 46.8]] },
+    { along: 'x', from: 166.4, to: 195.8, a: 35, b: 45, side: 's', hall: d => [[161.5, 46.8], [d[0], 46.8]] },
+    { along: 'x', from: 169, to: 202.5, a: 48.6, b: 58.6, side: 'n', hall: d => [[161.5, 46.8], [d[0], 46.8]] },
   ],
   de: [
-    { along: 'x', from: 1, to: 42, a: 68, b: 78.4, side: 's', hall: d => [[d[0], 80]] },
-    { along: 'x', from: 7.2, to: 38, a: 81.6, b: 93, side: 'n', hall: d => [[d[0], 80]] },
+    { along: 'x', from: 1, to: 36.2, a: 68, b: 78.4, side: 's', hall: d => [[40.5, 80], [d[0], 80]] },
+    { along: 'x', from: 7.2, to: 38, a: 81.6, b: 93, side: 'n', hall: d => [[40.5, 80], [d[0], 80]] },
     { along: 'z', from: 96, to: 114, a: 28.8, b: 39, side: 'e', hall: d => [[40.5, 80], [40.5, d[1]]] },
     { along: 'z', from: 84, to: 121, a: 42, b: 53, side: 'w', hall: d => [[40.5, 80], [40.5, d[1]]] },
   ],
 }
-const COUNTS: Record<string, number[]> = { 'bc1': [6, 3, 4, 5], 'bc0': [4, 2, 2, 3], 'bc-1': [4, 3, 3, 3], 'de1': [9, 6, 4, 10], 'de0': [3, 2, 1, 2], 'de-1': [2, 2, 1, 2] }
-/** Wells of the stairs, next to the two junctions. */
-export const WELLS: Record<string, Rect> = { bc: { x0: 163.2, z0: 34, x1: 166.2, z1: 45 }, de: { x0: 42.4, z0: 68.4, x1: 46.6, z1: 78.2 } }
-const T = .15                                                                          // half a wall
+const JUNCTION: Record<string, P2> = { bc: [161.5, 46.8], de: [40.5, 80] }
+const COUNTS: Record<string, number[]> = { 'bc1': [6, 3, 4, 5], 'bc0': [4, 2, 2, 3], 'bc-1': [4, 3, 3, 3], 'de1': [9, 8, 4, 8], 'de0': [3, 2, 1, 2], 'de-1': [2, 2, 1, 2] }
+/** Direction of Mecca from Setif, 103 degrees from the north, in the axes of the plan. */
+export const QIBLA = (103.3 + 4.7) * Math.PI / 180
+const OUT: Record<Side, P2> = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }
+const DROP = .125, ROW = .9, FIRST = 5.6, LANDING = 2.4                          // amphitheatre: rise and depth of a row, first row, landing at the doors
 
-function cells(block: 'bc' | 'de', floor: number): Omit<Cell, 'label' | 'room' | 'kind'>[] {
-  return STRIPS[block].flatMap((s, k) => {
-    const n = COUNTS[block + floor][k], w = (s.to - s.from) / n
-    return Array.from({ length: n }, (_, i) => {
-      const u0 = s.from + i * w, u1 = u0 + w, m = u0 + Math.min(1.3, w / 2)
-      const r = s.along === 'x' ? { x0: u0, x1: u1, z0: s.a, z1: s.b } : { x0: s.a, x1: s.b, z0: u0, z1: u1 }
-      const door: P2 = s.side === 'e' ? [r.x1, m] : s.side === 'w' ? [r.x0, m] : s.side === 's' ? [m, r.z1] : [m, r.z0]
-      return { ...r, block, floor, side: s.side, door, hall: s.hall(door) }
-    })
-  })
+export const at = (f: Front, t: number, v: number): P2 => [f.o[0] + f.d[0] * t + f.r[0] * v, f.o[1] + f.d[1] * t + f.r[1] * v]
+const local = (f: Front, p: P2): [t: number, v: number] => { const x = p[0] - f.o[0], z = p[1] - f.o[1]; return [x * f.d[0] + z * f.d[1], x * f.r[0] + z * f.r[1]] }
+const span = (a: P3 | P4, b: P3 | P4) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+export const lengthOf = (p: (P3 | P4)[]) => p.slice(1).reduce((s, q, i) => s + span(p[i], q), 0)
+
+/** Where the board goes: opposite the doors in an amphitheatre; otherwise on the side wall next to the door, or, in narrow rooms, beside the door. */
+function frontOf(c: Pick<Cell, 'x0' | 'x1' | 'z0' | 'z1' | 'door' | 'side' | 'kind'>): Front {
+  const flip: Record<Side, Side> = { n: 's', s: 'n', e: 'w', w: 'e' }, long = c.side === 'n' || c.side === 's', w = long ? c.x1 - c.x0 : c.z1 - c.z0
+  const wall: Side = c.kind === 'amphi' ? flip[c.side] : w >= 8 ? (long ? 'w' : 'n') : c.side, W = c.x1 - c.x0, D = c.z1 - c.z0, xm = (c.x0 + c.x1) / 2, zm = (c.z0 + c.z1) / 2
+  const [o, d, r, depth, half]: [P2, P2, P2, number, number] = wall === 'n' ? [[xm, c.z0], [0, 1], [1, 0], D, W / 2] : wall === 's' ? [[xm, c.z1], [0, -1], [1, 0], D, W / 2] : wall === 'w' ? [[c.x0, zm], [1, 0], [0, 1], W, D / 2] : [[c.x1, zm], [-1, 0], [0, 1], W, D / 2]
+  const f: Front = { o, d, r, depth, v0: -half, v1: half, board: [0, Math.min(c.kind === 'amphi' ? 6 : 3.6, 2 * half - 1.6)], turn: Math.atan2(d[0], d[1]) }
+  if (wall === c.side) { const v = local(f, c.door)[1], a = v + .85, b = half - .3; f.board = [(a + b) / 2, Math.min(3.6, b - a)] }
+  return f
 }
+/** Length of bench for one student in the science labs. */
+export const ELBOW = .51
+/** Rows of an amphitheatre: how many, and how deep the stage lies below the doors. */
+export const rowsOf = (c: Pick<Cell, 'front'>) => Math.floor((c.front.depth - FIRST - LANDING) / ROW)
+export const stageOf = (c: Pick<Cell, 'front'>) => -rowsOf(c) * DROP
 
 export class Layout {
-  cells: Cell[] = []; byRoom = new Map<number, Cell>(); byLabel = new Map<string, Cell>()
+  cells: Cell[] = []; byRoom = new Map<number, Cell>(); byLabel = new Map<string, Cell>(); private slots = new Map<string, Seat[]>()
   constructor(public f: Faculty) {
-    const index = new Map(f.rooms.map((r, i) => [r[0], i])), at = (b: string, n: number) => f.rooms.map(r => r[0]).filter(r => f.building.rooms[r]?.[0] === b && f.building.rooms[r][1] === n)
-    const extra: Record<string, string[]> = { bc1: ["Women's prayer room"], 'bc-1': ["Men's prayer room", 'Small library'], de1: ['?'] }
+    const index = new Map(f.rooms.map((r, i) => [r[0], i])), list = (b: string, n: number) => f.rooms.map(r => r[0]).filter(r => f.building.rooms[r]?.[0] === b && f.building.rooms[r][1] === n)
+    const need = this.needs(), extra: Record<string, string[]> = { bc1: ["Women's prayer room"], 'bc-1': ["Men's prayer room", 'Small library'], de1: ['?'] }
     for (const b of ['bc', 'de'] as const) for (const n of [1, 0, -1]) {
-      const names = [...at(b, n), ...(extra[b + n] ?? [])], c = cells(b, n)
-      if (names.length !== c.length) throw new Error(`${b}${n}: ${names.length} rooms for ${c.length} places`)
-      c.forEach((x, i) => this.add({ ...x, label: names[i], room: index.get(names[i]) ?? -1, kind: index.has(names[i]) ? (names[i] === '?' ? 'science_lab' : f.rooms[index.get(names[i])!][1]) : names[i].includes('prayer') ? 'prayer' : 'library' }))
+      const names = [...list(b, n), ...(extra[b + n] ?? [])]; let i = 0
+      for (const [k, s] of STRIPS[b].entries()) {
+        // rooms that hold more people get more of the length of their strip
+        const own = names.slice(i, i += COUNTS[b + n][k]), size = own.map(x => x.includes('prayer') ? 75 : x === 'Small library' ? 70 : Math.min(60, Math.max(22, need[index.get(x)!] || 0))), total = size.reduce((p, q) => p + q, 0); let u = s.from
+        own.forEach((name, j) => {
+          const w = 3.65 + (s.to - s.from - 3.65 * own.length) * (size[j] - 15) / (total - 15 * own.length), u0 = u, u1 = u += w, m = u0 + Math.min(1.3, w / 2)
+          const r = s.along === 'x' ? { x0: u0, x1: u1, z0: s.a, z1: s.b } : { x0: s.a, x1: s.b, z0: u0, z1: u1 }, door: P2 = s.side === 'e' ? [r.x1, m] : s.side === 'w' ? [r.x0, m] : s.side === 's' ? [m, r.z1] : [m, r.z0]
+          this.add({ ...r, block: b, floor: n, side: s.side, door, hall: s.hall(door), label: name, room: index.get(name) ?? -1, need: need[index.get(name) ?? -1] ?? 0, kind: index.has(name) ? (name === '?' ? 'science_lab' : f.rooms[index.get(name)!][1]) : name.includes('prayer') ? 'prayer' : 'library' })
+        })
+      }
+      if (i !== names.length) throw new Error(`${b}${n}: ${names.length} rooms for ${i} places`)
     }
-    const amphi = (label: string, block: 'a' | 'f', x0: number, x1: number, z0: number, z1: number) => {
+    const amphi = (label: string, block: 'a' | 'f', x0: number, x1: number, z0: number, z1: number, ...hall: P2[]) => {
       const s = block === 'a', door: P2 = [(x0 + x1) / 2, s ? z1 : z0]
-      this.add({ label, room: index.get(label)!, kind: 'amphi', floor: 0, block, x0, x1, z0, z1, door, side: s ? 's' : 'n', hall: [[door[0], s ? 42.6 : 81]] })
+      this.add({ label, room: index.get(label)!, kind: 'amphi', floor: 0, block, x0, x1, z0, z1, door, side: s ? 's' : 'n', hall: [...hall.slice(0, -1), [door[0], hall[hall.length - 1][1]]], need: need[index.get(label)!] })
     }
-    amphi('A1', 'a', 92.4, 103, 6, 38.6); amphi('A2', 'a', 103.4, 117, 1, 38.6); amphi('A3', 'a', 117.4, 127.2, 6, 38.6)
-    amphi('A4', 'f', 81.2, 90.4, 86.2, 118); amphi('A5', 'f', 90.8, 102.6, 86.2, 123.6); amphi('A6', 'f', 103, 111.6, 86.2, 118)
+    amphi('A1', 'a', 96.4, 107, .5, 33.6, [104.6, 41], [102.8, 37.2], [0, 36.2]); amphi('A2', 'a', 107.3, 117.8, .5, 38.5, [0, 41.7]); amphi('A3', 'a', 118.1, 127.35, .5, 38.5, [0, 41.7])
+    amphi('A4', 'f', 81.1, 90.2, 85.2, 123.9, [0, 81.5]); amphi('A5', 'f', 90.5, 101.6, 85.2, 123.9, [0, 81.5]); amphi('A6', 'f', 101.9, 110.5, 89.4, 123.9, [99.5, 81.5], [103.7, 84.4], [0, 87.1])
+    this.waiting()
   }
-  private add(c: Cell) { this.cells.push(c); if (c.room >= 0) this.byRoom.set(c.room, c); this.byLabel.set(c.label, c) }
+  /** Most students that the timetable puts into a room at the same time. */
+  private needs() {
+    const size = new Map(this.f.programmes.map(([c, n, g]) => [c, n / g])), sum = new Map<string, number>(), out = this.f.rooms.map(() => 0)
+    for (const [k, plan] of Object.entries(this.f.plans)) for (const [d, s, , r] of plan) { const id = `${d}|${s}|${r}`, n = (sum.get(id) ?? 0) + (size.get(k.split('|')[0]) ?? 0); sum.set(id, n); out[r] = Math.max(out[r], n) }
+    return out
+  }
+  private add(q: Omit<Cell, 'front' | 'seats' | 'chairs'>) {
+    const c: Cell = { ...q, front: frontOf(q), seats: [], chairs: 0 }, all = this.places(c); c.chairs = all[0].length; c.seats = all.flat()
+    // people spread over the rows instead of filling them one by one, but the front fills first
+    if (c.kind === 'amphi' || c.kind === 'classroom') { const n = c.chairs, r = (i: number) => { const v = Math.sin(i * 12.9898 + c.x0 * 7.3) * 43758.5453; return v - Math.floor(v) }, t = c.seats.map(s => local(c.front, [s.at[0], s.at[2]])[0]), k = c.kind === 'amphi' ? 9 : 2.5, o = c.seats.slice(0, n).map((_, i) => i).sort((a, b) => t[a] + r(a) * k - t[b] - r(b) * k); c.seats = [...o.map(i => c.seats[i]), ...c.seats.slice(n)] }
+    this.cells.push(c); if (c.room >= 0) this.byRoom.set(c.room, c); this.byLabel.set(c.label, c)
+  }
 
-  /** Height of the floor of an amphitheatre at the depth z: the rows rise away from the door. */
-  static step(c: Cell, z: number) { const d = c.side === 's' ? c.z1 - z : z - c.z0; return d < 6 ? 0 : Math.min(3.2, Math.floor((d - 6) / 1.1 + 1) * .125) }
+  /** Height of the floor of an amphitheatre: the stage lies below, the rows rise to the landing at the doors. */
+  static step(c: Cell, x: number, z: number) { const [t] = local(c.front, [x, z]), n = rowsOf(c); return t < FIRST ? stageOf(c) : (Math.min(n, Math.floor((t - FIRST) / ROW) + 1) - n) * DROP }
 
-  /** Place and direction of seat i.  Seats fill the room from the board, like the students. */
-  seat(c: Cell, i: number): [P3, number] {
-    const W = c.x1 - c.x0, D = c.z1 - c.z0, y = levelY(c.floor)
+  /** Seats, then places to stand when all seats are taken. */
+  private places(c: Cell): [Seat[], Seat[]] {
+    const f = c.front, y = levelY(c.floor), sit: Seat[] = [], stand: Seat[] = [], [td, vd] = local(f, c.door), out = OUT[c.side], enter: P2 = [c.door[0] - out[0] * .75, c.door[1] - out[1] * .75]
+    const way = (...q: P4[]): P4[] => [[c.door[0], y, c.door[1], c.kind === 'amphi' ? .7 : .4], [enter[0], y, enter[1], c.kind === 'amphi' ? .7 : .4], ...q], put = (l: Seat[], p: P3, turn: number, posture: 1 | 2 | 3, w: P4[]) => { const q = way(...w, [...p, 0]); l.push({ at: p, turn, posture, way: q, length: lengthOf(q) }) }
+    const P = (t: number, v: number, h: number, yy = y): P4 => { const p = at(f, t, v); return [p[0], yy, p[1], h] }, Q = (t: number, v: number, yy = y): P3 => { const p = at(f, t, v); return [p[0], yy, p[1]] }
     if (c.kind === 'amphi') {
-      const cols = Math.floor((W - 2.4) / .56), row = Math.floor(i / cols), k = i % cols, d = 6.6 + row * 1.1, z = c.side === 's' ? c.z1 - d : c.z0 + d
-      const x = c.x0 + .6 + k * .56 + (k >= cols / 2 ? 1.2 : 0)
-      return [[x, y + Layout.step(c, z) + .02, Math.min(Math.max(z, c.z0 + .5), c.z1 - .5)], c.side === 's' ? 0 : Math.PI]
+      const n = rowsOf(c), half = f.v1, cols = Math.floor((half - 1.22) / .475) + 1, H = (row: number) => (row + 1 - n) * DROP
+      for (let row = 0; row < n; row++) for (let k = 0; k < cols * 2; k++) { const s = k % 2 ? 1 : -1, v = s * (.95 + Math.floor(k / 2) * .475), t = FIRST + row * ROW + .62; put(sit, Q(t, v, H(row)), f.turn, 2, [P(f.depth - 1.6, 0, .42), P(FIRST + n * ROW, 0, .42), P(t, 0, .42, H(row))]) }
+      for (const t of [f.depth - .45, f.depth - 1.05]) for (let v = 1.6; v < half - .3; v += .56) for (const s of [-1, 1]) put(stand, Q(t, s * v), f.turn, 1, [P(f.depth - 1.6, s * .3, .4)])
+      return [sit, stand]
     }
-    // the board is on the short wall far from the door
-    const lengthwise = D >= W, L = lengthwise ? D : W, B = lengthwise ? W : D, far = c.kind === 'classroom' ? 2.2 : 1.6
-    const cols = Math.max(3, Math.floor((B - 1.3) / .72)), rows = Math.max(2, Math.floor((L - far - .8) / 1.15)), n = cols * rows, j = i % n, shift = i >= n ? .3 : 0
-    const u = far + Math.floor(j / cols) * 1.15 + .4 + shift, k = j % cols, v = .45 + k * .72 + (k >= cols / 2 ? .5 : 0)
-    return lengthwise ? [[c.x0 + v, y, c.z0 + u], 0] : [[c.x0 + u, y, c.z0 + v], Math.PI / 2]
+    if (c.kind === 'prayer') {
+      // rows across the direction of prayer; everybody faces the same way
+      const d: P2 = [Math.sin(QIBLA), -Math.cos(QIBLA)], r: P2 = [-d[1], d[0]], xm = (c.x0 + c.x1) / 2, zm = (c.z0 + c.z1) / 2, turn = Math.atan2(-d[0], -d[1]), R = 12
+      for (let a = -R; a < R; a++) for (let b = -R * 1.6; b < R * 1.6; b++) { const x = xm - d[0] * a * 1.12 + r[0] * b * .62, z = zm - d[1] * a * 1.12 + r[1] * b * .62; if (x < c.x0 + .5 || x > c.x1 - .5 || z < c.z0 + .5 || z > c.z1 - .5 || Math.hypot(x - c.door[0], z - c.door[1]) < 1.7) continue; put(sit, [x, y, z], turn, 3, []) }
+      sit.sort((a, b) => (b.at[0] * d[0] + b.at[2] * d[1]) - (a.at[0] * d[0] + a.at[2] * d[1])); return [sit, stand]
+    }
+    if (c.kind === 'library') {
+      for (const [x, z] of LIBRARY(c).tables) for (const [i, j] of [[-.42, -1], [.42, 1], [.42, -1], [-.42, 1]]) put(sit, [x + i, y, z + j * .66], j > 0 ? 0 : Math.PI, 2, [[x - 1.1, y, z - 1, .3], [x + i, y, z + j * 1.0, 0]])
+      return [sit, stand]
+    }
+    const lane = td > f.depth / 2 ? 1.75 : Math.max(1.35, Math.min(td, 1.8)), back = f.depth - .4, side = td < .1 ? P(lane, vd, .3) : P(Math.min(td, lane), vd > 0 ? f.v1 - .75 : f.v0 + .75, .3)
+    if (c.kind === 'science_lab') {
+      // long benches with students on both sides, as on the photograph
+      const w = f.v1 - f.v0, isles = w > 9 ? 3 : w > 4.9 ? 2 : 1, n = Math.floor((f.depth - 2.95) / ELBOW)
+      for (let i = 0; i < n; i++) for (let k = 0; k < isles; k++) for (const s of [-1, 1]) { const v = f.v0 + w * (k + .5) / isles + s * .92, t = 2.4 + (i + .5) * ELBOW, p = Q(t, v); put(sit, p, Math.atan2(s * f.r[0], s * f.r[1]), i % 3 === 2 ? 1 : 2, [side, P(lane, v + s * .28, .2), P(t, v + s * .28, 0)]) }
+    } else {
+      const lab = c.kind === 'computer_lab', least = lab ? 1.09 : .92, first = lab ? 2.4 : 2.75, w = f.v1 - f.v0 - .3, unit = lab ? .64 : .56, gap = .58, per = lab ? 3 : 2
+      const blocks = Math.max(1, Math.floor((w + .001) / (per * unit + gap))), odd = Math.floor((w - blocks * (per * unit + gap)) / unit), widths = Array.from({ length: blocks }, (_, i) => per + (i < odd ? 1 : 0)), used = widths.reduce((s, q) => s + q * unit, 0), g = (w - used) / blocks
+      // the rows fill the room down to the back wall; in a very deep one they stand a little further apart
+      const free = f.depth - first - (lab ? 1.4 : 1.5), rows = Math.min(Math.floor(free / least) + 1, Math.ceil((lab ? 60 : 160) / widths.reduce((s, q) => s + q, 0))), pitch = rows > 1 ? Math.min(least * 1.35, free / (rows - 1)) : least
+      for (let row = 0; row < rows; row++) { let v = f.v0 + .2; for (const q of widths) { v += g; for (let i = 0; i < q; i++) { const vs = v + (i + .5) * unit, t = first + row * pitch + .5; put(sit, Q(t, vs), f.turn, 2, [side, P(lane, v - g / 2, .22), P(t + .02, v - g / 2, .22)]) } v += q * unit } }
+    }
+    for (let v = f.v0 + .45; v < f.v1 - .3; v += .56) { const p = at(f, back, v); if (Math.hypot(p[0] - c.door[0], p[1] - c.door[1]) > 1.2) put(stand, [p[0], y, p[1]], f.turn, 1, [side, P(lane, f.v0 + .3, .1), P(back, f.v0 + .3, .1)]) }
+    return [sit, stand]
   }
-  capacity(c: Cell) { const W = c.x1 - c.x0, D = c.z1 - c.z0, L = Math.max(W, D), B = Math.min(W, D); return Math.max(3, Math.floor((B - 1.3) / .72)) * Math.max(2, Math.floor((L - (c.kind === 'classroom' ? 2.2 : 1.6) - .8) / 1.15)) }
+  seat(c: Cell, i: number): Seat | undefined { return c.seats[i] }
+
+  // ---- places to wait in the corridors
+  /** Along the walls beside the doors, and in small groups where there is room; the walking lanes stay free. */
+  private waiting() {
+    const lanes: [P2, P2, number][] = [], join = (q: Point[], add = .32) => q.slice(1).forEach((b, i) => lanes.push([[q[i][0], q[i][1]], [b[0], b[1]], Math.max(q[i][2], b[2]) + add]))
+    for (const [k, w] of Object.entries(WAYS)) { const [a, b] = k.split('-'); join([NODES[a], ...w, NODES[b]]) } for (const [n, g] of Object.entries(GATES)) join([NODES[n], g[0], [...g[1], .8]], 0); for (const c of this.cells) if (c.kind === 'amphi') join([[...c.door, .5], [...c.hall[c.hall.length - 1], .5]])
+    const open = (x: number, z: number, r = .3) => FLOORS.some(p => inside([x, z], p) && edge(x, z, p) > r) && !SERVICES.some(s => inside([x, z], s.p) || edge(x, z, s.p) < r) && !OBSTACLES.some(o => toRect(x, z, o) < r) && lanes.every(([a, b, w]) => segment(x, z, a, b) > w)
+    const seat = (x: number, y: number, z: number, turn: number, posture: 1 | 2 = 1): Seat => ({ at: [x, y, z], turn, posture, way: [], length: 0 }), wild = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v) }
+    const sitOn = (f: Fixture, y: number, into: Seat[]) => { for (const s of [-.42, .42]) into.push(seat(f.at[0] + Math.cos(f.turn) * s + Math.sin(f.turn) * .02, y, f.at[1] - Math.sin(f.turn) * s + Math.cos(f.turn) * .02, f.turn + Math.PI, 2)) }
+    for (const b of ['bc', 'de'] as const) for (const n of [-1, 0, 1]) {
+      const y = levelY(n), l: Seat[] = [], own = this.cells.filter(c => c.block === b && c.floor === n)
+      for (const c of own) { const o = OUT[c.side], along = c.side === 'n' || c.side === 's', u0 = along ? c.x0 : c.z0, u1 = along ? c.x1 : c.z1, d = along ? c.door[0] : c.door[1], w = along ? c.door[1] : c.door[0]; let k = 0
+        for (let u = u0 + .3; u < u1 - .25; u += .54) { if (Math.abs(u - d) < .85) continue; const off = w + (o[0] + o[1]) * .36, p: P2 = along ? [u, off] : [off, u], face = Math.atan2(-o[0], -o[1]), a = (k++ % 2 ? 1 : -1) * (along ? 1 : -1) * (o[0] + o[1]) * (.5 + wild(u, w) * .8); l.push(seat(p[0], y, p[1], face + a)) } }
+      const lobby: P2[] = b === 'bc' ? [[150.6, 43.4], [159.8, 43.4], [159.8, 48.6], [168.4, 48.6], [168.4, 58.4], [161, 56.6], [154, 56.2], [152.4, 53.4], [150.6, 51]] : [[41.4, 68], [45.2, 68], [47, 70.2], [50.4, 72.6], [53.8, 73.4], [53.8, 78], [41.4, 78]]
+      this.groups(lobby, y, (x, z) => (n ? segment(x, z, [161.5, 46], [161.5, 60]) > 1 && !LANDING_OBSTACLES[b].some(o => toRect(x, z, o) < .3) : lanes.every(([a, q, w]) => segment(x, z, a, q) > w) && !OBSTACLES.some(o => toRect(x, z, o) < .3)), l, seat, wild)
+      if (n) for (const f of LANDINGS[b]) if (f.kind === 'bench') sitOn(f, y, l)
+      this.slots.set(b + n, l)
+    }
+    const ring: Seat[] = []; for (const o of [FOYER_A, FOYER_F, LINK, HALL, JK]) this.groups(o.p, 0, open, ring, seat, wild)
+    this.groups([[96.6, 33.9], [106, 33.9], [106, 38.4], [96.6, 38.4]], 0, open, ring, seat, wild); this.groups([[110.8, 89.6], [119.4, 93.4], [119.8, 106], [110.8, 106]], 0, open, ring, seat, wild)
+    for (const f of FIXTURES) if (f.kind === 'bench') sitOn(f, 0, ring)
+    this.slots.set('ring', ring)
+  }
+  /** Circles of three to five people on a grid, all of them on free floor and facing each other. */
+  private groups(p: P2[], y: number, ok: (x: number, z: number) => boolean, into: Seat[], seat: (x: number, y: number, z: number, turn: number) => Seat, wild: (x: number, z: number) => number) {
+    const x0 = Math.min(...p.map(q => q[0])), x1 = Math.max(...p.map(q => q[0])), z0 = Math.min(...p.map(q => q[1])), z1 = Math.max(...p.map(q => q[1])), D = 1.62
+    for (let i = 0, x = x0 + .7; x < x1; x += D, i++) for (let z = z0 + .7 + (i % 2) * D / 2; z < z1; z += D) { const n = 3 + Math.floor(wild(x, z) * 3), a0 = wild(z, x) * 6.28, R = n === 5 ? .52 : n === 4 ? .46 : .42; for (let k = 0; k < n; k++) { const a = a0 + k / n * 2 * Math.PI, X = x + R * Math.cos(a), Z = z + R * Math.sin(a); if (inside([X, Z], p) && edge(X, Z, p) > .32 && ok(X, Z)) into.push(seat(X, y, Z, Math.atan2(X - x, Z - z))) } }
+  }
+  /** Free line of sight inside the corridors of a floor. */
+  sees(a: P2, b: P2, floor: number) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .4); for (let i = 1; i < n; i++) { const p: P2 = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]; if (floor ? this.cells.some(c => c.floor === floor && p[0] > c.x0 && p[0] < c.x1 && p[1] > c.z0 && p[1] < c.z1) : !FLOORS.some(q => inside(p, q)) || SERVICES.some(s => inside(p, s.p)) || this.cells.some(c => !c.floor && p[0] > c.x0 && p[0] < c.x1 && p[1] > c.z0 && p[1] < c.z1)) return false } return true }
+  // ---- ways inside the corridors of one floor, for places that cannot be seen from the door
+  private net = new Map<number, { p: P2[]; link: [number, number][][] }>(); private from = new Map<string, { d: number[]; prev: number[] }>()
+  private free(a: P2, b: P2, floor: number, end = 0) {
+    if (!this.sees(a, b, floor)) return false; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / .3), list = floor ? [...LANDING_OBSTACLES.bc, ...LANDING_OBSTACLES.de] : OBSTACLES, wells = Object.values(WELLS)
+    for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; if (wells.some(w => toRect(x, z, w) < .1)) return false; if (L * i / n > .9 && L * (1 - i / n) > .9 && this.cells.some(c => c.floor === floor && toRect(x, z, c) < .28)) return false; if (L * (1 - i / n) > end && list.some(o => toRect(x, z, o) < .12)) return false } return true
+  }
+  /** From a point in a corridor to a place on the same floor: straight if it is in sight, else around the corners. */
+  around(a: P2, b: P2, floor: number): P2[] {
+    if (this.free(a, b, floor, .9)) return [a, b]
+    let g = this.net.get(floor); if (!g) {
+      const p: P2[] = []; const put = (q: P2) => { if (!p.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 1.6)) p.push(q) }
+      if (!floor) for (const [k, w] of Object.entries(WAYS)) if (!k.startsWith('plaza')) { const [i, j] = k.split('-'); const q = [NODES[i], ...w, NODES[j]]; q.forEach((v, n) => { put([v[0], v[1]]); const e = q[n + 1]; if (e) { const L = Math.hypot(e[0] - v[0], e[1] - v[1]), m = Math.floor(L / 9); for (let s = 1; s <= m; s++) put([v[0] + (e[0] - v[0]) * s / (m + 1), v[1] + (e[1] - v[1]) * s / (m + 1)]) } }) }
+      for (const c of this.cells) if (c.floor === floor) for (const h of c.hall) put([h[0], h[1]]); put([161.5, 46.8]); put([161.5, 55]); put([40.5, 80]); if (floor) { put([152.4, 44.6]); put([160, 50]); put([153, 50]); put([47, 80.6]); put([41.6, 76]); put([41.6, 73.7]); put([41.9, 71.6]); put([51.5, 76]); put([51.5, 81]) } else for (const q of [[109, 88], [116, 95], [116.6, 102.6], [104.6, 41], [101, 36.4], [158, 100]] as P2[]) put(q)
+      const link: [number, number][][] = p.map(() => []); for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) { const d = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]); if (d < 22 && this.free(p[i], p[j], floor)) { link[i].push([j, d]); link[j].push([i, d]) } }
+      this.net.set(floor, g = { p, link })
+    }
+    const id = `${floor} ${a}`; let t = this.from.get(id); if (!t) {
+      const N = g.p.length, d = g.p.map(q => { const e = Math.hypot(q[0] - a[0], q[1] - a[1]); return e < 22 && this.free(a, q, floor) ? e : Infinity }), prev = d.map(() => -1), done = d.map(() => false)
+      for (;;) { let k = -1; for (let i = 0; i < N; i++) if (!done[i] && d[i] < Infinity && (k < 0 || d[i] < d[k])) k = i; if (k < 0) break; done[k] = true; for (const [j, w] of g.link[k]) if (d[k] + w < d[j]) { d[j] = d[k] + w; prev[j] = k } } this.from.set(id, t = { d, prev })
+    }
+    const order = g.p.map((q, i) => [t.d[i] + Math.hypot(q[0] - b[0], q[1] - b[1]), i]).filter(x => x[0] < Infinity).sort((x, y) => x[0] - y[0]); for (const [, i] of order) if (this.free(g.p[i], b, floor, .9)) { const out: P2[] = [b]; for (let k = i; k >= 0; k = t.prev[k]) out.push(g.p[k]); return [...out, a].reverse() }
+    return []
+  }
+  /** Whether a place to wait can be reached from the front of a door. */
+  private near = new Map<string, Seat[]>()
+  /** Waiting places around a door, nearest first. */
+  waitAt(c: Cell): Seat[] {
+    const id = c.label; let l = this.near.get(id); if (l) return l; const own = c.block === 'bc' || c.block === 'de', d = c.hall[c.hall.length - 1], D = (s: Seat) => { const e = Math.hypot(s.at[0] - d[0], s.at[2] - d[1]); return e + (s.posture === 2 ? 2 : 0) + (e < 26 && this.sees([s.at[0], s.at[2]], [d[0], d[1]], c.floor) ? 0 : 200) }, sort = (q: Seat[]) => q.map(s => [D(s), s] as const).sort((a, b) => a[0] - b[0]).map(x => x[1])
+    l = own ? [...sort(this.slots.get(c.block + c.floor)!), ...(c.floor ? [] : sort(this.slots.get('ring')!))] : sort(this.slots.get('ring')!); this.near.set(id, l); return l
+  }
 
   /** The cell of a spot, when the spot is a room, its doorway, or a service with its own room. */
   cellOf(spot: number): Cell | undefined {
@@ -103,45 +210,81 @@ export class Layout {
     return spot < SPOT.street ? ['agronomy', 0] : ['street', 0]
   }
 }
-
-/** The middle one of the three glazed bays: the only door that people use. */
-export const DOOR = 158
-/** The square lies five steps below the entrance; the main stairs go down from it to the street. */
-export const SQUARE = -.8
-export function groundY(x: number, z: number) {
-  if (z <= 125.6) return x > 145 && x < 171.6 ? 0 : SQUARE
-  if (z <= 128.1) return x > 145 && x < 171.6 ? SQUARE * (z - 125.6) / 2.5 : SQUARE
-  if (z <= 137) return SQUARE
-  return z >= 152 ? STREET : SQUARE + (STREET - SQUARE) * (z - 137) / 15
+/** Tables, counter and shelves of the small library; the door side stays free. */
+export function LIBRARY(c: Cell) {
+  const x0 = c.x0 + 2.5, n = Math.max(1, Math.floor((c.x1 - x0 - .1) / 2.2)), tables: P2[] = []
+  for (let i = 0; i < 6 && tables.length < 5; i++) { const x = x0 + (i % n) * 2.2 + 1.05, z = c.z0 + 1.75 + Math.floor(i / n) * 2.45; tables.push([x, z]) }
+  return { tables, counter: { x0: c.x0 + 1.2, x1: c.x1 - .3, z0: c.z1 - 3.4, z1: c.z1 - 2.85 } as Rect, shelves: [c.z1 - 1.75, c.z1 - .35] }
 }
 
-/** The way between two spots as points in 3D, following the corridors that the simulator uses. */
-export function path(l: Layout, B: Building, a: number, b: number, garden: P2 = [104, 62]): P3[] {
-  const n = l.f.building.nodes, out: P3[] = [], from = l.cellOf(a), to = l.cellOf(b), pa = l.placeOf(a), pb = l.placeOf(b)
-  const push = (p: P2, y: number) => { const q = out[out.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - y, q[2] - p[1]) > .05) out.push([p[0], y, p[1]]) }
-  const node = (x: string): P2 => x === 'garden' ? garden : x === 'agronomy' ? [168, 760] : n[x]
-  const y = (p: Place, q: P2) => ['street', 'plaza', 'agronomy'].includes(p[0]) ? groundY(...q) : levelY(p[1])
-  if (from) { push(from.door, levelY(from.floor)); for (const h of [...from.hall].reverse()) push(h, levelY(from.floor)) }
+/** Walking on the paving of the garden: a net of free points, and shortest ways from each door. */
+export class Garden {
+  spots: Seat[] = []; private n: P2[] = []; private link: [number, number][][] = []; private from = new Map<string, { d: Float64Array; prev: Int32Array }>(); private memo = new Map<string, P4[]>()
+  constructor() {
+    const D = 1.7; for (let x = 45; x < 161; x += D) for (let z = 23; z < 100; z += D) if (this.free(x, z) > .75) this.n.push([x, z])
+    for (const g of Object.values(GATES)) this.n.push([g[2][0], g[2][1]])
+    this.link = this.n.map(() => []); for (let i = 0; i < this.n.length; i++) for (let j = i + 1; j < this.n.length; j++) { const d = Math.hypot(this.n[i][0] - this.n[j][0], this.n[i][1] - this.n[j][1]); if (d < 2.7 && this.sees(this.n[i], this.n[j], .55)) { this.link[i].push([j, d]); this.link[j].push([i, d]) } }
+    for (const [x, z, t] of BENCHES) for (const s of [-.42, .42]) this.spot(x + Math.cos(t) * s + Math.sin(t) * .02, z - Math.sin(t) * s + Math.cos(t) * .02, t + Math.PI, 2)
+    for (const b of BASINS) for (let i = 0; i < 22; i++) { const a = i / 22 * 2 * Math.PI; this.spot(b.x + (b.r + .1) * Math.cos(a), b.z + (b.r + .1) * Math.sin(a), Math.atan2(-Math.cos(a), -Math.sin(a)), 2, .3) }
+    const wild = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v) }, busy = (x: number, z: number) => BENCHES.some(b => Math.hypot(b[0] - x, b[1] - z) < 1.05) || [...LAMPS, ...BOLLARDS].some(b => Math.hypot(b[0] - x, b[1] - z) < .5) || Object.values(GATES).some(g => segment(x, z, g[1], [g[2][0], g[2][1]]) < 1)
+    const stand: Seat[] = [], G = 1.6; for (let i = 0, x = 45.6; x < 161; x += G, i++) for (let z = 23.6 + (i % 2) * G / 2; z < 100; z += G) { const n = 3 + Math.floor(wild(x, z) * 3), a0 = wild(z, x) * 6.28, R = n === 5 ? .52 : n === 4 ? .46 : .42; for (let k = 0; k < n; k++) { const a = a0 + k / n * 2 * Math.PI, X = x + R * Math.cos(a), Z = z + R * Math.sin(a); if (this.free(X, Z) > .4 && !busy(X, Z)) stand.push({ at: [X, 0, Z], turn: Math.atan2(X - x, Z - z), posture: 1, way: [], length: 0 }) } }
+    // groups fill at random over the garden, not from one end
+    const key = (s: Seat) => wild(Math.round(s.at[0] / 1.6), Math.round(s.at[2] / 1.6)); this.spots.sort((a, b) => wild(a.at[0], a.at[2]) - wild(b.at[0], b.at[2])); this.spots.push(...stand.sort((a, b) => key(a) - key(b)))
+    this.spots = this.spots.filter((_, i) => this.way('hall', i).length > 2); this.memo.clear()                  // only places that can be reached
+  }
+  private spot(x: number, z: number, turn: number, posture: 1 | 2, up = 0) { this.spots.push({ at: [x, up, z], turn, posture, way: [], length: 0 }) }
+  /** `clear` on a raster of 25 cm: the search asks for it a million times. */
+  private static raster?: Float32Array; private static readonly W = 472
+  private free(x: number, z: number) {
+    const W = Garden.W, H = 316; let r = Garden.raster; if (!r) { r = Garden.raster = new Float32Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) r[j * W + i] = clear(44 + i / 4, 22 + j / 4) }
+    const u = (x - 44) * 4, v = (z - 22) * 4, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= W - 1 || j >= H - 1) return -1; const a = u - i, b = v - j, k = j * W + i; return (r[k] * (1 - a) + r[k + 1] * a) * (1 - b) + (r[k + W] * (1 - a) + r[k + W + 1] * a) * b
+  }
+  private sees(a: P2, b: P2, r: number) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .35); for (let i = 0; i <= n; i++) if (this.free(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) < r) return false; return true }
+  private tree(gate: string) {
+    let t = this.from.get(gate); if (t) return t; const N = this.n.length, d = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N), s = N - Object.keys(GATES).length + Object.keys(GATES).indexOf(gate); d[s] = 0
+    for (;;) { let k = -1; for (let i = 0; i < N; i++) if (!done[i] && d[i] < Infinity && (k < 0 || d[i] < d[k])) k = i; if (k < 0) break; done[k] = 1; for (const [j, w] of this.link[k]) if (d[k] + w < d[j]) { d[j] = d[k] + w; prev[j] = k } }
+    this.from.set(gate, t = { d, prev }); return t
+  }
+  /** Reachable nodes: used by the tests. */
+  reach(gate: string) { return this.tree(gate).d }
+  /** From a door of the garden to a spot, always on the paving. */
+  way(gate: string, i: number): P4[] {
+    const id = gate + i, known = this.memo.get(id); if (known) return known; const t = this.tree(gate), s = this.spots[i], p: P2 = [s.at[0], s.at[2]], out: P2 = s.posture === 2 ? [p[0] - Math.sin(s.turn) * .75, p[1] - Math.cos(s.turn) * .75] : p
+    let k = -1, best = Infinity; for (let j = 0; j < this.n.length; j++) { const e = Math.hypot(this.n[j][0] - out[0], this.n[j][1] - out[1]); if (e < 3.2 && t.d[j] + e < best && this.sees(this.n[j], out, .1)) { best = t.d[j] + e; k = j } }
+    const raw: P2[] = [out]; while (k >= 0) { raw.push(this.n[k]); k = t.prev[k] } raw.reverse(); const q: P2[] = [raw[0]]; let a = 0; while (a < raw.length - 1) { let b = Math.min(raw.length - 1, a + 14); while (b > a + 1 && !this.sees(raw[a], raw[b], b === raw.length - 1 ? .1 : .6)) b--; q.push(raw[a = b]) }
+    const w: P4[] = q.map((v, j) => [v[0], 0, v[1], j === q.length - 1 ? 0 : j ? .6 : .4]); if (s.posture === 2) w.push([p[0], 0, p[1], 0]); this.memo.set(id, w); return w
+  }
+}
+
+/** The way between two spots in 3D, with the free width on each side.  It starts and ends in front of the doors of the rooms;
+ *  the simulator decides how long it takes. */
+export function path(l: Layout, B: Building, a: number, b: number): P4[] {
+  const out: P4[] = [], from = l.cellOf(a), to = l.cellOf(b), pa = l.placeOf(a), pb = l.placeOf(b)
+  // a way that comes back to a point it has passed leaves the loop out
+  const push = (p: P2 | Point, y: number, h = p[2] ?? .8) => { const k = out.findIndex(q => Math.hypot(q[0] - p[0], q[1] - y, q[2] - p[1]) < .05); if (k >= 0) out.length = k + 1; else out.push([p[0], y, p[1], h]) }
+  const hall = (h: P2[], y: number, back = false) => { for (const p of back ? [...h].reverse() : h) push([p[0], p[1], .8], y) }
+  const outside = (k: string) => ['street', 'plaza', 'agronomy'].includes(k), node = (k: string): Point => k === 'agronomy' ? [168, 760, 2] : NODES[k], floor = (k: string, p: P2 | Point) => outside(k) ? groundY(p[0], p[1]) : 0
+  if (from) hall(from.hall, levelY(from.floor), true)
   if (from && to && from.block === to.block && from.floor === to.floor) {
-    out.length = 0; push(from.door, levelY(from.floor)); const h1 = from.hall[from.hall.length - 1], h2 = to.hall[to.hall.length - 1]
-    push(h1, levelY(from.floor)); if (from.hall.length !== to.hall.length || (h1[0] !== h2[0] && h1[1] !== h2[1])) push(from.block === 'bc' ? [161.5, 46.8] : [40.5, 80], levelY(from.floor)); push(h2, levelY(to.floor)); push(to.door, levelY(to.floor)); return out
+    const y = levelY(from.floor), h1 = from.hall[from.hall.length - 1], h2 = to.hall[to.hall.length - 1]
+    if (JUNCTION[from.block] && (h1[0] === h2[0] || h1[1] === h2[1])) { out.length = 0; push([...h1, .8], y); push([...h2, .8], y) } else hall(to.hall, y); return out
   }
   const legs: Leg[] = B.route(pa, pb).legs
-  if (!from) push(node(pa[0]), y(pa, node(pa[0])))
-  for (const g of legs) {
-    if (g.from[0] === g.to[0]) {                                                         // a flight of stairs
-      const w = WELLS[g.from[0]], y0 = levelY(g.from[1]), y1 = levelY(g.to[1]), x = (w.x0 + w.x1) / 2, dx = (w.x1 - w.x0) / 4
-      push([x - dx, w.z1 + 1], y0); push([x - dx, w.z1 - 1.5], y0); push([x - dx, w.z0 + 1.5], (y0 + y1) / 2); push([x + dx, w.z0 + 1.5], (y0 + y1) / 2); push([x + dx, w.z1 - 1.5], y1); push([x + dx, w.z1 + 1], y1); continue
+  if (!from && pa[0] !== 'garden') push(node(pa[0]), floor(pa[0], node(pa[0])))
+  for (const [i, g] of legs.entries()) {
+    const [m, n] = [g.from[0], g.to[0]]
+    if (m === 'garden') { const q = GATES[n]; push(q[2], 0); push([...q[1], .5], 0); push(q[0], 0); push(node(n), 0); continue }
+    if (n === 'garden') { const q = GATES[m]; push(node(m), 0); push(q[0], 0); push([...q[1], .5], 0); push(q[2], 0); continue }
+    if (m === n) {                                                                       // two flights of stairs with a landing
+      const w = WELLS[m], y0 = levelY(g.from[1]), y1 = levelY(g.to[1]), x = (w.x0 + w.x1) / 2, dx = (w.x1 - w.x0) / 4, h = dx - .22, first = y1 > y0 ? -dx : dx
+      push(node(m), y0); push([x + first, w.z1 + 1, .6], y0); push([x + first, w.z1 - 1.5, h], y0); push([x + first, w.z0 + 1.5, h], (y0 + y1) / 2); push([x + first, w.z0 + .75, h], (y0 + y1) / 2); push([x - first, w.z0 + .75, h], (y0 + y1) / 2); push([x - first, w.z0 + 1.5, h], (y0 + y1) / 2); push([x - first, w.z1 - 1.5, h], y1); push([x - first, w.z1 + 1, .6], y1); push(node(m), y1); continue
     }
-    const L = l.f.building.links.find(q => (q.from === g.from[0] && q.to === g.to[0]) || (q.to === g.from[0] && q.from === g.to[0]))!, via = (L.via ?? []).slice(); if (L.from !== g.from[0]) via.reverse()
-    const outside = (k: string) => ['street', 'plaza', 'agronomy'].includes(k)
-    if (!(from && out.length && g === legs[0] && ['a', 'f'].includes(from.block))) push(node(g.from[0]), outside(g.from[0]) ? groundY(...node(g.from[0])) : 0)
-    if (g.link === 'street-plaza') { const up = g.from[0] === 'street', x = up ? 161.4 : 152.6; for (const z of up ? [152, 137] : [137, 152]) push([x, z], groundY(x, z)) }  // one flight up, the other down
-    if (g.link === 'plaza-hall') for (const z of g.from[0] === 'plaza' ? [128.1, 125.6] : []) push([DOOR, z], groundY(DOOR, z))
-    for (const v of via) push(v, outside(g.from[0]) || outside(g.to[0]) ? groundY(...v) : 0)
-    if (g.link === 'plaza-hall' && g.to[0] === 'plaza') for (const z of [125.6, 128.1]) push([DOOR, z], groundY(DOOR, z))
-    if (!(to && g === legs[legs.length - 1] && ['a', 'f'].includes(to.block))) push(node(g.to[0]), outside(g.to[0]) ? groundY(...node(g.to[0])) : 0)
+    const known = WAYS[`${m}-${n}`], via = known ?? [...(WAYS[`${n}-${m}`] ?? [])].reverse(), own = (c: Cell | undefined) => c && ['a', 'f'].includes(c.block)
+    if (!(own(from) && i === 0)) push(node(m), floor(m, node(m)))
+    if (g.link === 'street-plaza') { const up = m === 'street', x = up ? 161.4 : 152.6; for (const z of up ? [152, 137] : [137, 152]) push([x, z, 2.6], groundY(x, z)) }  // one flight up, the other down
+    for (const v of via) push(v, outside(m) || outside(n) ? groundY(v[0], v[1]) : 0)
+    if (!(own(to) && i === legs.length - 1)) push(node(n), floor(n, node(n)))
   }
-  if (to) { for (const h of to.hall) push(h, levelY(to.floor)); push(to.door, levelY(to.floor)) }
+  if (to) hall(to.hall, levelY(to.floor))
   return out
 }

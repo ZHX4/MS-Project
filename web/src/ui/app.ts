@@ -20,9 +20,9 @@ const TYPE: Record<string, string> = { L: 'Lecture', TD: 'Tutorial', TP: 'Lab se
 export const MEASURES: [string, string, number][] = [['peak_present', 'Most students inside', 0], ['link10', 'Busiest corridor, 10 min', 0], ['door10', 'Through the doors, 10 min', 0], ['late5', 'Students over 5 min late', 0], ['walk_m', 'Metres walked per student', 0], ['kiosk_wait', 'Mean wait at the kiosk, min', 1]]
 export const HOME: Shot = { eye: [104, 74, 226], at: [112, -6, 72] }, ABOVE: Shot = { eye: [102, 128, 158], at: [102, -4, 68] }
 export const PLACES: [string, Shot & { floor: FloorView }][] = [
-  ['Main entrance', { eye: [157, 3.4, 153], at: [161, 6.4, 122], floor: 'outside' }], ['Main hall and kiosk', { eye: [166, 25, 128], at: [161, -1, 94], floor: 0 }], ['Garden and fountain', { eye: [58, 7, 30], at: [84, .5, 55], floor: 'outside' }],
+  ['Main entrance', { eye: [157, 3.4, 153], at: [161, 6.4, 122], floor: 'outside' }], ['Main hall and kiosk', { eye: [148, 15, 112], at: [163, -1, 90], floor: 0 }], ['Garden and fountain', { eye: [58, 7, 30], at: [84, .5, 55], floor: 'outside' }],
   ['Amphitheatres 1, 2 and 3', { eye: [110, 31, 62], at: [110, 0, 21], floor: 0 }], ['Computer labs, blocks B and C', { eye: [172, 40, 84], at: [172, 3, 36], floor: 1 }], ['Prayer room and small library', { eye: [190, 21, 80], at: [189, -4, 52], floor: -1 }],
-  ['Science labs, blocks D and E', { eye: [27, 44, 142], at: [27, 3, 94], floor: 1 }], ['Amphitheatres 4, 5 and 6', { eye: [96, 33, 66], at: [96, 0, 106], floor: 0 }], ['Doctor and corridor J', { eye: [66, 24, 42], at: [66, 0, 16], floor: 0 }],
+  ['Science labs, blocks D and E', { eye: [27, 44, 142], at: [27, 3, 94], floor: 1 }], ['Amphitheatres 4, 5 and 6', { eye: [96, 33, 66], at: [96, 0, 106], floor: 0 }], ['Inside amphitheatre 2', { eye: [112.5, 2, 37.2], at: [112.5, -2.4, .5], floor: 0 }], ['Doctor and toilets, corridors J and K', { eye: [56, 26, 44], at: [54, 0, 24], floor: 0 }], ['Courtyard beside block F', { eye: [133, 13, 140], at: [131, 0, 113], floor: 'outside' }],
 ]
 const ICON = { play: 'M5 3v18l16-9z', pause: 'M5 3h5v18H5zm9 0h5v18h-5z' }
 
@@ -35,8 +35,8 @@ export class App {
     if (!gl) throw new Error('webgl')
     const quality: Quality = asked ?? (/swiftshader|llvmpipe|basic render/i.test(name) ? 'low' : /intel.*(hd|uhd)|mali|adreno|powervr/i.test(name) ? 'medium' : 'high')
     this.world = new World(canvas, f, quality); this.runner = new Runner(f); const w = this.world
-    this.people = new People(w.layout, new Building(f, f.options.agronomy), f, w.site.benches, 6000); w.scene.add(this.people.group); this.tint = new Tint(w.model, w.layout.cells, f)
-    this.walk = new Walk(w.camera, canvas, w.model.solid, f.outline.outline, () => this.endWalk()); w.controls.addEventListener('change', () => { this.dirty = 2 }); w.controls.addEventListener('start', () => w.stopFlight())
+    this.people = new People(w.layout, new Building(f, f.options.agronomy), f, 6000); w.scene.add(this.people.group); this.tint = new Tint(w.model, w.layout.cells, f)
+    this.walk = new Walk(w.camera, canvas, w.model.solid, w.layout, () => this.endWalk()); w.controls.addEventListener('change', () => { this.dirty = 2 }); w.controls.addEventListener('start', () => w.stopFlight())
     this.makeLabels(); this.build(); this.pointer(canvas)
     addEventListener('resize', () => { w.resize(); this.plates(); this.dirty = 2 }); this.plates(); this.ratio = w.renderer.getPixelRatio(); w.jump({ eye: [120, 40, 212], at: [150, 4, 104] })
   }
@@ -67,7 +67,7 @@ export class App {
     if (this.follow >= 0) { const p = this.people.pose(this.follow, this.t); if (p.shown && p.posture === 0) rate = Math.min(rate, .12) }
     if (this.playing) { this.t += dt * rate; if (this.t >= END) { this.t = END; this.play(false) } this.dirty = 2 }
     this.gait = rate > .2 ? (this.gait + dt * 1.7) % 1 : -1; if (this.gait < 0) this.gait = -1
-    if (this.walk.on) { this.walk.update(dt); this.dirty = 2 } else { w.update(dt); if (this.follow >= 0 && this.playing) this.chase(dt) }
+    if (this.walk.on) { this.walk.update(dt); const y = this.walk.where; w.furnish(y.y < -2 && y.x > 0 && (y.z < 62 || y.x < 56) ? -1 : y.y > 2 ? 1 : 0); this.dirty = 2 } else { w.update(dt); if (this.follow >= 0 && this.playing) this.chase(dt) }
     if (w.flying) this.dirty = 2; this.onFrame?.(dt); if (this.dirty <= 0) return; this.dirty--
     // fewer pixels when the computer cannot follow
     if (this.playing && !document.hidden) { this.slow = this.slow * .96 + dt * .04; if (this.slow > .034 && this.ratio > .75) { this.ratio = Math.max(.75, this.ratio * .82); w.renderer.setPixelRatio(this.ratio); this.slow = .016 } }
@@ -76,7 +76,7 @@ export class App {
   }
   private chase(dt: number) {
     const p = this.people.pose(this.follow, this.t); if (!p.shown) return; const c = this.world.controls, at = this.world.at([p.x, p.y + 1.2, p.z]), d = at.clone().sub(c.target); if (d.length() > 60) { c.object.position.add(d); c.target.copy(at) } else { const k = 1 - Math.exp(-dt * 7); d.multiplyScalar(k); c.target.add(d); this.world.camera.position.add(d) }
-    const cell = p.to < 0 ? this.world.layout.cellOf(p.spot) : undefined, v: FloorView = cell || p.y > 2 || (p.y < -2 && p.z < 100) ? Math.round(p.y / 4) as FloorView : p.z > 109 ? 'outside' : 0; if (v !== this.world.floor) this.setView(v, false)
+    const cell = p.to < 0 ? this.world.layout.cellOf(p.spot) : undefined, v: FloorView = cell || p.z < 109 ? p.level as FloorView : 'outside'; if (v !== this.world.floor) this.setView(v, false)
   }
 
   // ---- text on the model
@@ -84,7 +84,7 @@ export class App {
     const cells = this.world.layout.cells, room = (n: number): Label[] => cells.filter(c => c.floor === n).map(c => ({ text: c.label === '?' ? 'Room unknown' : c.room < 0 ? c.label : /^A\d$/.test(c.label) ? `Amphi ${c.label[1]}` : c.label.replace(/^S-/, ''), at: [(c.x0 + c.x1) / 2, levelY(n) + (c.kind === 'amphi' ? 7.4 : 3.6), (c.z0 + c.z1) / 2] as P3, strong: c.room < 0 || c.kind === 'amphi' }))
     const strong = (l: [string, number, number, number][]): Label[] => l.map(([text, x, y, z]) => ({ text, at: [x, y, z], strong: true })), all: Record<string, Label[]> = {
       outside: strong([['Main entrance', 157, 8, 127], ['Amphis 1, 2, 3', 110, 8.6, 20], ['Blocks B and C', 172, 10, 40], ['Blocks D and E', 34, 10, 88], ['Amphis 4, 5, 6', 96, 8.6, 105], ['Garden', 112, 5.5, 60]]),
-      0: [...room(0), ...strong([['Main hall', 163, 4.6, 97], ['Kiosk', 151, 4, 104], ['Administration', 176.5, 4.4, 95], ['Doctor', 69, 4, 14.8], ["Women's toilets", 49, 4, 18.6], ["Men's toilets", 35, 4, 52.5], ['Garden', 112, 5.5, 60]])], 1: room(1), [-1]: room(-1),
+      0: [...room(0), ...strong([['Main hall', 163, 4.6, 97], ['Kiosk', 166.6, 4, 84], ['Administration', 176.5, 4.4, 98], ['Doctor', 64.3, 4, 15], ["Women's toilets", 53, 4, 18.2], ["Men's toilets", 36, 4, 61.5], ['Courtyard', 132, 3, 115], ['Garden', 112, 5.5, 60]])], 1: room(1), [-1]: room(-1),
     }
     for (const [k, l] of Object.entries(all)) { const x = new Labels(l); x.mesh.visible = k === 'outside'; this.labels[k] = x; this.world.scene.add(x.mesh) }
   }
@@ -125,7 +125,7 @@ export class App {
   private follow_other() { let i = 0; for (let n = 0; n < 400; n++) { i = Math.floor(Math.random() * this.day.students); if (this.people.pose(i, this.t).shown && this.day.start[i + 1] - this.day.start[i] > 6) break } this.track(i) }
 
   // ---- visit on foot
-  startWalk() { this.clear(); document.body.classList.add('walking'); this.world.controls.enabled = false; this.world.show('outside'); this.world.model.groups.low.visible = true; for (const l of Object.values(this.labels)) l.mesh.visible = false; this.setRate(1 / 60); this.play(true); this.walk.start(158, 135.5, 0); this.ui.hint.hidden = false }
+  startWalk() { this.clear(); document.body.classList.add('walking'); this.world.controls.enabled = false; this.world.show('outside'); this.world.model.groups.low.visible = this.world.model.groups.low2.visible = this.world.model.groups.stairs.visible = true; for (const l of Object.values(this.labels)) l.mesh.visible = false; this.setRate(1 / 60); this.play(true); this.walk.start(158, 135.5, 0); this.ui.hint.hidden = false }
   private endWalk() { document.body.classList.remove('walking'); this.ui.hint.hidden = true; this.world.controls.enabled = true; this.setRate(1); this.setView('outside', false); this.world.camera.rotation.order = 'XYZ'; this.world.jump(HOME) }
 
   // ---- panels

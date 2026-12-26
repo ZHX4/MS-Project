@@ -1,22 +1,11 @@
 import * as THREE from 'three'
-import { BC, DE, groundY, inside, ORIGIN, SQUARE, STREET, type P2, type P3 } from './layout'
+import { BASINS, BANDS, BEDS, BENCHES, BOLLARDS, CORNER_TREES, COURT, FLOORS, GARDEN, groundY, inside, LAMPS, ORIGIN, PALMS, SQUARE, STREET, THUJAS, type P2, type P3 } from './plan'
 import type { Materials } from './materials'
 import { dice, many, Mesher, prop, type Piece, type Spot3 } from './mesher'
 
-/** Everything around the building.  Roads, garden and planting follow the aerial view by eye: a drawing, not a survey. */
-export const GARDEN: P2[] = [[45.4, 32], [54.1, 28.4], [77.5, 26.5], [90, 39.7], [100.7, 46.6], [147.5, 46.8], [157, 53.4], [158.5, 71.5], [155.8, 88], [145.8, 99.8], [135.6, 99.8], [112.6, 91.6], [108.5, 76.4], [54.3, 76], [47.5, 66.4]]
-export const FOUNTAIN = { x: 77, z: 52, r: 6.4 }
-const TERRACE: P2[] = [[130, 63], [137.5, 63], [149, 79], [142, 88.5], [134, 86], [129, 80], [126.5, 71]]
-const PATHS: P2[][] = [[[57, 32], [72, 47]], [[82, 58], [107, 61], [132, 64]], [[106.5, 50], [107.5, 74]], [[143, 85], [151, 93]]]
+/** Everything around the building.  The garden is traced on aerial photographs (see plan.ts); roads and planting outside follow them by eye. */
 const LOT = 290, X0 = -40, Z0 = -60                                                 // square that carries the painted ground
 
-const segment = (x: number, z: number, a: P2, b: P2) => { const ux = b[0] - a[0], uz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * ux + (z - a[1]) * uz) / (ux * ux + uz * uz))); return Math.hypot(x - a[0] - t * ux, z - a[1] - t * uz) }
-const edge = (x: number, z: number, p: P2[]) => p.reduce((d, a, i) => Math.min(d, segment(x, z, a, p[(i + 1) % p.length])), 1e9)
-/** Distance to the paved part of the garden, negative on the paving. */
-export function paving(x: number, z: number) {
-  const t = edge(x, z, TERRACE)
-  return Math.min(edge(x, z, GARDEN) - 3.3, Math.hypot(x - FOUNTAIN.x, z - FOUNTAIN.z) - 8.9, inside([x, z], TERRACE) ? -t : t, ...PATHS.flatMap(p => p.slice(1).map((b, i) => segment(x, z, p[i], b) - 1.6)))
-}
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** Height of the ground outside the building. */
 export function terrainY(x: number, z: number) {
@@ -51,11 +40,11 @@ function ground(size: number) {
   return { e, c, fill, box }
 }
 
-export function buildSite(m: Materials, outline: P2[], fine: boolean) {
+export function buildSite(m: Materials, fine: boolean) {
   const root = new THREE.Group(), M = new Mesher(), r = dice(23)
   // ---- painted ground with the building cut out
   const g = ground(fine ? 4096 : 2048); g.c.globalCompositeOperation = 'destination-out'
-  for (const p of [outline, GARDEN, BC, DE, [[146, 105.5], [161.5, 109], [169, 109], [188, 106.8], [190.2, 118], [188.2, 128.2], [181, 136.2], [172, 138.6], [147, 138.6], [147, 124]] as P2[]]) g.fill(p, '#000')
+  for (const p of [...FLOORS, GARDEN, COURT, [[146, 105.5], [161.5, 109], [169, 109], [188, 106.8], [190.2, 118], [188.2, 128.2], [181, 136.2], [172, 138.6], [147, 138.6], [147, 124]] as P2[]]) g.fill(p, '#000')
   const map = new THREE.CanvasTexture(g.e); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
   const N = 116, pos: number[] = [], uv: number[] = [], idx: number[] = []
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = X0 + LOT * i / N, z = Z0 + LOT * j / N; pos.push(x - ORIGIN[0], terrainY(x, z), z - ORIGIN[1]); uv.push(i / N, 1 - j / N); if (i < N && j < N) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2) } }
@@ -69,31 +58,37 @@ export function buildSite(m: Materials, outline: P2[], fine: boolean) {
   }
   const far = new THREE.BufferGeometry(); far.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); far.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); far.setIndex(fi); far.computeVertexNormals(); root.add(new THREE.Mesh(far, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })))
 
-  // ---- garden
-  const S = fine ? 2048 : 1024, W = 118, e = document.createElement('canvas'); e.width = e.height = S; const c = e.getContext('2d')!, k = S / W, gx = 43, gz = 4; c.setTransform(k, 0, 0, k, -gx * k, -gz * k)
+  // ---- garden: pale bricks with rows of grey stepped diamonds, beds of bare earth
+  const S = fine ? 4096 : 2048, W = 118, e = document.createElement('canvas'); e.width = e.height = S; const c = e.getContext('2d')!, k = S / W, gx = 44, gz = 2; c.setTransform(k, 0, 0, k, -gx * k, -gz * k)
   const poly = (p: P2[]) => { c.beginPath(); p.forEach(q => c.lineTo(...q)); c.closePath() }
-  c.fillStyle = '#9f8058'; c.fillRect(gx, gz, W, W); for (let i = 0; i < 5000; i++) { c.fillStyle = ['rgba(70,50,28,.18)', 'rgba(210,184,136,.16)', 'rgba(88,104,46,.20)'][i % 3]; c.beginPath(); c.arc(gx + r() * W, gz + r() * W, .1 + r() * .5, 0, 7); c.fill() }
-  const tile = m.paving.map!.image as HTMLCanvasElement, pat = c.createPattern(tile, 'repeat')!; pat.setTransform(new DOMMatrix().scale(6 / tile.width)); c.save(); poly(GARDEN); c.clip(); c.strokeStyle = c.fillStyle = pat; c.lineCap = 'round'; c.lineJoin = 'round'
-  poly(GARDEN); c.lineWidth = 6.6; c.stroke(); for (const p of PATHS) { c.beginPath(); p.forEach(q => c.lineTo(...q)); c.lineWidth = 3.2; c.stroke() } c.beginPath(); c.arc(FOUNTAIN.x, FOUNTAIN.z, 8.9, 0, 7); c.fill(); poly(TERRACE); c.fillStyle = '#ddd5c4'; c.fill(); c.strokeStyle = 'rgba(120,105,85,.35)'; c.lineWidth = .05; c.clip(); for (let i = 0; i < 40; i++) { c.beginPath(); c.moveTo(122 + i, 60); c.lineTo(122 + i, 92); c.moveTo(122, 60 + i); c.lineTo(152, 60 + i); c.stroke() } c.restore()
-  const gm = new THREE.CanvasTexture(e); gm.colorSpace = THREE.SRGBColorSpace; gm.anisotropy = 8; gm.repeat.set(1 / W, -1 / W); gm.offset.set(-gx / W, 1 + gz / W); gm.wrapS = gm.wrapT = THREE.RepeatWrapping
-  M.slab(new THREE.MeshStandardMaterial({ map: gm, roughness: .9 }), GARDEN, -.01)
-  const F0 = FOUNTAIN, circle = (R: number, n = 48): P2[] => Array.from({ length: n }, (_, i) => [F0.x + R * Math.cos(i / n * 2 * Math.PI), F0.z + R * Math.sin(i / n * 2 * Math.PI)]), rim = circle(F0.r)
-  rim.forEach((a, i) => M.wall(m.stoneGrey, rim[(i + 1) % rim.length], a, 0, .72, .45)); M.slab(m.water, circle(F0.r - .2), .5)
-  // low iron fence: the contour of the paving
-  const fence: Spot3[] = [], D = 1.1, val = (i: number, j: number) => paving(45 + i * D, 26 + j * D) - .12, gi = 105, gj = 68, grid = Array.from({ length: (gi + 1) * (gj + 1) }, (_, n) => val(n % (gi + 1), Math.floor(n / (gi + 1))))
-  for (let j = 0; j < gj; j++) for (let i = 0; i < gi; i++) {
-    const v = [grid[j * (gi + 1) + i], grid[j * (gi + 1) + i + 1], grid[(j + 1) * (gi + 1) + i + 1], grid[(j + 1) * (gi + 1) + i]], corner: P2[] = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], hit: P2[] = []
-    for (let q = 0; q < 4; q++) { const a = v[q], b = v[(q + 1) % 4]; if (a > 0 !== b > 0) { const t = a / (a - b), A = corner[q], B = corner[(q + 1) % 4]; hit.push([45 + D * (A[0] + t * (B[0] - A[0])), 26 + D * (A[1] + t * (B[1] - A[1]))]) } }
-    if (hit.length === 2 && inside(hit[0], GARDEN)) { const [a, b] = hit, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > .15) fence.push({ at: [(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2], turn: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), size: [L, 1, 1] }) }
+  c.fillStyle = '#ddd0b4'; c.fillRect(gx, gz, W, W); for (let i = 0; i < 2600; i++) { c.fillStyle = ['rgba(196,160,96,.10)', 'rgba(255,250,235,.16)', 'rgba(120,110,95,.08)'][i % 3]; c.beginPath(); c.arc(gx + r() * W, gz + r() * W, .2 + r() * 1.3, 0, 7); c.fill() }
+  const stepped = (x: number, z: number, R: number, a: number) => { c.save(); c.translate(x, z); c.rotate(a); const n = 5; for (let i = 0; i < n; i++) { const w = R * (1 - i / n), h = R * (i + 1) / n * .62; c.fillRect(-w, -h, 2 * w, 2 * h) } c.restore() }
+  for (const [a, b, w] of BANDS) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 2.05), t = Math.atan2(b[1] - a[1], b[0] - a[0]); for (let i = 0; i <= n; i++) { c.fillStyle = ['#8f9196', '#9a9a9c', '#878a90'][i % 3]; stepped(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, w * .86, t) } }
+  c.strokeStyle = 'rgba(112,96,70,.20)'; c.lineWidth = .02; c.beginPath(); for (let i = 0; i < W * 4; i++) { c.moveTo(gx + i / 4, gz); c.lineTo(gx + i / 4, gz + W); c.moveTo(gx, gz + i / 4); c.lineTo(gx + W, gz + i / 4) } c.stroke()
+  for (const b of BASINS) { c.strokeStyle = 'rgba(120,112,100,.5)'; c.lineWidth = .12; c.beginPath(); c.arc(b.x, b.z, b.r + 1.35, 0, 7); c.stroke() }
+  c.fillStyle = '#ddd0b4'; c.strokeStyle = '#f3ede0'; c.lineWidth = .22; c.beginPath(); c.moveTo(141.4, 85.3); c.lineTo(148.3, 78.2); c.stroke()                 // the step between the terrace and the door of the hall
+  for (const b of BEDS) { poly(b); c.fillStyle = '#a5855b'; c.fill(); c.save(); c.clip(); for (let i = 0; i < 5200; i++) { c.fillStyle = ['rgba(74,52,30,.20)', 'rgba(214,188,140,.18)', 'rgba(92,108,48,.16)', 'rgba(60,40,24,.14)'][i % 4]; c.beginPath(); c.arc(b[0][0] - 45 + r() * 95, b[0][1] - 40 + r() * 80, .06 + r() * .42, 0, 7); c.fill() } for (const [x, z, s] of [...PALMS, ...THUJAS]) { const g = c.createRadialGradient(x, z, .1, x, z, 1.1 * s); g.addColorStop(0, 'rgba(48,32,20,.75)'); g.addColorStop(1, 'rgba(48,32,20,0)'); c.fillStyle = g; c.fillRect(x - 2, z - 2, 4, 4) } c.restore(); poly(b); c.strokeStyle = '#d9cfba'; c.lineWidth = .26; c.stroke() }
+  for (const [x, z, s] of CORNER_TREES) { c.fillStyle = '#6e5538'; c.beginPath(); c.arc(x, z, 1.15 * s, 0, 7); c.fill() }
+  const gm = new THREE.CanvasTexture(e); gm.colorSpace = THREE.SRGBColorSpace; gm.anisotropy = 12; gm.repeat.set(1 / W, -1 / W); gm.offset.set(-gx / W, 1 + gz / W); gm.wrapS = gm.wrapT = THREE.RepeatWrapping
+  const holes = BASINS.map(b => Array.from({ length: 48 }, (_, i): P2 => [b.x + (b.r - .3) * Math.cos(i / 24 * Math.PI), b.z + (b.r - .3) * Math.sin(i / 24 * Math.PI)]))
+  M.slab(new THREE.MeshStandardMaterial({ map: gm, roughness: .88 }), GARDEN, -.01, holes)
+  // basins: rim of granite chips, turquoise mosaic inside, a jet over red stones in the western one
+  for (const b of BASINS) {
+    const ring = (R: number): P2[] => Array.from({ length: 48 }, (_, i) => [b.x + R * Math.cos(i / 24 * Math.PI), b.z + R * Math.sin(i / 24 * Math.PI)]), o = ring(b.r + .22), q = ring(b.r - .18)
+    o.forEach((a, i) => { const n = o[(i + 1) % 48], p = q[i], s = q[(i + 1) % 48], mid = b.r * i * Math.PI / 24; M.quad(m.pebble, [n[0], -.05, n[1]], [a[0], -.05, a[1]], [a[0], .74, a[1]], [n[0], .74, n[1]], [mid + .65, 0, mid, 0, mid, .8, mid + .65, .8]); M.quad(m.pebble, [a[0], .74, a[1]], [p[0], .74, p[1]], [s[0], .74, s[1]], [n[0], .74, n[1]]); M.quad(m.pool, [p[0], -.3, p[1]], [s[0], -.3, s[1]], [s[0], .74, s[1]], [p[0], .74, p[1]], [mid, 0, mid + .65, 0, mid + .65, 1, mid, 1]) })
+    M.slab(m.pool, q, -.3); M.slab(m.clearWater, q, .46); const rock: Piece[] = Array.from({ length: 16 }, (_, i) => ({ box: [.3 + r() * .3, .22 + r() * .16, .24 + r() * .2], at: [(i % 5 - 2) * .34 + r() * .1, .36 + (i > 9 ? .17 : 0), (Math.floor(i / 5) % 3 - 1) * .34], rot: [r() * .4, r() * 3, r() * .3], color: ['#9b4a34', '#b0604a', '#7d3c2c'][i % 3] })); root.add(many(prop(rock), m.props, [{ at: [b.x, 0, b.z], size: b.jet ? 1 : .8 }]))
+    if (b.jet) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, R = i ? .95 : .55, dome = new THREE.LatheGeometry(Array.from({ length: 9 }, (_, j) => new THREE.Vector2(.04 + .78 * Math.sin(j / 8 * Math.PI / 2), .5 + .62 * Math.cos(j / 8 * Math.PI / 2) * (i ? 1 : 1.35))), 14), o2 = new THREE.Mesh(dome, m.foam); o2.position.set(b.x - ORIGIN[0] + (i ? R * Math.cos(a) : 0), 0, b.z - ORIGIN[1] + (i ? R * Math.sin(a) : 0)); o2.renderOrder = 2; root.add(o2) }
   }
-  root.add(many(prop([{ box: [1, .035, .03], at: [0, .34, 0], color: '#17181a' }, { box: [1, .03, .03], at: [0, .06, 0], color: '#17181a' }, ...[-.36, -.12, .12, .36].map((x, i) => ({ box: [.025, .3, .025] as P3, at: [x, .2, 0] as P3, rot: [0, 0, i % 2 ? .5 : -.5] as P3, color: '#17181a' }))]), m.props, fence, false))
+  // low fence of cast-iron scrolls around the beds
+  const fence: Spot3[] = []; for (const b of BEDS) b.forEach((a, i) => { const q = b[(i + 1) % b.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]), n = Math.max(1, Math.round(L / 1.05)); for (let j = 0; j < n; j++) { const t = (j + .5) / n; fence.push({ at: [a[0] + (q[0] - a[0]) * t, 0, a[1] + (q[1] - a[1]) * t], turn: Math.atan2(-(q[1] - a[1]), q[0] - a[0]), size: [L / n, 1, 1] }) } })
+  const ink = '#1a1b1d'; root.add(many(prop([{ box: [1, .03, .03], at: [0, .07, 0], color: ink }, { box: [1, .03, .03], at: [0, .33, 0], color: ink }, { box: [.03, .4, .03], at: [-.485, .2, 0], color: ink }, ...[-.3, 0, .3].map((x, i) => ({ ring: [.1, .014, 9] as [number, number, number], at: [x, .2, 0] as P3, color: i % 2 ? '#2b2d30' : ink })), ...[-.15, .15].map(x => ({ box: [.02, .27, .02] as P3, at: [x, .2, 0] as P3, rot: [0, 0, x * 3] as P3, color: ink }))]), m.props, fence, false))
 
   // ---- planting
-  const palms: Spot3[] = [], bush: Spot3[] = [], small: Spot3[] = [], pine: Spot3[] = [], tree: Spot3[] = [], hedge: Spot3[] = [], free = (l: Spot3[], x: number, z: number, d: number) => l.every(p => Math.hypot(p.at[0] - x, p.at[2] - z) > d)
+  const palms: Spot3[] = [], bush: Spot3[] = [], small: Spot3[] = [], pine: Spot3[] = [], tree: Spot3[] = [], hedge: Spot3[] = [], red: Spot3[] = [], free = (l: Spot3[], x: number, z: number, d: number) => l.every(p => Math.hypot(p.at[0] - x, p.at[2] - z) > d)
   const plant = (l: Spot3[], x: number, y: number, z: number, s: number) => l.push({ at: [x, y, z], turn: r() * 6.3, size: s })
-  for (let i = 0; i < GARDEN.length; i++) { const a = GARDEN[i], b = GARDEN[(i + 1) % GARDEN.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n: P2 = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; for (let s = 2; s < L; s += 4.3) { const x = a[0] + (b[0] - a[0]) * s / L + n[0] * 5, z = a[1] + (b[1] - a[1]) * s / L + n[1] * 5; if (inside([x, z], GARDEN) && paving(x, z) > .9 && free(palms, x, z, 3.7)) plant(palms, x, 0, z, .85 + r() * .4) } }
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3, x = F0.x + 10.8 * Math.cos(a), z = F0.z + 10.8 * Math.sin(a); if (paving(x, z) > .7 && free(palms, x, z, 3)) plant(palms, x, 0, z, .8 + r() * .3) }
-  for (let i = 0; i < 700; i++) { const x = 46 + r() * 112, z = 28 + r() * 70; if (!inside([x, z], GARDEN) || paving(x, z) < 1) continue; if (palms.length < 78 && free(palms, x, z, 7.5)) plant(palms, x, 0, z, .6 + r() * .3); else if (free(palms, x, z, 2.4) && free(bush, x, z, 5.5)) plant(bush, x, 0, z, .7 + r() * .7); else if (small.length < 130 && free(palms, x, z, 1.5) && free(small, x, z, 1.6)) plant(small, x, 0, z, .5 + r() * .5) }
+  for (const [x, z, s] of PALMS) plant(palms, x, 0, z, s); for (const [x, z, s] of THUJAS) plant(bush, x, 0, z, s); for (const [x, z, s] of CORNER_TREES) plant(tree, x, 0, z, s)
+  for (const [x0, z0, x1, z1, n] of [[77, 65.6, 107, 71.4, 58], [108.5, 54.4, 142, 58.8, 46], [54, 40, 62, 60, 8], [112, 68, 124, 84, 7], [62, 32, 82, 40, 8]]) for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (BEDS.some(b => inside([x, z], b)) && free(palms, x, z, .8) && free(bush, x, z, 1) && free(small, x, z, .9)) plant(small, x, 0, z, .45 + r() * .45) }
+  for (const [x, z] of [[105, 64.9], [106.3, 65.4], [104.4, 65.9]]) plant(red, x, 0, z, 1)
   const out = (l: Spot3[], x: number, z: number, s: number) => plant(l, x, terrainY(x, z) - .05, z, s)
   for (let x = 90; x < 128; x += 4) out(tree, x + r() * 2, -5 - r() * 2, .8 + r() * .4)
   for (let i = 0; i < 26; i++) { const a = -1.45 + i / 25 * 1.75; out(i % 3 ? pine : tree, 180 + 29 * Math.cos(a) + r() * 3, 40 + 32 * Math.sin(a) + r() * 3, .8 + r() * .5) }
@@ -101,7 +96,9 @@ export function buildSite(m: Materials, outline: P2[], fine: boolean) {
   for (let x = 64; x < 145; x += 4.4) { out(tree, x, 129.5 + r() * 3, .75 + r() * .45); if (x > 82) out(tree, x + 2, 135 + r() * 4, .6 + r() * .4) } for (let z = 92; z < 124; z += 4.6) { out(tree, 66 + r() * 2, z, .7 + r() * .4); out(bush, 74 + r() * 3, z, .8 + r() * .5) }
   for (let x = 222; x < 249; x += 7) for (let z = 56; z < 150; z += 7) if (r() > .12) out(tree, x + r() * 1.4, z + r() * 1.4, .35 + r() * .25)
   for (let i = 0; i < 150; i++) { const x = -30 + r() * 270, z = -54 + r() * 58, a = Math.hypot(x - 105, z - 85); if (z < -2 - (x < 88 ? -14 : 0) && a > 70 && !(z < -20 + 0 && z > -42) && !(x < 90 && z < 26 - x * .5 && z > -4 - x * .42)) out(r() > .4 ? bush : tree, x, z, .5 + r() * .5) }
-  for (const [x, z] of [[123, 114], [131, 116.5], [138, 113.5]]) out(tree, x, z, .9)
+  for (const [x, z, s] of [[126.6, 114.4, 1.5], [125.4, 113.6, .9], [127.9, 115.3, 1], [138, 114.8, 1.35], [139, 114, .8]]) plant(bush, x, .3, z, s)          // conifers in the planters of the courtyard
+  for (let z = 6; z < 36; z += 2.6) { out(bush, 132 + r(), z, .8 + r() * .5); if (r() > .3) out(bush, 146 + r() * .8, z, .8 + r() * .5) } for (let x = 134; x < 146; x += 1.9) out(hedge, x, 35.6, 1)          // yard between blocks A and B
+  for (let i = 0; i < 4; i++) M.box(m.marble, 53.3 + i * 1.25, -.3, 86.2, 54.55 + i * 1.25, .46 - i * .15, 121)                                                 // long steps along block E
   // hedges on the slope to the road, on both sides of the stairs
   for (let i = 0; i < 6; i++) for (let x = 129; x < 146.5; x += 1.25) { const z = 136.6 + i * 2.4, y = SQUARE + (STREET - SQUARE) * (i + 1) / 6.2 + .4; if (r() > .06) hedge.push({ at: [x, y, z], turn: r() * 6, size: .9 + r() * .25 }) }
   for (let i = 0; i < 9; i++) for (let x = 169 + i * .5; x < 199; x += 1.5) { const z = 140.2 + i * 1.5; if (i % 3 < 1 || r() > .82) hedge.push({ at: [x, terrainY(x, z), z], turn: r() * 6, size: .9 + r() * .3 }) }
@@ -109,23 +106,22 @@ export function buildSite(m: Materials, outline: P2[], fine: boolean) {
   const fr = frond(), trunk = prop([{ cyl: [.26, .42, 2.3, 8], at: [0, 1.15, 0], color: '#6e553c' }, { ball: [.55, 1], at: [0, 2.35, 0], color: '#5a4630' }, ...[.4, .9, 1.4, 1.9].map(y => ({ cyl: [.42 - y * .05, .36 - y * .05, .16, 7] as [number, number, number, number], at: [0, y, 0] as P3, color: '#83684a' }))])
   root.add(many(trunk, m.props, palms), many(fr.geometry, fr.material, palms)); const leafy = (cs: string[], pts: [number, number, number, number][]): Piece[] => pts.map(([x, y, z, s], i) => ({ ball: [s, 2], at: [x, y, z], color: cs[i % cs.length] }))
   const rough = (q: THREE.BufferGeometry, a: number) => { const p = q.attributes.position as THREE.BufferAttribute, d = dice(5), memo = new Map<string, number>(); for (let i = 0; i < p.count; i++) { const key = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(2)).join(); if (!memo.has(key)) memo.set(key, 1 + (d() - .5) * a); const s = memo.get(key)!; p.setXYZ(i, p.getX(i) * s, p.getY(i) * (1 + (s - 1) * .4), p.getZ(i) * s) } const n = q.attributes.normal, c = q.attributes.color; for (let i = 0; i < p.count; i++) { const k = .62 + .3 * (n.getY(i) + 1) / 2 + .22 * d(); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k) } return q }                  // the smooth normals of the spheres stay: soft leaves
-  root.add(many(rough(prop([{ ball: [.95, 3], at: [0, .95, 0], color: '#5a7440' }, { ball: [.75, 3], at: [0, 1.75, 0], color: '#66804a' }, { ball: [.42, 1], at: [0, 2.45, 0], color: '#738c54' }]), .28), m.props, bush), many(rough(prop([{ ball: [.5, 1], at: [0, .35, 0], color: '#46692c' }, { ball: [.13, 0], at: [.2, .72, .1], color: '#c5463c' }, { ball: [.11, 0], at: [-.2, .7, -.1], color: '#d98b3a' }]), .3), m.props, small))
+  root.add(many(rough(prop([{ cyl: [.09, .13, .5, 6], at: [0, .2, 0], color: '#5b4632' }, { ball: [.72, 3], at: [0, .85, 0], color: '#5f8a3c' }, { ball: [.78, 3], at: [0, 1.35, 0], color: '#6c9944' }, { ball: [.6, 3], at: [0, 1.95, 0], color: '#77a54c' }, { ball: [.36, 2], at: [0, 2.45, 0], color: '#82b055' }]), .3), m.props, bush), many(rough(prop([{ ball: [.36, 1], at: [0, .32, 0], color: '#46692c' }, { ball: [.26, 1], at: [.2, .5, .1], color: '#557a34' }, { ball: [.08, 0], at: [.2, .72, .1], color: '#c5463c' }, { ball: [.07, 0], at: [-.18, .62, -.1], color: '#d98b3a' }]), .4), m.props, small), many(rough(prop([{ ball: [.62, 2], at: [0, .5, 0], color: '#a8322c' }, { ball: [.45, 2], at: [.3, .8, .1], color: '#c0403a' }]), .5), m.props, red))
   root.add(many(rough(prop([{ cyl: [.1, .16, 1.2, 6], at: [0, .6, 0], color: '#5b4632' }, { cyl: [0, 1.5, 2.6, 9], at: [0, 2.1, 0], color: '#2c4a28' }, { cyl: [0, 1.15, 2.3, 9], at: [0, 3.5, 0], color: '#345730' }, { cyl: [0, .75, 2, 9], at: [0, 4.9, 0], color: '#3b6136' }]), .3), m.props, pine))
   root.add(many(rough(prop([{ cyl: [.12, .2, 2.2, 6], at: [0, 1.1, 0], color: '#5b4632' }, ...leafy(['#4d6139', '#586e42', '#465a35', '#637a4b'], [[0, 3.4, 0, 1.5], [1, 2.8, .3, 1.1], [-.9, 2.9, .5, 1.15], [.1, 2.8, -1, 1.1], [.3, 4.4, .2, 1]])]), .34), m.props, tree), many(rough(prop([{ ball: [.85, 1], at: [0, .3, 0], color: '#566c3d' }, { ball: [.55, 1], at: [.35, .55, .2], color: '#667c49' }]), .3), m.props, hedge, false))
 
   // ---- benches, lamps, cars, bollards
-  const benches: Spot3[] = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + .15; benches.push({ at: [F0.x + 8.1 * Math.cos(a), 0, F0.z + 8.1 * Math.sin(a)], turn: Math.PI / 2 - a + Math.PI }) }
-  for (const [x, z, t] of [[128.8, 72, 2.2], [131, 80.6, 2.4], [139.6, 66.8, -.95], [143.4, 72, -.95], [146.6, 77, -.95], [62, 73.2, Math.PI], [72, 73.2, Math.PI], [82, 73.2, Math.PI], [92, 73.2, Math.PI], [102, 73.2, Math.PI], [110, 49.6, 0], [120, 49.6, 0], [130, 49.6, 0], [140, 49.6, 0], [66, 30.6, 0], [74, 30, 0], [50.6, 44, 1.6], [50.9, 54, 1.6], [155, 64, -1.5], [154.4, 74, -1.5]]) benches.push({ at: [x, 0, z], turn: t })
-  root.add(many(prop([{ box: [1.7, .05, .42], at: [0, .44, 0], color: '#2b2d30' }, { box: [1.7, .5, .04], at: [0, .74, -.24], rot: [-.14, 0, 0], color: '#26282b' }, { box: [.06, .62, .5], at: [.82, .32, 0], color: '#17181a' }, { box: [.06, .62, .5], at: [-.82, .32, 0], color: '#17181a' }]), m.props, benches))
-  const lamps: Spot3[] = [[148.6, 134.6], [167.4, 135.4], [173.6, 136.4], [181, 134], [187, 127], [188.6, 117.5], [186.6, 108.6], [68, 60], [90, 47], [117, 59.4], [133, 91.5], [150.5, 66]].map(([x, z]) => ({ at: [x, inside([x, z], GARDEN) ? 0 : SQUARE, z] as P3 }))
+  const benches: Spot3[] = BENCHES.map(([x, z, t]) => ({ at: [x, 0, z], turn: t }))
+  root.add(many(prop([...[0, 1, 2, 3].map(i => ({ box: [1.62, .022, .085] as P3, at: [0, .455, -.15 + i * .105] as P3, color: '#2b2d30' })), { box: [1.7, .035, .035], at: [0, .9, -.27], color: ink }, { box: [1.62, .025, .025], at: [0, .53, -.22], color: ink }, ...[-.66, -.4, -.13, .13, .4, .66].map(x => ({ ring: [.13, .013, 12] as [number, number, number], at: [x, .7, -.245] as P3, rot: [-.14, 0, 0] as P3, color: ink })), ...[-.82, .82].flatMap(x => [{ box: [.04, .5, .04], at: [x, .25, -.2], color: ink }, { box: [.04, .62, .04], at: [x, .31, .2], color: ink }, { box: [.04, .5, .035], at: [x, .7, -.245], rot: [-.14, 0, 0], color: ink }, { box: [.05, .035, .46], at: [x, .64, -.02], color: ink }, { ring: [.09, .013, 9], at: [x, .5, 0], rot: [0, Math.PI / 2, 0], color: ink }] as Piece[])]), m.props, benches))
+  const lamps: Spot3[] = LAMPS.map(([x, z]) => ({ at: [x, inside([x, z], GARDEN) ? 0 : SQUARE, z] as P3 }))
   root.add(many(prop([{ cyl: [.05, .09, 3.3, 8], at: [0, 1.65, 0], color: '#1c1e20' }, { box: [1.1, .05, .05], at: [0, 2.95, 0], color: '#1c1e20' }, { cyl: [.16, .2, .3, 8], at: [0, .15, 0], color: '#1c1e20' }]), m.props, lamps), many(prop([[0, 3.55], [.55, 3.2], [-.55, 3.2]].map(([x, y]) => ({ ball: [.23, 2] as [number, number], at: [x, y, 0] as P3, color: '#ffffff' }))), m.globe, lamps, false))
   const poles: Spot3[] = [[208.6, 70], [208.8, 98], [209, 126], [128, 154.6], [170, 154.8], [196, 154.6], [20, 128], [-7, 70], [60, 129]].map(([x, z], i) => ({ at: [x, terrainY(x, z), z] as P3, turn: i < 3 ? Math.PI / 2 : 0 })); root.add(many(prop([{ cyl: [.06, .1, 7.4, 7], at: [0, 3.7, 0], color: '#6f7478' }, { box: [2.6, .06, .08], at: [0, 7.35, 0], rot: [0, 0, 0], color: '#6f7478' }, { box: [.7, .09, .2], at: [1.2, 7.42, 0], color: '#23272a' }, { box: [.7, .09, .2], at: [-1.2, 7.42, 0], color: '#23272a' }]), m.props, poles))
   const cars: Spot3[] = [], car = (x: number, z: number, t: number) => cars.push({ at: [x, terrainY(x, z) + .02, z], turn: t }); for (let x = 172.3; x < 205; x += 2.6) { if (r() > .25) car(x, 63.6, Math.PI / 2); if (r() > .35) car(x, 87, -Math.PI / 2) } for (let z = 117.3; z < 140; z += 2.6) if (r() > .3) car(204.8, z, 0); for (const x of [134, 140, 151, 158]) car(x, 169.4, 0); for (const x of [121, 127, 133, 139, 172, 178, 190, 196]) if (r() > .2) car(x, 157.4, Math.PI)
-  root.add(...vehicles(m, cars, r)); root.add(many(prop([{ cyl: [.09, .11, .7, 8], at: [0, .35, 0], color: '#3a3d40' }]), m.props, [[69, 44], [86, 46], [68, 58], [128, 68], [147, 84]].map(([x, z]) => ({ at: [x, 0, z] as P3 }))))
+  root.add(...vehicles(m, cars, r)); root.add(many(prop([{ cyl: [.085, .1, .42, 10], at: [0, .21, 0], color: '#55585b' }, { cyl: [.08, .08, .2, 10], at: [0, .52, 0], color: '#c9c7be' }, { cyl: [.1, .1, .05, 10], at: [0, .64, 0], color: '#2a2c2f' }, { ball: [.095, 1], at: [0, .66, 0], color: '#2a2c2f' }]), m.props, BOLLARDS.map(([x, z]) => ({ at: [x, 0, z] as P3 }))))
   // ---- other buildings of the campus, only as a backdrop
   for (const [x, z, w, d, h] of [[118, 190, 44, 20, 11], [170, 193, 38, 24, 13], [222, 192, 46, 18, 11], [58, 204, 40, 26, 10]]) { const y = terrainY(x, z) - 1; M.box(m.cream, x, y, z, x + w, y + h, z + d, m.roof); M.box(m.ochre, x - .6, y, z - .6, x + 5, y + h + 1.4, z + 6, m.roof); for (let f = 0; f < 3; f++) for (let q = x + 8; q < x + w - 4; q += 7) { M.box(m.pane, q, y + 2.4 + f * 3.2, z - .06, q + 5, y + 3.9 + f * 3.2, z); M.box(m.ochre, q - .2, y + 4 + f * 3.2, z - .7, q + 5.2, y + 4.15 + f * 3.2, z) } }
   M.build(root); root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false })
-  return { root, benches, near: nearMesh }
+  return { root, near: nearMesh }
 }
 export type Site = ReturnType<typeof buildSite>
 

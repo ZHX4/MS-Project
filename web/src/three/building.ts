@@ -1,16 +1,11 @@
 import * as THREE from 'three'
-import { AMPHI_A, AMPHI_F, BC, CEILING, DE, DOOR, LEVEL, levelY, ORIGIN, SQUARE, STREET, WELLS, type Cell, Layout, type P2, type P3 } from './layout'
+import { A_O, BC, BC_O, CEILING, COURT, DE, DE_O, DOOR, edge, F_O, FOYER_A, FOYER_F, HALL, inside, JK, LEVEL, levelY, LINK, ORIGIN, SQUARE, STREET, WELLS, type Cell, type Layout, type Outline, type P2, type P3 } from './layout'
 import { lettering, type Materials } from './materials'
 import { many, Mesher, prop, type Spot3 } from './mesher'
+import { buildRooms } from './rooms'
 
-type Style = 'w' | 'g' | 'b' | 'o' | 'd'                 // windows, glass, blank, open, doors
-type Outline = { p: P2[]; s: string }
-
-// ---- the ring at the level of the garden; one letter per edge
-const RING_N: Outline = { p: [[88, 17.6], [92, 17.6], [92, 38.8], [149, 38.8], [149, 47.2], [147.5, 46.8], [100.7, 46.6], [90, 39.7], [77.5, 26.5], [54.1, 28.4], [45.4, 32], [47.5, 66.4], [46.5, 67.3], [32, 67.3], [30.8, 57.8], [35.1, 27.5], [35.7, 23.4], [42.2, 16.8], [56.4, 16.6], [56.8, 12.2], [80.7, 11.2], [84.8, 17.7]], s: 'booogwgwwgwgoowwbbwbwbb' }
-const RING_S: Outline = { p: [[54, 76.5], [54.3, 76], [108.5, 76.4], [112.6, 91.6], [135.6, 99.8], [145.8, 99.8], [146, 105.9], [120.1, 105.6], [120, 124.6], [112, 124.4], [112, 86], [80.8, 86], [54, 85]], s: 'bwggwowwboowo' }
-const HALL: Outline = { p: [[145.8, 99.8], [155.8, 88], [158.5, 71.5], [157, 53.4], [163, 59], [168.5, 59], [167.8, 88.9], [175.6, 89.5], [178.2, 94.8], [181.7, 96.9], [181.6, 107], [169, 107], [169, 109.2], [161.5, 109.2], [161.5, 106], [146, 106]], s: 'gggoowwbbwogdgoo' }
-const BC_EDGES = 'wbbwbwbbwwogg', DE_P: P2[] = [[0.2, 67.3], [32, 67.3], [46.5, 67.3], [54, 76.5], [54, 85], [53, 121.6], [38, 121.7], [38.2, 114.8], [28.2, 114.4], [28.2, 95.6], [26.5, 93.6], [6.6, 93.5], [6.5, 83], [0, 82.9]], DE_EDGES = 'wogowbbwwbwbbb'
+/** Corridors around the garden, with the roof on them. */
+const RING = [JK, FOYER_A, FOYER_F, LINK, HALL]
 const arc = (cx: number, cz: number, r: number, a0: number, a1: number, n = 14): P2[] => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + r * Math.cos(a), cz + r * Math.sin(a)] })
 /** Concave glass of the two towers: towards the stairs for the low one, towards the road for the tall one. */
 const T1_GLASS = arc(145.6, 126.2, 8.4, -80, -10), T2_GLASS = arc(182.6, 128, 7.6, -170, -100)
@@ -20,97 +15,79 @@ export type Labels = { cell: Cell; at: P3 }[]
 
 export function buildFaculty(l: Layout, m: Materials) {
   const root = new THREE.Group(), G = (n: string) => { const g = new THREE.Group(); g.name = n; root.add(g); return g }
-  const g = { earth: G('earth'), low: G('floor -1'), mid: G('floor 0'), midRoof: G('roof 0'), high: G('floor 1'), highRoof: G('roof 1'), tower: G('towers') }
-  const M = Object.fromEntries(Object.keys(g).map(k => [k, new Mesher()])) as Record<keyof typeof g, Mesher>; for (const q of Object.values(M)) for (const x of [m.clear, m.dark, m.iron, m.ochre]) q.open.add(x)
-  const frames: Record<string, Spot3[]> = { low: [], mid: [], high: [], tower: [] }
+  const g = { earth: G('earth'), low: G('floor -1'), low2: G('ceiling -1'), stairs: G('stairs -1'), shaft: G('shaft'), mid: G('floor 0'), midRoof: G('roof 0'), high: G('floor 1'), highRoof: G('roof 1'), tower: G('towers') }
+  const F = (into: THREE.Group) => { const f = new THREE.Group(); into.add(f); return f }, furn = { low: F(g.low), mid: F(g.mid), high: F(g.high) }                 // what is only seen from inside or without the roof
+  const M = Object.fromEntries(Object.keys(g).map(k => [k, new Mesher()])) as Record<keyof typeof g, Mesher>; for (const q of Object.values(M)) for (const x of [m.clear, m.dark, m.iron, m.ochre, m.mirror, m.aluminium]) q.open.add(x)
+  const frames: Record<string, Spot3[]> = { low: [], mid: [], high: [], tower: [] }, diamonds: Record<string, Spot3[]> = { mid: [], high: [] }
 
-  /** Outer walls with their windows. */
-  function facade(M: Mesher, into: Spot3[], o: Outline, y0: number, y1: number, floorY = y0) {
+  /** Outer walls: windows, diamond windows, glass, or blank. */
+  function facade(M: Mesher, k: string, o: Outline, y0: number, y1: number, floorY = y0) {
+    const cap = (o.p === BC || o.p === DE) && k !== 'high' ? y1 - .36 : y1                      // the band between two floors stays below the upper floor
     o.p.forEach((a, i) => {
-      const b = o.p[(i + 1) % o.p.length], style = (o.s[i] ?? 'b') as Style, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (style === 'o' || L < .2) return
+      const b = o.p[(i + 1) % o.p.length], style = o.s[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), s = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); if (style === 'o' || L < .15) return
+      if (style === 'u') { M.wall(m.cream, a, b, LEVEL, y1, .3); M.wall(m.ochre, a, b, cap, cap + .35, .42); return }
       if (style === 'g') { M.wall(m.cream, a, b, y0, floorY + .3, .3); glass(M, a, b, floorY + .3, y1 - .6); M.wall(m.ochre, a, b, y1 - .6, y1, .34); return }
+      if (style === 'c') { M.wall(m.cream, a, b, y0, floorY + .25, .3); { const n: P2 = [(b[1] - a[1]) / L * .4, -(b[0] - a[0]) / L * .4], swap = inside([(a[0] + b[0]) / 2 + n[0], (a[1] + b[1]) / 2 + n[1]], o.p); M.wall(m.mirror, swap ? b : a, swap ? a : b, floorY + .25, y1, .06, m.mirror, m.clear) }          // a mirror from the garden, clear from inside
+        for (const q of [a, b]) M.box(m.iron, q[0] - .05, floorY + .25, q[1] - .05, q[0] + .05, y1, q[1] + .05); for (let y = floorY + 1.35; y < y1; y += 1.1) M.wall(m.iron, a, b, y, y + .06, .1); M.wall(m.ochre, a, b, cap, cap + .3, .4); M.solid.push([...a, ...b, y0, y1]); return }
       if (style === 'd') { glass(M, a, b, floorY + 2.4, y1 - .3, true); M.wall(m.cream, a, b, y1 - .3, y1, .4); return }
-      M.wall(m.cream, a, b, y0, y1, .3); M.wall(m.ochre, a, b, y1, y1 + .35, .42)
-      if (style === 'w') { const n = Math.floor((L - 1) / 3.4), s = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); for (let k = 0; k < n; k++) { const t = (k + .5) / n; into.push({ at: [a[0] + (b[0] - a[0]) * t, floorY + 1.75, a[1] + (b[1] - a[1]) * t], turn: s }) } }
+      // the inner face is painted like the corridors, up to the ceiling of one floor
+      const n0: P2 = [(b[1] - a[1]) / L * .4, -(b[0] - a[0]) / L * .4], turned = inside([(a[0] + b[0]) / 2 + n0[0], (a[1] + b[1]) / 2 + n0[1]], o.p), [u, v] = turned ? [b, a] : [a, b], cut = Math.min(y1, floorY + LEVEL), lining = o === HALL ? m.stucco : m.partition
+      M.wall(m.cream, u, v, y0, cut, .3, m.cream, lining); if (y1 > cut) M.wall(m.cream, u, v, cut, y1, .3, m.cream, m.stucco); const k0 = cap < y1 ? (turned ? -.18 : .18) : 0, out = (q: P2): P2 => [q[0] + n0[0] * k0, q[1] + n0[1] * k0]; M.wall(m.ochre, out(a), out(b), cap, cap + .35, k0 ? .3 : .42)
+      if (style === 'm') { const n = Math.floor((L - 1.2) / 4.6); for (let q = 0; q < n; q++) { const t = (q + .5) / n; diamonds[k]?.push({ size: 1, at: [a[0] + (b[0] - a[0]) * t, floorY + 2.05, a[1] + (b[1] - a[1]) * t], turn: turned ? s + Math.PI : s }) } }
+      if (style === 'w') { const n = Math.floor((L - 1) / 3.4); for (let q = 0; q < n; q++) { const t = (q + .5) / n; frames[k].push({ at: [a[0] + (b[0] - a[0]) * t, floorY + 1.75, a[1] + (b[1] - a[1]) * t], turn: turned ? s + Math.PI : s }) } }
     })
   }
   function glass(M: Mesher, a: P2, b: P2, y0: number, y1: number, dark = false) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 1.6)); M.wall(dark ? m.dark : m.clear, a, b, y0, y1, .05)
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 1.6)); M.wall(dark ? m.dark : m.clear, a, b, y0, y1, .05); if (y0 < 1) M.solid.push([...a, ...b, y0 - .3, y1])
     for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; M.box(m.iron, x - .05, y0, z - .05, x + .05, y1, z + .05) }
     M.wall(m.iron, a, b, y1 - .08, y1, .1); if (y1 - y0 > 2) M.wall(m.iron, a, b, y0 + 2.1, y0 + 2.2, .1)
   }
 
-  // ---- earth under the ring, and the ground of the lowest floor
-  M.earth.slab(m.soil, [...RING_N.p], -.12); M.earth.slab(m.soil, RING_S.p, -.12); M.earth.slab(m.soil, HALL.p, -.12)
-  for (const o of [RING_N, RING_S, HALL]) o.p.forEach((a, i) => M.earth.wall(m.stone, a, o.p[(i + 1) % o.p.length], -5.6, -.12, .3))
-  for (const p of [AMPHI_A, AMPHI_F]) { M.earth.slab(m.soil, p, -.12); p.forEach((a, i) => M.earth.wall(m.stone, a, p[(i + 1) % 4], -5.6, 0, .3)) }
+  // ---- earth and base walls
+  const rooms = (b: string) => l.cells.filter(c => c.block === b).map(c => [[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]] as P2[])
+  for (const o of RING) { M.earth.slab(m.soil, o.p, -.12); o.p.forEach((a, i) => { if (o.s[i] !== 'o') M.earth.wall(m.stone, a, o.p[(i + 1) % o.p.length], -5.6, -.12, .3) }) }
+  for (const [o, b] of [[A_O, 'a'], [F_O, 'f']] as [Outline, string][]) o.p.forEach((a, i) => M.earth.wall(m.stone, a, o.p[(i + 1) % o.p.length], -5.6, -.01, .3)), void b
 
   // ---- ring, hall and amphitheatres (level of the garden)
-  for (const o of [RING_N, RING_S, HALL]) { M.mid.slab(m.terrazzo, o.p, 0); facade(M.mid, frames.mid, o, 0, LEVEL); M.midRoof.slab(m.roof, o.p, LEVEL + .05); M.midRoof.slab(m.white, o.p, LEVEL - .3, [], false) }
-  for (const [p, open] of [[AMPHI_A, 2], [AMPHI_F, 0]] as [P2[], number][]) {
-    M.mid.slab(m.terrazzo, p, 0)
-    p.forEach((a, i) => { const b = p[(i + 1) % 4]; M.mid.wall(m.cream, a, b, i === open ? LEVEL - .3 : 0, 7, .35); M.midRoof.wall(m.ochre, a, b, 7, 7.4, .5) }); M.midRoof.slab(m.roof, p, 7.05); M.midRoof.slab(m.white, p, 6.6, [], false)
+  for (const o of RING) { M.mid.slab(m.terrazzo, o.p, 0); facade(M.mid, 'mid', o, 0, LEVEL); M.midRoof.slab(m.roof, o.p, LEVEL + .05); M.midRoof.slab(m.white, o.p, LEVEL - .3, [], false) }
+  for (const [o, b] of [[A_O, 'a'], [F_O, 'f']] as [Outline, string][]) {
+    M.mid.slab(m.terrazzo, o.p, 0, rooms(b)); facade(M.mid, 'mid', o, 0, 7); M.midRoof.slab(m.roof, o.p, 7.05); M.midRoof.slab(m.white, o.p, 6.6, [], false)
+    // lantern in the middle of the roof and the joints of the roofing, seen on the aerial photograph
+    const c: P2 = b === 'a' ? [108.4, 18.6] : [100.4, 104.6], ring = arc(c[0], c[1], 1.5, 0, 360, 8).slice(0, -1), wide = arc(c[0], c[1], 7.4, 0, 360, 6).slice(0, -1); ring.forEach((a, i) => { M.midRoof.wall(m.white, ring[(i + 1) % 8], a, 7.05, 7.9, .15); M.midRoof.quad(m.pane, [ring[(i + 1) % 8][0], 7.9, ring[(i + 1) % 8][1]], [a[0], 7.9, a[1]], [c[0], 8.6, c[1]], [c[0], 8.6, c[1]]) }); wide.forEach((a, i) => M.midRoof.wall(m.stone, a, wide[(i + 1) % 6], 7.05, 7.1, .16))
   }
+  for (const x of [88.4, 127.4]) M.midRoof.wall(m.stone, [x, 19.4], [108, 19.4], 7.05, 7.1, .16)
+  for (const x of [71, 74.4]) for (const z of [78.9, 81.9]) { M.midRoof.box(m.stoneGrey, x, 4.05, z, x + 3, 4.35, z + 2.3); M.midRoof.box(m.pane, x + .12, 4.35, z + .12, x + 2.88, 4.4, z + 2.18) }                                                                       // roof lights
+  for (const [a, b] of [[[36.2, 24.2], [46.2, 30.8]], [[42.6, 17.4], [51.2, 25.4]], [[48.6, 17], [55.4, 23.6]], [[36.6, 28], [36.6, 66.8]], [[41, 36], [41, 66.8]]] as [P2, P2][]) M.midRoof.wall(m.white, a, b, 4.05, 4.22, .25)
   // drum of the hall
   const drum = arc(163.2, 98.4, 9.6, 0, 360, 40).slice(0, -1); drum.forEach((a, i) => { const b = drum[(i + 1) % drum.length]; M.midRoof.wall(m.cream, b, a, LEVEL, 5.7, .3); M.midRoof.wall(m.ochre, b, a, 5.7, 6.1, .45) }); M.midRoof.slab(m.roof, drum, 5.8)
-  // stars of marble on the floor of the hall, administration counter, columns, kiosk, machines
+  // stars of marble on the floor of the hall
   const starAt = (M: Mesher, x: number, z: number, r: number, y: number) => M.quad(m.mosaic, [x - r, y, z + r], [x + r, y, z + r], [x + r, y, z - r], [x - r, y, z - r], [0, 0, 1, 0, 1, 1, 0, 1])
-  for (const [x, z, r] of [[163, 97, 2.6], [156, 95, 1.6], [164.5, 103.5, 1.5], [163.5, 80, 1.4], [163.5, 68, 1.4]]) starAt(M.mid, x, z, r, .015)
-  for (const [x, z] of [[158.5, 92.5], [168, 92.5], [160.4, 102.5], [168, 102.5]]) M.mid.box(m.cream, x - .3, 0, z - .3, x + .3, LEVEL - .3, z + .3)
-  M.mid.wall(m.partition, [171.5, 90.2], [171.5, 104.5], 0, CEILING, .16, m.cut); M.mid.wall(m.partition, [171.5, 98], [181.4, 98], 0, CEILING, .16, m.cut); M.mid.box(m.wood, 170.2, 0, 94, 170.9, 1.1, 101)
-  M.mid.box(m.wood, 148.6, 0, 102.6, 153.6, 1.1, 103.3); M.mid.box(m.ochre, 148.4, 2.5, 102.3, 153.8, 2.8, 105.4); M.mid.box(m.wood, 148.4, 0, 105, 153.8, 2.5, 105.4)
-  for (const x of [146.3, 147.35]) { M.mid.box(m.iron, x, 0, 104.8, x + .95, 1.9, 105.6); M.mid.box(m.red, x + .08, .9, 104.74, x + .6, 1.75, 104.8) }
-
-  // doctor and toilets: reported by the team, exact position not known
-  const cabin = (x0: number, z0: number, x1: number, z1: number, door: 's' | 'e') => { const w = (a: P2, b: P2) => M.mid.wall(m.partition, a, b, 0, CEILING, .12, m.cut); w([x0, z1], [x0, z0]); w([x0, z0], [x1, z0]); if (door === 's') { w([x1, z0], [x1, z1]); w([x0, z1], [(x0 + x1) / 2 - .6, z1]); w([(x0 + x1) / 2 + .6, z1], [x1, z1]) } else { w([x0, z1], [x1, z1]); w([x1, z0], [x1, (z0 + z1) / 2 - .6]); w([x1, (z0 + z1) / 2 + .6], [x1, z1]) } }
-  cabin(62, 12.8, 76, 16.8, 's'); cabin(44, 17.2, 54, 20.2, 's'); cabin(33.2, 47, 36.6, 58, 'e'); M.mid.box(m.white, 63, 0, 13.4, 65, .75, 14.3); M.mid.box(m.wood, 71, 0, 14, 72.6, .76, 14.8)
-  for (let x = 45.4; x < 54; x += 1.4) M.mid.wall(m.white, [x, 17.3], [x, 18.6], .2, 2, .05); for (let z = 48.4; z < 58; z += 1.4) M.mid.wall(m.white, [33.3, z], [34.7, z], .2, 2, .05)
+  M.mid.slab(m.marble, HALL.p, .004); for (const [x, z, r] of [[161.4, 97, 2.6], [153.6, 97.6, 1.5], [161, 104, 1.4], [163, 76, 1.4], [163, 66, 1.4], [149.4, 101.6, 1.3], [156.6, 89.6, 1.5]]) starAt(M.mid, x, z, r, .015)
 
   // ---- the two blocks with three floors
-  const blocks = [{ k: 'bc' as const, p: [...BC.slice(0, 13), [149, 47.2], [149, 39]] as P2[], s: BC_EDGES + 'ow' }, { k: 'de' as const, p: DE_P, s: DE_EDGES }]
-  // BC has 14 corners; the wall between (149, 47.2) and (149, 39) is the corridor to the amphitheatres
-  for (const b of blocks) {
-    const solid = b.s.replace(/o/g, 'b').replace(/g/g, 'b'), upper = b.s.replace(/o/g, 'g'), w = WELLS[b.k], well: P2[] = [[w.x0, w.z0], [w.x1, w.z0], [w.x1, w.z1], [w.x0, w.z1]]
-    M.low.slab(m.terrazzo, b.p, -LEVEL); facade(M.low, frames.low, { p: b.p, s: solid }, -5.6, 0, -LEVEL)
-    M.mid.slab(m.terrazzo, b.p, 0, [well]); M.mid.slab(m.white, b.p, -.3, [well], false); facade(M.mid, frames.mid, { p: b.p, s: b.s }, 0, LEVEL)
-    M.high.slab(m.terrazzo, b.p, LEVEL, [well]); M.high.slab(m.white, b.p, LEVEL - .3, [well], false); facade(M.high, frames.high, { p: b.p, s: upper }, LEVEL, 2 * LEVEL)
-    M.highRoof.slab(m.roof, b.p, 2 * LEVEL + .05); M.highRoof.slab(m.white, b.p, 2 * LEVEL - .3, [], false)
-    for (const [mesh, y] of [[M.low, -LEVEL], [M.mid, 0]] as [Mesher, number][]) {                    // two flights, one landing
-      const xm = (w.x0 + w.x1) / 2, n = 12
-      for (let i = 0; i < n; i++) { const h = LEVEL / 2 / n, z = w.z1 - 1.5 - (i + 1) * (w.z1 - w.z0 - 3) / n, d = (w.z1 - w.z0 - 3) / n; mesh.box(m.marble, w.x0, y + i * h, z, xm - .06, y + (i + 1) * h, z + d); const z2 = w.z0 + 1.5 + i * d; mesh.box(m.marble, xm + .06, y + LEVEL / 2 + i * h, z2, w.x1, y + LEVEL / 2 + (i + 1) * h, z2 + d, m.marble, true) }
+  for (const { k, o } of [{ k: 'bc' as const, o: BC_O }, { k: 'de' as const, o: DE_O }]) {
+    const low = { p: o.p, s: o.s.replace(/[ougcm]/g, 'b') }, high = { p: o.p, s: o.s.replace(/[oum]/g, 'w') }, w = WELLS[k], well: P2[] = [[w.x0, w.z0], [w.x1, w.z0], [w.x1, w.z1], [w.x0, w.z1]]
+    M.low.slab(m.terrazzo, o.p, -LEVEL); facade(M.low, 'low', low, -5.6, 0, -LEVEL)
+    M.mid.slab(m.terrazzo, o.p, 0, [well]); M.mid.slab(m.white, o.p, -.3, [well], false); facade(M.mid, 'mid', o, 0, LEVEL)
+    M.high.slab(m.terrazzo, o.p, LEVEL, [well]); M.high.slab(m.white, o.p, LEVEL - .3, [well], false); facade(M.high, 'high', high, LEVEL, 2 * LEVEL)
+    M.highRoof.slab(m.roof, o.p, 2 * LEVEL + .05); M.highRoof.slab(m.white, o.p, 2 * LEVEL - .3, [], false)
+    for (const [mesh, y] of [[M.stairs, -LEVEL], [M.mid, 0]] as [Mesher, number][]) {                    // two flights, one landing, rails on both sides of the eye
+      const xm = (w.x0 + w.x1) / 2, n = 12, run = (w.z1 - w.z0 - 3) / n
+      for (let i = 0; i < n; i++) { const h = LEVEL / 2 / n, z = w.z1 - 1.5 - (i + 1) * run, z2 = w.z0 + 1.5 + i * run; mesh.box(m.marble, w.x0, y + i * h, z, xm - .06, y + (i + 1) * h, z + run); mesh.box(m.nosing, w.x0, y + (i + 1) * h, z + run - .05, xm - .06, y + (i + 1) * h + .006, z + run); mesh.box(m.marble, xm + .06, y + LEVEL / 2 + i * h - .12, z2, w.x1, y + LEVEL / 2 + (i + 1) * h, z2 + run, m.marble, true); mesh.box(m.nosing, xm + .06, y + LEVEL / 2 + (i + 1) * h, z2, w.x1, y + LEVEL / 2 + (i + 1) * h + .006, z2 + .05) }
       mesh.box(m.marble, w.x0, y + LEVEL / 2 - .2, w.z0, w.x1, y + LEVEL / 2, w.z0 + 1.5, m.marble, true)
+      const rail = (x: number, za: number, ya: number, zb: number, yb: number) => { for (const s of [-1, 1]) { const q = (z: number, yy: number): P3 => [x + s * .025, yy, z]; s > 0 ? mesh.quad(m.iron, q(za, ya + .9), q(zb, yb + .9), q(zb, yb + .97), q(za, ya + .97)) : mesh.quad(m.iron, q(zb, yb + .9), q(za, ya + .9), q(za, ya + .97), q(zb, yb + .97)) } mesh.quad(m.iron, [x - .025, ya + .97, za], [x + .025, ya + .97, za], [x + .025, yb + .97, zb], [x - .025, yb + .97, zb]); for (let i = 0; i <= 8; i++) { const t = i / 8, z = za + (zb - za) * t, yy = ya + (yb - ya) * t; mesh.box(m.iron, x - .015, yy, z - .015, x + .015, yy + .92, z + .015) } }
+      rail(xm - .05, w.z1 - 1.5, y, w.z0 + 1.5, y + LEVEL / 2); rail(xm + .05, w.z1 - 1.5, y + LEVEL, w.z0 + 1.5, y + LEVEL / 2); mesh.solid.push([xm, w.z0 + 1.5, xm, w.z1 - 1.5, y, y + LEVEL])
     }
-    for (const mesh of [M.mid, M.high]) { const y = mesh === M.mid ? 0 : LEVEL; for (const [a, c] of [[well[0], well[1]], [well[1], well[2]], [well[3], well[0]]]) mesh.wall(m.iron, a, c, y + .9, y + 1, .06) }
+    M.shaft.slab(m.terrazzo, well, -LEVEL); well.forEach((a, i) => M.shaft.wall(m.stucco, a, well[(i + 1) % 4], -LEVEL, -.02, .1)); M.shaft.solid.length = 0                     // what one sees through the opening while the floor below is hidden
+    for (const mesh of [M.mid, M.high]) { const y = mesh === M.mid ? 0 : LEVEL; for (const [a, c] of [[well[0], well[1]], [well[1], well[2]], [well[3], well[0]]]) { for (const h of [.12, .5, .93]) mesh.wall(m.iron, a, c, y + h, y + h + .05, .05); const L = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.ceil(L / .9); for (let i = 0; i <= n; i++) { const x = a[0] + (c[0] - a[0]) * i / n, z = a[1] + (c[1] - a[1]) * i / n; mesh.box(m.iron, x - .02, y, z - .02, x + .02, y + .98, z + .02) } mesh.solid.push([...a, ...c, y, y + 1]) } }
   }
+  // ---- courtyard between block F, the corridor and the low tower
+  M.earth.slab(m.redPaving, COURT, -.05); M.earth.wall(m.cream, [144.6, 124.6], [120.1, 124.6], -5.6, 3, .3); M.earth.wall(m.ochre, [144.6, 124.6], [120.1, 124.6], 3, 3.35, .42); const walls: Spot3[] = Array.from({ length: 6 }, (_, i) => ({ at: [122.2 + i * 4, 1.9, 124.6] as P3, turn: 0 }))
+  for (const [x, z, r] of [[126.6, 114.4, 2.5], [138, 114.8, 2.2]]) { const p = arc(x, z, r, 20, 380, 6).slice(0, -1); p.forEach((a, i) => M.earth.wall(m.cream, p[(i + 1) % 6], a, -.05, .38, .2)); M.earth.slab(m.soil, p, .3) }
 
-  // ---- rooms
-  const labels: Labels = [], doors: Record<string, Spot3[]> = { low: [], mid: [], high: [] }, seats: Record<string, Record<string, Spot3[]>> = { low: {}, mid: {}, high: {} }
-  const layer = (c: Cell) => c.floor < 0 ? 'low' : c.floor ? 'high' : 'mid'
-  for (const c of l.cells) {
-    const key = layer(c), W = M[key], y = levelY(c.floor), put = (k: string, s: Spot3) => (seats[key][k] ??= []).push(s), corners: Record<string, [P2, P2]> = { n: [[c.x0, c.z0], [c.x1, c.z0]], s: [[c.x1, c.z1], [c.x0, c.z1]], w: [[c.x0, c.z1], [c.x0, c.z0]], e: [[c.x1, c.z0], [c.x1, c.z1]] }
-    const top = c.kind === 'amphi' ? 6.4 : CEILING
-    for (const [side, [a, b]] of Object.entries(corners)) {
-      if (side !== c.side) { if (c.kind !== 'amphi' || side === 'w' || side === 'e') W.wall(m.partition, a, b, y, y + top, .12, m.cut); continue }
-      const d = c.door, L = Math.hypot(b[0] - a[0], b[1] - a[1]), u: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], half = c.kind === 'amphi' ? .9 : .5
-      const p: P2 = [d[0] - u[0] * half, d[1] - u[1] * half], q: P2 = [d[0] + u[0] * half, d[1] + u[1] * half]
-      W.wall(m.partition, a, p, y, y + top, .12, m.cut); W.wall(m.partition, q, b, y, y + top, .12, m.cut); W.wall(m.partition, p, q, y + 2.2, y + top, .12, m.cut)
-      const leaf = Math.atan2(-u[1], u[0]); doors[key].push({ at: [p[0], y, p[1]], turn: leaf - (c.side === 'n' || c.side === 'e' ? 1.35 : -1.35) * (c.side === 'n' || c.side === 's' ? 1 : 1) })
-    }
-    labels.push({ cell: c, at: [(c.x0 + c.x1) / 2, y + .03, (c.z0 + c.z1) / 2] })
-    if (c.kind === 'amphi') {
-      const s = c.side === 's', D = c.z1 - c.z0; W.box(m.wood, (c.x0 + c.x1) / 2 - 2, y, s ? c.z1 - 3.6 : c.z0 + 2.6, (c.x0 + c.x1) / 2 + 2, y + .9, s ? c.z1 - 2.6 : c.z0 + 3.6)
-      const mid = (c.x0 + c.x1) / 2
-      for (let d = 6; d < D - .4; d += 1.1) { const z = s ? c.z1 - d - .55 : c.z0 + d + .55, h = Layout.step(c, z), z0 = z - .55, z1 = z + .55; W.box(m.terrazzo, c.x0 + .06, y - .05, z0, c.x1 - .06, y + h, z1); const f = s ? z + .42 : z - .42; for (const [x0, x1] of [[c.x0 + .4, mid - .65], [mid + .65, c.x1 - .4]]) { W.box(m.wood, x0, y + h + .62, f - .16, x1, y + h + .68, f + .16, m.wood, true); W.box(m.wood, x0, y + h + .38, z - .14, x1, y + h + .43, z + .16, m.wood, true) } }
-      W.quad(m.white, s ? [mid + 3, y + 1.2, c.z1 - .2] : [mid - 3, y + 1.2, c.z0 + .2], s ? [mid - 3, y + 1.2, c.z1 - .2] : [mid + 3, y + 1.2, c.z0 + .2], s ? [mid - 3, y + 3.2, c.z1 - .2] : [mid + 3, y + 3.2, c.z0 + .2], s ? [mid + 3, y + 3.2, c.z1 - .2] : [mid - 3, y + 3.2, c.z0 + .2])
-      continue
-    }
-    const xm = (c.x0 + c.x1) / 2, zm = (c.z0 + c.z1) / 2
-    if (c.kind === 'prayer') { for (let z = c.z0 + .7; z < c.z1 - .8; z += 1.15) for (let x = c.x0 + .6; x < c.x1 - .6; x += .8) put('rug', { at: [x, y + .02, z] }); continue }
-    if (c.kind === 'library') { for (let x = c.x0 + .8; x < c.x1 - 1; x += 1.05) put('shelf', { at: [x, y, c.z0 + .35] }); W.box(m.wood, c.x0 + .4, y, c.z0 + 1.8, xm + .5, y + 1.05, c.z0 + 2.4); for (let i = 0; i < 20; i += 4) put('table', { at: [xm - 2.4 + (i % 12) / 4 * 2.4, y, zm + 1 + Math.floor(i / 12) * 2.4] }); continue }
-    const long = c.z1 - c.z0 >= c.x1 - c.x0, board: [P3, P3] = long ? [[xm - 1.8, y + 1, c.z0 + .1], [xm + 1.8, y + 2.2, c.z0 + .14]] : [[c.x0 + .1, y + 1, zm - 1.8], [c.x0 + .14, y + 2.2, zm + 1.8]]; W.box(m.white, ...board[0], ...board[1])
-    put('teacher', { at: long ? [c.x1 - 1.5, y, c.z0 + 1.2] : [c.x0 + 1.2, y, c.z0 + 1.5], turn: long ? 0 : Math.PI / 2 })
-    for (let i = 0; i < l.capacity(c); i++) { const [at, turn] = l.seat(c, i); put(c.kind, { at, turn }) }
-  }
+  // ---- rooms and everything in them
+  const labels: Labels = l.cells.map(c => ({ cell: c, at: [(c.x0 + c.x1) / 2, levelY(c.floor) + .03, (c.z0 + c.z1) / 2] }))
+  buildRooms(l, m, M, g, furn)
 
   // ---- towers
   const tower = (M: Mesher, p: P2[], arcAt: P2[], top: number, from: number) => {
@@ -171,16 +148,11 @@ export function buildFaculty(l: Layout, m: Materials) {
   // ---- windows and furniture, instanced
   const win = prop([{ box: [2.1, 1.5, .1], at: [0, 0, 0], color: '#7d2f36' }]), pane = new THREE.BoxGeometry(.92, 1.3, .14)
   for (const [k, s] of Object.entries(frames)) { const t = k === 'tower', into = g[k as 'low']; into.add(many(t ? prop([{ box: [2.1, 1.5, .3], at: [0, 0, 0], color: '#23303a' }]) : win, m.props, s, false)); const p: Spot3[] = s.flatMap(q => [-.5, .5].map(o => ({ at: [q.at[0] + Math.cos(q.turn!) * o * (t ? 1.5 : 1), q.at[1], q.at[2] - Math.sin(q.turn!) * o * (t ? 1.5 : 1)] as P3, turn: q.turn, size: t ? [1.5, .85, 2.6] as P3 : [1, 1, 3] as P3 }))); into.add(many(pane, m.pane, p, false)) }
-  const wood = '#cf9f63', pale = '#ece7da', red = '#8c2f33', black = '#26282b', chair = [{ box: [.4, .04, .38], at: [0, .45, .05], color: wood }, { box: [.4, .28, .03], at: [0, .78, .26], color: wood }, { box: [.36, .43, .03], at: [0, .22, .2], color: black }] as const
-  const props: Record<string, THREE.BufferGeometry> = {
-    classroom: prop([...chair as any, { box: [.7, .04, .42], at: [0, .74, -.48], color: wood }, { box: [.6, .72, .03], at: [0, .36, -.52], color: black }]),
-    computer_lab: prop([...chair as any, { box: [.72, .04, .6], at: [0, .74, -.55], color: pale }, { box: [.03, .72, .5], at: [.33, .36, -.55], color: black }, { box: [.46, .3, .03], at: [0, 1.02, -.66], color: black }, { box: [.42, .25, .01], at: [0, 1.02, -.642], color: '#4f94d8' }, { box: [.1, .12, .1], at: [0, .82, -.67], color: black }, { box: [.4, .02, .14], at: [0, .77, -.42], color: '#3b3d40' }]),
-    science_lab: prop([{ cyl: [.16, .16, .04, 10], at: [0, .6, .08], color: wood }, { cyl: [.03, .03, .58, 5], at: [0, .3, .08], color: red }, { box: [.72, .05, .62], at: [0, .9, -.52], color: '#f7f6f1' }, { box: [.72, .05, .04], at: [0, .86, -.2], color: red }, { box: [.05, .86, .5], at: [.32, .44, -.52], color: red }, { cyl: [.04, .06, .16, 8], at: [-.18, 1, -.6], color: '#a8d0dc' }]),
-    teacher: prop([{ box: [1.5, .05, .7], at: [0, .76, 0], color: '#7a4a30' }, { box: [1.4, .7, .04], at: [0, .4, .28], color: '#7a4a30' }, { box: [.45, .5, .05], at: [0, .7, -.7], color: black }]), rug: prop([{ box: [.7, .02, 1.05], at: [0, 0, 0], color: '#1e5a4b' }, { box: [.5, .024, .8], at: [0, 0, 0], color: '#c8925a' }, { box: [.36, .028, .62], at: [0, 0, 0], color: '#22473f' }]),
-    shelf: prop([{ box: [1, 2, .4], at: [0, 1, 0], color: '#2b56a0' }, ...[.35, .8, 1.25, 1.7].map((y, i) => ({ box: [.9, .28, .06] as P3, at: [0, y, .19] as P3, color: ['#c9553f', '#e3cf9d', '#4f8a5e', '#7c6aa8'][i] }))]), table: prop([{ box: [1.6, .05, .9], at: [0, .74, 0], color: wood }, { box: [.05, .72, .7], at: [.7, .36, 0], color: black }, { box: [.05, .72, .7], at: [-.7, .36, 0], color: black }, ...[-.42, .42].flatMap(x => [-.75, .75].map(z => ({ box: [.4, .05, .4] as P3, at: [x, .45, z] as P3, color: wood })))]),
-  }
-  const doorLeaf = prop([{ box: [.96, 2.15, .05], at: [.48, 1.08, 0], color: '#f0ede4' }, { box: [.7, .8, .07], at: [.48, 1.55, 0], color: '#dcd7ca' }, { box: [.7, .7, .07], at: [.48, .55, 0], color: '#dcd7ca' }])
-  for (const k of ['low', 'mid', 'high'] as const) { g[k].add(many(doorLeaf, m.props, doors[k], false)); for (const [n, s] of Object.entries(seats[k])) g[k].add(many(props[n], m.props, s, false)) }
-  return { root, groups: g, labels, solid: Object.values(M).flatMap(q => q.solid) }
+  const lozenge = prop([{ box: [.86, .86, .36], at: [0, 0, 0], rot: [0, 0, Math.PI / 4], color: '#cdb893' }]), dark = new THREE.BoxGeometry(.68, .68, .4).rotateZ(Math.PI / 4)
+  for (const [into, s] of [[g.mid, diamonds.mid], [g.high, diamonds.high], [g.earth, walls]] as [THREE.Group, Spot3[]][]) if (s.length) into.add(many(lozenge, m.props, s, false), many(dark, m.pane, s, false))
+  // the inner face of the windows: white frame, daylight in the glass
+  const inner = prop([{ box: [2.1, 1.5, .04], at: [0, 0, .215], color: '#f0ede4' }, { box: [2.3, .05, .12], at: [0, -.77, .22], color: '#f0ede4' }]), light = new THREE.BoxGeometry(.9, 1.3, .02), small = new THREE.BoxGeometry(.66, .66, .02).rotateZ(Math.PI / 4), shift = (q: Spot3, u: number, w: number): Spot3 => ({ at: [q.at[0] + Math.cos(q.turn!) * u + Math.sin(q.turn!) * w, q.at[1], q.at[2] - Math.sin(q.turn!) * u + Math.cos(q.turn!) * w], turn: q.turn })
+  for (const k of ['low', 'mid', 'high'] as const) { const s = frames[k]; if (s.length) furn[k].add(many(inner, m.props, s, false), many(light, m.daylight, s.flatMap(q => [shift(q, -.5, .232), shift(q, .5, .232)]), false)); const d = diamonds[k]; if (d?.length) furn[k].add(many(small, m.daylight, d.map(q => shift(q, 0, .2)), false)) }
+  return { root, groups: g, furniture: furn, labels, solid: Object.values(M).flatMap(q => q.solid) }
 }
 export type FacultyModel = ReturnType<typeof buildFaculty>

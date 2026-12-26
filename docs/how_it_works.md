@@ -109,7 +109,7 @@ Every student must be able to explain every part.
 - One file, opened by a double click, with no internet and no installation. Written in TypeScript with three.js.
 - `web/src/sim` is the same simulator as `model.py`. `web/test/parity.test.ts` checks that both give the same numbers for the same seed. **Why write it twice?** Python does not run in a page, and the visitor must be able to change an input and see the new day at once.
 - `web/src/three` draws the building: walls, floors, furniture and garden from code, no photographs. Thousands of students are drawn as copies of one figure (instancing), which keeps it fast.
-- **What is exact?** Outline, blocks, floors, services, number of rooms. **What is drawn?** Heights, furniture, trees, and the place of each room inside its block. The results do not depend on them.
+- **What is exact?** Outline, blocks, floors, services, number of rooms. **What is drawn?** Heights, furniture, trees, and the place of each room inside its block. The results do not depend on them. Teachers, kiosk sellers and clerks are drawn, not simulated and not counted. People pass a door one after another in the picture and walk to their seat; the simulator counts them as present from the start of the stay. The time for this is taken from the stay in the drawing only.
 - **Where is the agronomy building?** It is in the simulation, not in the drawing. Its students leave by the main stairs.
 - To rebuild it: `make site` (needs Node.js).
 
