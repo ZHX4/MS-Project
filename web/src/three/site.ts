@@ -89,6 +89,9 @@ export function buildSite(m: Materials, fine: boolean) {
   for (const [x, z, s] of PALMS) plant(palms, x, 0, z, s); for (const [x, z, s] of THUJAS) plant(bush, x, 0, z, s); for (const [x, z, s] of CORNER_TREES) plant(tree, x, 0, z, s)
   for (const [x0, z0, x1, z1, n] of [[77, 65.6, 107, 71.4, 58], [108.5, 54.4, 142, 58.8, 46], [54, 40, 62, 60, 8], [112, 68, 124, 84, 7], [62, 32, 82, 40, 8]]) for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (BEDS.some(b => inside([x, z], b)) && free(palms, x, z, .8) && free(bush, x, z, 1) && free(small, x, z, .9)) plant(small, x, 0, z, .45 + r() * .45) }
   for (const [x, z] of [[105, 64.9], [106.3, 65.4], [104.4, 65.9]]) plant(red, x, 0, z, 1)
+  for (const [x, z] of [[154.1, 129.4], [161.9, 129.4], [169, 134.4], [177.4, 131]]) for (const s of [-.24, .02, .26]) plant(small, x + s, SQUARE + .42, z, .85 + r() * .25)
+  // curb of cream rings between the square and the trees, with the hedge behind it
+  const curb: Spot3[] = []; for (let z = 128.7; z < 137.9; z += .46) { curb.push({ at: [147.75, SQUARE + .2, z] }); hedge.push({ at: [146.2, SQUARE - .05, z], turn: r() * 6, size: .8 + r() * .25 }) } root.add(many(prop([{ ring: [.16, .065, 12], at: [0, 0, 0], rot: [0, Math.PI / 2, 0], color: '#e2cda4' }]), m.props, curb))
   const out = (l: Spot3[], x: number, z: number, s: number) => plant(l, x, terrainY(x, z) - .05, z, s)
   for (let x = 90; x < 128; x += 4) out(tree, x + r() * 2, -5 - r() * 2, .8 + r() * .4)
   for (let i = 0; i < 26; i++) { const a = -1.45 + i / 25 * 1.75; out(i % 3 ? pine : tree, 180 + 29 * Math.cos(a) + r() * 3, 40 + 32 * Math.sin(a) + r() * 3, .8 + r() * .5) }
