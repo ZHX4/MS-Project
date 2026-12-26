@@ -104,10 +104,13 @@ export class Layout {
   }
 }
 
-/** Heights of the way from the street to the square: the main stairs. */
+/** The square lies five steps below the entrance; the main stairs go down from it to the street. */
+export const SQUARE = -.8
 export function groundY(x: number, z: number) {
-  if (z <= 137) return 0
-  return z >= 152 ? STREET : STREET * (z - 137) / 15
+  if (z <= 125.6) return x > 145 && x < 171.6 ? 0 : SQUARE
+  if (z <= 128.1) return x > 145 && x < 171.6 ? SQUARE * (z - 125.6) / 2.5 : SQUARE
+  if (z <= 137) return SQUARE
+  return z >= 152 ? STREET : SQUARE + (STREET - SQUARE) * (z - 137) / 15
 }
 
 /** The way between two spots as points in 3D, following the corridors that the simulator uses. */
@@ -132,7 +135,9 @@ export function path(l: Layout, B: Building, a: number, b: number, garden: P2 = 
     const outside = (k: string) => ['street', 'plaza', 'agronomy'].includes(k)
     if (!(from && out.length && g === legs[0] && ['a', 'f'].includes(from.block))) push(node(g.from[0]), outside(g.from[0]) ? groundY(...node(g.from[0])) : 0)
     if (g.link === 'street-plaza') for (const z of g.from[0] === 'street' ? [152, 137] : [137, 152]) push([157, z], groundY(157, z))
+    if (g.link === 'plaza-hall') for (const z of g.from[0] === 'plaza' ? [128.1, 125.6] : []) push([164.6, z], groundY(164.6, z))
     for (const v of via) push(v, outside(g.from[0]) || outside(g.to[0]) ? groundY(...v) : 0)
+    if (g.link === 'plaza-hall' && g.to[0] === 'plaza') for (const z of [125.6, 128.1]) push([164.6, z], groundY(164.6, z))
     if (!(to && g === legs[legs.length - 1] && ['a', 'f'].includes(to.block))) push(node(g.to[0]), outside(g.to[0]) ? groundY(...node(g.to[0])) : 0)
   }
   if (to) { for (const h of to.hall) push(h, levelY(to.floor)); push(to.door, levelY(to.floor)) }

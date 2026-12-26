@@ -21,6 +21,13 @@ function figure(woman: boolean) {
   for (const [i, q] of pieces.entries()) { const n = (q.box ? new THREE.BoxGeometry() : q.cyl ? new THREE.CylinderGeometry(1, 1, 1, q.cyl[3]) : new THREE.IcosahedronGeometry(1, q.ball![1])).attributes.position.count; for (let j = 0; j < n; j++, k++) part.push(limb[i]) }
   g.setAttribute('limb', new THREE.Float32BufferAttribute(part, 1)); return g
 }
+/** The same person with 50 triangles, for the distance. */
+function small(woman: boolean) {
+  const limb: number[] = [], pieces: Piece[] = [], add = (l: number, q: Piece) => { pieces.push(q); for (let j = 0; j < 24; j++) limb.push(l) }, top = '#ff0000', low = '#00ff00', scarf = '#0000ff'
+  if (woman) add(5, { box: [.42, .82, .36], at: [0, .5, 0], color: low }); else for (const s of [-1, 1]) add(s < 0 ? 1 : 2, { box: [.14, .84, .15], at: [s * .09, .44, 0], color: low })
+  add(0, { box: [.46, .56, .24], at: [0, 1.14, 0], color: top }); add(0, { box: [.2, .24, .2], at: [0, 1.58, .01], color: woman ? scarf : '#1d1714' }); add(0, { box: [.15, .17, .05], at: [0, 1.57, -.1], color: '#c89a78' })
+  const g = prop(pieces); g.setAttribute('limb', new THREE.Float32BufferAttribute(limb, 1)); return g
+}
 /** Moves the limbs in the vertex shader, so that thousands of people cost two draw calls. */
 function material() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 })
@@ -29,7 +36,7 @@ function material() {
       attribute float limb; attribute vec4 act; attribute vec3 cTop; attribute vec3 cLow; attribute vec3 cHead;
       void pose(inout vec3 p, inout vec3 n) {
         float walk = step(act.x, .5), sit = step(1.5, act.x), swing = sin(act.y * 6.2832) * walk;
-        if (limb > .5 && limb < 2.5) { float a = (limb < 1.5 ? swing : -swing) * .55, y = ${HIP.toFixed(2)} - p.y, c = cos(a), s = sin(a), z = p.z; if (y > .42 && walk > .5) { z += max(0., -a) * (y - .42) * .9; }
+        if (limb > .5 && limb < 2.5) { float a = (limb < 1.5 ? swing : -swing) * act.w, y = ${HIP.toFixed(2)} - p.y, c = cos(a), s = sin(a), z = p.z; if (y > .42 && walk > .5) { z += max(0., -a) * (y - .42) * .9; }
           if (sit > .5) { float t = max(y, 0.); p.z = z - min(t, .42) + (t > .42 ? 0. : p.z * .0); p.y = ${HIP.toFixed(2)} - max(t - .42, 0.) + (t < .42 ? z : 0.); }
           else { p.y = ${HIP.toFixed(2)} - (y * c - z * s); p.z = z * c + y * s * -1.; } }
         else if (limb > 2.5 && limb < 4.5) { float a = (limb < 3.5 ? -swing : swing) * .5 - sit * .75, y = 1.38 - p.y, c = cos(a), s = sin(a), z = p.z; p.y = 1.38 - (y * c - z * s); p.z = z * c - y * s * -1. * (sit > .5 ? 1. : -1.) * (sit > .5 ? 1. : 1.); }
@@ -50,8 +57,8 @@ export class People {
   private ways = new Map<number, Way>(); private seat = new Int16Array(0); private at = new Uint32Array(0); private side = new Float32Array(0); private benches: [number, number, number][]; private lawn: P2[] = []
   day?: Day; private tmp: Pose = { x: 0, y: 0, z: 0, turn: 0, posture: 0, phase: 0, spot: 0, to: 0, shown: false }; private prev = { ...this.tmp }
   constructor(private layout: Layout, private building: Building, private f: Faculty, benches: Spot3[], private limit: number) {
-    const mat = material(); this.who = [new Int32Array(limit), new Int32Array(limit)]
-    this.meshes = [true, false].map(w => { const o = new THREE.InstancedMesh(figure(w), mat, limit); o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o })
+    const mat = material(); this.who = [0, 1, 2, 3].map(() => new Int32Array(limit))
+    this.meshes = [figure(true), figure(false), small(true), small(false)].map(q => { const o = new THREE.InstancedMesh(q, mat, limit); o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o })
     const attr = (o: THREE.InstancedMesh, n: string, k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(limit * k), k); a.setUsage(THREE.DynamicDrawUsage); o.geometry.setAttribute(n, a); return a }
     this.act = this.meshes.map(o => attr(o, 'act', 4)); this.colors = this.meshes.map(o => ['cTop', 'cLow', 'cHead'].map(n => attr(o, n, 3)))
     this.shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.36, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#141414', transparent: true, opacity: .26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), limit); this.shadow.frustumCulled = false; this.shadow.count = 0
@@ -106,22 +113,22 @@ export class People {
   private blend(o: Pose, v: Pose, k: number) { o.x = v.x + (o.x - v.x) * k; o.y = v.y + (o.y - v.y) * k; o.z = v.z + (o.z - v.z) * k; if (o.posture !== 0) o.posture = k < .9 ? 0 : o.posture }
 
   /** Places everybody who can be seen from the chosen view. */
-  update(t: number, view: FloorView, eye: THREE.Vector3, inside: boolean, follow = -1) {
-    const d = this.day; if (!d) return; const n = [0, 0], M = this.meshes.map(m => m.instanceMatrix.array as Float32Array), A = this.act.map(a => a.array as Float32Array), C = this.colors.map(c => c.map(a => a.array as Float32Array)); let shadows = 0; const S = this.shadow.instanceMatrix.array as Float32Array; let visible = 0
+  update(t: number, view: FloorView, eye: THREE.Vector3, inside: boolean, follow = -1, gait = -1) {
+    const d = this.day; if (!d) return; const n = [0, 0, 0, 0], ex = eye.x, ey = eye.y, ez = eye.z, M = this.meshes.map(m => m.instanceMatrix.array as Float32Array), A = this.act.map(a => a.array as Float32Array), C = this.colors.map(c => c.map(a => a.array as Float32Array)); let shadows = 0; const S = this.shadow.instanceMatrix.array as Float32Array; let visible = 0
     for (let i = 0; i < d.students; i++) {
       if (d.start[i] === d.start[i + 1]) continue
       const o = this.pose(i, t); if (!o.shown) continue; visible++
       if (i !== follow && !this.seen(o, view, inside)) continue
-      const g = d.woman[i] ? 0 : 1, k = n[g]; if (k >= this.limit) continue; n[g]++; this.who[g][k] = i
+      const man = d.woman[i] ? 0 : 1, rx = o.x - ORIGIN[0] - ex, rz = o.z - ORIGIN[1] - ez, far = rx * rx + rz * rz + (o.y - ey) ** 2 > 3600 ? 2 : 0, g = man + far, k = n[g]; if (k >= this.limit) continue; n[g]++; this.who[g][k] = i
       const c = Math.cos(o.turn), s = Math.sin(o.turn), x = o.x - ORIGIN[0], z = o.z - ORIGIN[1], q = k * 16, m = M[g], size = .93 + (this.look[0][i] % 7) * .02
       m[q] = c; m[q + 1] = 0; m[q + 2] = -s; m[q + 3] = 0; m[q + 4] = 0; m[q + 5] = 1; m[q + 6] = 0; m[q + 7] = 0; m[q + 8] = s; m[q + 9] = 0; m[q + 10] = c; m[q + 11] = 0; m[q + 12] = x; m[q + 13] = o.y + .02; m[q + 14] = z; m[q + 15] = 1
-      A[g][k * 4] = o.posture; A[g][k * 4 + 1] = o.phase % 1; A[g][k * 4 + 2] = g ? size : size * .95
-      const [a, b, h] = g ? [TOPC[this.look[0][i] % TOPC.length], TROUSERC[this.look[1][i] % TROUSERC.length], BAGC[this.look[2][i] % BAGC.length]] : [GOWNC[this.look[0][i] % GOWNC.length], this.look[1][i] % 3 ? GOWNC[this.look[0][i] % GOWNC.length] : TROUSERC[this.look[1][i] % TROUSERC.length], SCARFC[this.look[2][i] % SCARFC.length]]
+      A[g][k * 4] = o.posture; A[g][k * 4 + 1] = (gait < 0 ? o.phase : gait + this.side[i]) % 1; A[g][k * 4 + 2] = man ? size : size * .95; A[g][k * 4 + 3] = man ? .52 : .26
+      const [a, b, h] = man ? [TOPC[this.look[0][i] % TOPC.length], TROUSERC[this.look[1][i] % TROUSERC.length], BAGC[this.look[2][i] % BAGC.length]] : [GOWNC[this.look[0][i] % GOWNC.length], this.look[1][i] % 3 ? GOWNC[this.look[0][i] % GOWNC.length] : TROUSERC[this.look[1][i] % TROUSERC.length], SCARFC[this.look[2][i] % SCARFC.length]]
       C[g][0].set(a, k * 3); C[g][1].set(b, k * 3); C[g][2].set(h, k * 3)
       if (o.posture < 2) { const e = shadows++ * 16; S[e] = S[e + 5] = S[e + 10] = S[e + 15] = 1; S[e + 12] = x; S[e + 13] = o.y + .035; S[e + 14] = z }
     }
     this.meshes.forEach((m, g) => { m.count = n[g]; for (const a of [m.instanceMatrix, this.act[g], ...this.colors[g]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n[g] * a.itemSize); a.needsUpdate = true } }); this.shadow.count = shadows; this.shadow.instanceMatrix.clearUpdateRanges(); this.shadow.instanceMatrix.addUpdateRange(0, shadows * 16); this.shadow.instanceMatrix.needsUpdate = true
-    this.visible = n[0] + n[1]; this.total = visible; void eye
+    this.visible = n[0] + n[1] + n[2] + n[3]; this.total = visible
   }
   private seen(o: Pose, view: FloorView, inside: boolean) {
     const open = o.y < .5 && (o.z > 109.5 && o.x > 145 || (o.x > 45 && o.x < 158 && o.spot === SPOT.garden && o.to < 0) || (o.x > 48 && o.x < 157 && o.z > 27 && o.z < 99 && this.inGarden([o.x, o.z])))

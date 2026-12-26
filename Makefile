@@ -20,6 +20,10 @@ docs:
 	cd slides && latexmk -pdf -interaction=nonstopmode slides.tex
 test:
 	$(PY) -m pytest -q
+	cd web && npm test
+site:            ## needs Node.js; the built page is in site/index.html
+	$(PY) scripts/export_web.py
+	cd web && npm ci && npm run build
 demo:
-	$(PY) -m streamlit run app/app.py
-.PHONY: all setup data results jmt figures docs test demo
+	$(PY) -m webbrowser -t "file://$(CURDIR)/site/index.html"
+.PHONY: all setup data results jmt figures docs test site demo

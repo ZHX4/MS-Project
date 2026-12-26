@@ -4,6 +4,8 @@ import { ORIGIN, type P2, type P3 } from './layout'
 
 /** Collects quads and boxes per material and turns them into one mesh each, so that a floor costs a few draw calls. */
 export class Mesher {
+  /** Walls that stop a visitor who walks: x0, z0, x1, z1, bottom, top. */
+  solid: number[][] = []; open = new Set<THREE.Material>()
   private parts = new Map<THREE.Material, { p: number[]; n: number[]; uv: number[]; i: number[] }>()
   private get(m: THREE.Material) { let g = this.parts.get(m); if (!g) this.parts.set(m, g = { p: [], n: [], uv: [], i: [] }); return g }
   /** Quad a-b-c-d, counter-clockwise seen from the front; texture coordinates are metres. */
@@ -23,6 +25,7 @@ export class Mesher {
   /** A wall of thickness t along a-b. */
   wall(m: THREE.Material, a: P2, b: P2, y0: number, y1: number, t = .3, top = m, inner = m) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .01) return
+    if (y1 - y0 > .8 && !this.open.has(m)) this.solid.push([...a, ...b, y0, y1])
     const nx = (b[1] - a[1]) / l * t / 2, nz = -(b[0] - a[0]) / l * t / 2, q = (p: P2, s: number, y: number): P3 => [p[0] + s * nx, y, p[1] + s * nz], uv = [0, y0, l, y0, l, y1, 0, y1]
     this.quad(m, q(b, 1, y0), q(a, 1, y0), q(a, 1, y1), q(b, 1, y1), uv); this.quad(inner, q(a, -1, y0), q(b, -1, y0), q(b, -1, y1), q(a, -1, y1), uv)
     this.quad(top, q(a, -1, y1), q(b, -1, y1), q(b, 1, y1), q(a, 1, y1)); this.quad(m, q(a, 1, y0), q(a, -1, y0), q(a, -1, y1), q(a, 1, y1)); this.quad(m, q(b, -1, y0), q(b, 1, y0), q(b, 1, y1), q(b, -1, y1))
