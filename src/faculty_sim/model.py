@@ -91,23 +91,26 @@ def nhpp(g, pieces):
 
 
 # ---------------------------------------------------------------- Model B
-def simulate_brief(seed, k=0, scale=1.0, labs=3, counters=None):
+def simulate_brief(seed, k=0, scale=1.0, labs=3, counters=None, vary=None):
+    """One day of the brief's faculty.  vary = factors applied to one input: caf_rate, caf_service, lab_rate, lab_session, stay."""
+    x = dict(caf_rate=1.0, caf_service=1.0, lab_rate=1.0, lab_session=1.0, stay=1.0) | (vary or {})
     g, env = stream(seed, k), simpy.Environment(START); tally = Tally()
     P, states = [V.sampler(r) for r in PARAMS["markov"]["P"]], ["class", "lab", "library", "cafeteria", "outdoor"]
     caf, pr = SV["cafeteria"], SV["printer"]
     seats = {"class": sum(B["rooms"][x]["n"] * B["rooms"][x]["seats"] for x in ("amphi", "classroom")), "lab": labs * B["rooms"]["lab"]["seats"],
              "library": B["rooms"]["library"]["seats"]}
-    here, turned = defaultdict(int), defaultdict(int); count = dict(entered=0, left=0)
+    here, turned, tried = defaultdict(int), defaultdict(int), defaultdict(int); count = dict(entered=0, left=0)
     windows = B["sessions"]["value"]
     in_session = lambda t: any(a <= t < b for a, b in windows)
 
     def student():
         count["entered"] += 1; tally.add("present", env.now, 1)
         stay = max(V.normal(g, B["stay_h"]["mean"], B["stay_h"]["sd"]), B["stay_h"]["min"]) * 60
-        out, s = env.now + stay, 4
+        out, s = env.now + stay * x["stay"], 4
         while env.now < out:
             s = P[s](g); loc = states[s]
             if loc == "class" and not in_session(env.now): loc = "outdoor"      # rooms are empty during the breaks
+            tried[loc] += 1
             if loc in seats and here[loc] >= seats[loc]: turned[loc] += 1; loc = "outdoor"
             here[loc] += 1; tally.add(loc, env.now, 1)
             yield env.timeout(min(30, out - env.now))
@@ -127,15 +130,15 @@ def simulate_brief(seed, k=0, scale=1.0, labs=3, counters=None):
 
     p0, p1 = caf["peak"]
     env.process(source())
-    env.process(feed(cafeteria, [(START, p0, caf["rate_off"] * scale), (p0, p1, caf["rate_peak"] * scale), (p1, END, caf["rate_off"] * scale)], caf["mean_service"]))
+    env.process(feed(cafeteria, [(a, b, l * scale * x["caf_rate"]) for a, b, l in ((START, p0, caf["rate_off"]), (p0, p1, caf["rate_peak"]), (p1, END, caf["rate_off"]))], caf["mean_service"] * x["caf_service"]))
     env.process(feed(printer, [(START, END, pr["rate"] * scale)], pr["mean_service"]))
-    env.process(feed(lab_use, [(START, END, SV["free_labs"]["rate"] * scale)], SV["free_labs"]["mean_session"]))
+    env.process(feed(lab_use, [(START, END, SV["free_labs"]["rate"] * scale * x["lab_rate"])], SV["free_labs"]["mean_session"] * x["lab_session"]))
     env.run(until=END)
     peak = [w for w, l in zip(cafeteria.waits, cafeteria.log) if p0 <= l[0] < p1]
     present = tally.series("present")
     kpi = dict(peak_present=float(present.max()), caf_wait=_mean(peak), caf_p95=_p95(peak), caf_max_queue=cafeteria.max_q,
                print_wait=_mean(printer.waits), print_loss=printer.rejected / max(len(printer.arrivals), 1), lab_loss=lab_use.rejected / max(len(lab_use.arrivals), 1),
-               library_full=turned["library"])
+               library_full=turned["library"], lab_full=turned["lab"] / max(tried["lab"], 1), lab_busy=sum(min(e, END) - s for _, s, e in lab_use.log) / ((END - START) * labs * 30))
     return dict(kpi=kpi, caf_log=cafeteria.log, print_log=printer.log, present=present, occupancy={s: tally.series(s) for s in states}, entered=count["entered"], left=count["left"],
                 still_present=count["entered"] - count["left"])
 

@@ -33,7 +33,7 @@ def main():
         R = lambda n: json.loads((ROOT / f"results/{n}.json").read_text(encoding="utf-8")); base = R("base"); c = R("co2")
         air = {k: dict(n=len(x), closed=float(np.mean([y["closed"] > 1000 for y in x])), open=float(np.mean([y["open"] > 1000 for y in x])), q90=float(np.percentile([y["q_min"] for y in x], 90))) for k in ("amphi", "classroom", "computer_lab", "science_lab") for x in [[y for y in c["rooms"] if y["kind"] == k]]}
         save("results", rounded(dict(base={d: {k: base[d][k] for k in ("kpi", "present", "occ", "door", "moves", "lunch", "agronomy", "links")} for d in base}, scenarios=R("scenarios"), sensitivity=R("sensitivity"), early=R("early"), kiosk=R("kiosk"), validation=R("validation"), jmt=R("jmt"),
-                                     brief={k: R("brief")[k] for k in ("kpi", "present")}, reconstruction=R("reconstruction"), air=air), 4))
+                                     brief={k: R("brief")[k] for k in ("kpi", "present", "queue", "occ")} | dict(study=R("brief_study")), reconstruction=R("reconstruction"), air=air), 4))
         rows = []
         def walk(node, path, src, why):
             if isinstance(node, dict):

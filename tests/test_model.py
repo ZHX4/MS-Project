@@ -107,3 +107,10 @@ def test_brief_model_arrivals_follow_lambda():
 
 def test_same_seed_same_day():
     a, b = (M.simulate_day("Mon", seed=9)["kpi"] for _ in range(2)); assert a == b
+
+
+def test_brief_faculty_reacts_in_the_expected_direction():
+    mean = lambda key, **o: np.mean([M.simulate_brief(5, k, **o)["kpi"][key] for k in range(20)])
+    assert mean("caf_wait", counters=4) < mean("caf_wait") < mean("caf_wait", vary={"caf_service": 1.2})
+    assert mean("lab_full", labs=2) > mean("lab_full") > mean("lab_full", vary={"stay": .8})
+    assert M.simulate_brief(5, 0)["kpi"] == M.simulate_brief(5, 0, vary={"caf_rate": 1.0})["kpi"]

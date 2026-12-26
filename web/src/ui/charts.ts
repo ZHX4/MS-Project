@@ -1,7 +1,7 @@
 import { clock, h, whole } from './dom'
 const NS = 'http://www.w3.org/2000/svg'
 export function s(tag: string, a: Record<string, any> = {}, ...kids: (Node | string)[]) { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, String(v)); e.append(...kids); return e as SVGElement }
-export const BLUE = '#1f63b0', OCHRE = '#c07a1e', INK = '#12283d', SOFT = '#53677a', GRID = '#d5dcdf'
+export const BLUE = '#1f63b0', OCHRE = '#c07a1e', GREEN = '#1e8a6b', BRICK = '#a03a26', INK = '#12283d', SOFT = '#53677a', GRID = '#d5dcdf'
 /** Draws again when the width changes. */
 function live(draw: (w: number) => SVGElement, height: number) { const box = h('div.chart', { style: `min-height:${height}px` }), go = () => { const w = box.clientWidth; if (w > 40 && w !== last) { last = w; box.querySelector('svg')?.remove(); box.prepend(draw(w)) } }; let last = 0; new ResizeObserver(go).observe(box); return box }
 export function nice(max: number, n = 4) { const r = max / n, p = 10 ** Math.floor(Math.log10(r || 1)), st = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= r)!; return Array.from({ length: Math.floor(max / st + 1e-6) + 1 }, (_, i) => i * st) }
@@ -9,15 +9,15 @@ export const path = (y: ArrayLike<number>, X: (i: number) => number, Y: (v: numb
 
 export type Series = { name: string; y: ArrayLike<number>; color: string }
 /** Lines over the day with a crosshair. */
-export function dayLines(series: Series[], every: number, height = 230, unit = 'people', start = 450) {
+export function dayLines(series: Series[], every: number, height = 230, unit = 'people', start = 450, digits = 0) {
   const n = series[0].y.length, max = Math.max(...series.flatMap(q => Array.from(q.y))) * 1.06 || 1, tip = h('div.tip', { hidden: true })
   const box = live(w => {
     const L = 46, R = 12, T = 12, B = 26, X = (i: number) => L + i / (n - 1) * (w - L - R), Y = (v: number) => height - B - v / max * (height - T - B), g = s('svg', { width: w, height, role: 'img', 'aria-label': series.map(q => q.name).join(', ') + ' over the day' })
-    for (const v of nice(max)) g.append(s('line', { x1: L, x2: w - R, y1: Y(v), y2: Y(v), stroke: GRID }), s('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, whole(v)))
+    for (const v of nice(max)) g.append(s('line', { x1: L, x2: w - R, y1: Y(v), y2: Y(v), stroke: GRID }), s('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, digits ? v.toFixed(digits) : whole(v)))
     for (let m = 480; m <= 1080; m += w < 480 ? 120 : 60) g.append(s('text', { x: X((m - start) / every), y: height - 6, 'text-anchor': 'middle' }, String(m / 60)))
     for (const q of series) g.append(s('path', { d: path(q.y, X, Y), fill: 'none', stroke: q.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }))
     const line = s('line', { y1: T, y2: height - B, stroke: INK, 'stroke-width': 1, visibility: 'hidden' }); g.append(line)
-    g.addEventListener('pointermove', e => { const i = Math.min(n - 1, Math.max(0, Math.round(((e as PointerEvent).offsetX - L) / (w - L - R) * (n - 1)))), x = X(i); line.setAttribute('x1', String(x)); line.setAttribute('x2', String(x)); line.setAttribute('visibility', 'visible'); tip.hidden = false; tip.style.left = `${Math.min(w - 170, x + 10)}px`; tip.replaceChildren(h('b', {}, clock(start + i * every)), ...series.map(q => h('div', {}, h('i', { style: `background:${q.color}` }), `${q.name}: ${whole(q.y[i])}`))) })
+    g.addEventListener('pointermove', e => { const i = Math.min(n - 1, Math.max(0, Math.round(((e as PointerEvent).offsetX - L) / (w - L - R) * (n - 1)))), x = X(i); line.setAttribute('x1', String(x)); line.setAttribute('x2', String(x)); line.setAttribute('visibility', 'visible'); tip.hidden = false; tip.style.left = `${Math.min(w - 170, x + 10)}px`; tip.replaceChildren(h('b', {}, clock(start + i * every)), ...series.map(q => h('div', {}, h('i', { style: `background:${q.color}` }), `${q.name}: ${digits ? q.y[i].toFixed(digits) : whole(q.y[i])}`))) })
     g.addEventListener('pointerleave', () => { tip.hidden = true; line.setAttribute('visibility', 'hidden') }); return g
   }, height)
   box.append(tip); return h('figure', {}, series.length > 1 && legend(series), box, h('figcaption', {}, `Hour of the day. Vertical axis: ${unit}.`))

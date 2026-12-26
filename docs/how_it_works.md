@@ -74,6 +74,7 @@ Every student must be able to explain every part.
 - **Why no Markov chain in Model D?** The chain of the brief has a large library and a cafeteria. The real faculty has neither this semester. The chain is used in Model B.
 - **Why no free computers and no printer in Model D?** We do not know the rules, so we do not guess.
 - **`early`?** Classes may end some minutes before time. We use it to check that the result does not need punctual teachers.
+- **What changes the cafeteria and the labs most (Model B)?** The service time: 20% more brings the wait at noon from 1.2 to 4.0 minutes, because three counters are then almost always busy. For the labs, the time students stay. A fourth counter brings the wait to 0.2 minutes; closing one lab raises the students who find the labs full from 39% to 58%.
 - **Non-homogeneous Poisson?** The rate is constant on each piece, and the exponential has no memory, so we restart at each boundary.
 - **Conservation?** entered = left + present, checked by the tests.
 

@@ -4,7 +4,7 @@ import { roomColor } from '../three/tint'
 import inputs from '../data/inputs.json'
 import results from '../data/results.json'
 import { DAYS, KIND, type App } from './app'
-import { BLUE, curve, dayLines, dots, OCHRE, stacked, tornado } from './charts'
+import { BLUE, curve, dayLines, dots, GREEN, OCHRE, BRICK, stacked, tornado } from './charts'
 import { choice, clock, h, select, slider, table, whole } from './dom'
 
 const R = results as any, KEY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu']
@@ -12,6 +12,7 @@ const M: [string, string, number][] = [['link10', 'People in the busiest corrido
 const say = (v: number, d: number) => d ? v.toFixed(d) : whole(v), plus = (v: number, d: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + say(Math.abs(v), d)
 
 function resultsPage(app: App) {
+  const SEATS: Record<string, number> = {}; for (const [r, k] of app.f.rooms) if (app.f.building.rooms[r] && app.f.building.rooms[r][0] !== 'agronomy') SEATS[k] = (SEATS[k] ?? 0) + (app.f.seats as Record<string, number>)[k]
   let day = app.dayIndex, m = 'link10'; const body = h('div'), draw = () => {
     const D = R.scenarios.days[KEY[day]], [, name, d] = M.find(x => x[0] === m)!, names = Object.keys(D).filter(n => n !== 'Base'), base = D.Base.kpi[m][0], rows = names.map(n => ({ name: n, d: D[n].diff[m][0], e: D[n].diff[m][1], text: `${plus(D[n].diff[m][0], d)} ± ${say(D[n].diff[m][1], d)}` }))
     const off = D['15 min offset for half'].kpi.link10[0], S = R.sensitivity, b0 = S.base[m], sens = Object.keys(S).filter(n => n !== 'base').map(n => ({ name: n, a: S[n]['0.8'][m] - b0, b: S[n]['1.2'][m] - b0 })).sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b)), B = R.base[KEY[day]], L = R.scenarios.rooms.labs
@@ -19,6 +20,7 @@ function resultsPage(app: App) {
       h('p', {}, `On ${DAYS[day]} the busiest corridor takes ${whole(D.Base.kpi.link10[0])} people in ten minutes. If half of the students start 15 minutes later, it takes ${whole(off)}.`),
       h('h2', {}, 'Six changes, compared with today'), h('p.note', {}, `${name}. Today: ${say(base, d)}.`), dots(rows, 'Difference from today, with 95% confidence intervals from 20 pairs of simulated days.'),
       h('h2', {}, 'Why the corridors fill up'), h('p', {}, 'The timetable has no break between two sessions. Everybody who changes room walks at the same minute.'), dayLines([{ name: 'Walks started', y: B.moves, color: BLUE }, { name: 'Through the doors', y: B.door, color: OCHRE }], 5, 230, 'people in 5 minutes, mean of 30 simulated days'),
+      h('h2', {}, 'How full each type of room is'), dayLines(([['amphi', 'Amphitheatres', BLUE], ['classroom', 'Classrooms', OCHRE], ['computer_lab', 'Computer labs', GREEN], ['science_lab', 'Science labs', BRICK]] as const).map(([k, n, c]) => ({ name: n, y: B.occ[k].map((v: number) => v / SEATS[k] * 100), color: c })), 5, 230, '% of all seats of that type taken in the main building, mean of 30 simulated days. Numbers of seats are assumed'),
       h('h2', {}, 'Which assumptions matter'), h('p', {}, 'We could not measure on campus. Each assumed input is moved by 20% to see how much the answer depends on it. This test is for Sunday.'), tornado(sens, `Change of: ${name.toLowerCase()}.`, v => plus(v, d)),
       h('div.two', {}, h('div', {}, h('h2', {}, 'If computer labs close'), stacked(Object.keys(L).map(k => ({ name: k, a: L[k][1], b: L[k][0] - L[k][1] })), ['Moved to a free lab', 'Left without a lab'], 'Weekly sessions touched when 1 to 6 labs close, the busiest first.')),
         h('div', {}, h('h2', {}, 'The kiosk is a guess'), table(['Students who buy', '1 seller', '2', '3', '4'], Object.entries(R.kiosk as Record<string, any>).map(([p, v]) => [`${Math.round(+p * 100)}%`, ...['1', '2', '3', '4'].map(c => v[c].kiosk_wait[0].toFixed(1))]), [1, 2, 3, 4]), h('p.note', {}, 'Mean wait in minutes on a Sunday. We do not know the real number of customers or sellers, so read this table as a range.')))) }
@@ -37,6 +39,14 @@ function airPage(app: App) {
     h('h2', {}, 'The whole week'), table(['Rooms', 'Sessions', 'Above 1000 ppm, closed', 'Above 1000 ppm, ventilated', 'Air needed by 9 sessions of 10'], Object.entries(A as Record<string, any>).map(([k, a]) => [`${KIND[k]}s`, whole(a.n), `${Math.round(a.closed * 100)}%`, `${Math.round(a.open * 100)}%`, `${whole(a.q90)} m³/h`]), [1, 2, 3, 4])]
 }
 
+/** Queues, scenarios and sensitivities of the default faculty of the brief. */
+function briefFaculty() {
+  const Q = R.brief, S = Q.study as Record<string, any>, w = (k: string) => `${S[k].caf_wait[0].toFixed(2)} ± ${S[k].caf_wait[1].toFixed(2)}`, l = (k: string) => `${Math.round(S[k].lab_full[0] * 100)}%`, names = [...new Set(Object.keys(S).filter(k => k.includes('|')).map(k => k.split('|')[0]))]
+  return [h('h2', {}, 'A day in the brief’s faculty'), h('p', {}, '1,200 students, three cafeteria counters, one printer and three computer labs. The cafeteria queue forms between 11:30 and 13:30.'), dayLines([{ name: 'Waiting at the cafeteria', y: Q.queue.caf, color: BLUE }, { name: 'Waiting at the printer', y: Q.queue.print, color: OCHRE }], 5, 210, 'students waiting, mean of 30 simulated days', 450, 1),
+    h('p.note', {}, 'Below: mean wait at the cafeteria at noon, and share of the students going to a lab who find it full. Mean of 200 simulated days, with 95% confidence intervals.'),
+    table(['Change', 'Cafeteria wait (min)', 'Labs full'], [['Default values', w('Base'), l('Base')], ...['+20% students', 'One lab closed', 'One more cafeteria counter'].map(k => [k, w(k), l(k)]), ...names.flatMap(n => ['0.8', '1.2'].map(f => [`${n}, ${f === '0.8' ? '20% less' : '20% more'}`, w(`${n}|${f}`), l(`${n}|${f}`)]))], [1, 2])]
+}
+
 function theoryPage() {
   const V = R.validation, N: Record<string, string> = { 'mm3.Wq': 'Cafeteria: mean wait (min)', 'mm3.p_wait': 'Cafeteria: probability of waiting', 'mm3.rho': 'Cafeteria: share of time counters are busy', 'mm3.Lq': 'Cafeteria: people in the queue', 'mm1k.loss': 'Printer: share of jobs refused', 'mm1k.Wq': 'Printer: mean wait (min)', 'mm1k.util': 'Printer: share of time busy', 'mm1k.X': 'Printer: jobs per minute', 'erlang.loss': '30 computers: share of students refused' }
   const J: Record<string, string> = { cafeteria: 'Cafeteria', printer: 'Printer', computers_30: '30 computers' }, U: Record<string, string> = { 'Queue Time': 'mean wait (min)', Utilization: 'share of time busy', Throughput: 'customers per minute', 'Number of Customers': 'people waiting or served', 'Drop Rate': 'refused per minute' }
@@ -44,7 +54,7 @@ function theoryPage() {
   const ok = Object.values(V as Record<string, any>).filter(x => x.inside).length
   return [h('h1', {}, 'Does the simulator agree with theory'), h('p', {}, 'This check uses the default faculty of the project brief, which has a cafeteria and a printer. Queue formulas give the exact answer there, so any error in the simulator would show.'),
     h('p', {}, `${ok} of ${Object.keys(V).length} exact values lie inside the 95% confidence interval of 30 simulated days.`), table(['Measure', 'Theory', 'Our simulator', 'Agrees'], Object.entries(V as Record<string, any>).map(([k, x]) => [N[k], x.theory.toFixed(4), `${x.mean.toFixed(4)} ± ${x.hw.toFixed(4)}`, x.inside ? 'yes' : 'no']), [1, 2]),
-    h('h2', {}, 'A second simulator'), h('p', {}, 'The same queues in JMT, the tool of Politecnico di Milano.'), table(['Measure', 'Theory', 'JMT, 95% interval'], Object.entries(R.jmt as Record<string, any>).flatMap(([k, r]) => Object.entries(r as Record<string, any>).map(([q, x]) => [`${J[k]}: ${U[q]}`, x.theory.toFixed(4), `${x.lower.toFixed(4)} to ${x.upper.toFixed(4)}`])), [1, 2]),
+    ...briefFaculty(), h('h2', {}, 'A second simulator'), h('p', {}, 'The same queues in JMT, the tool of Politecnico di Milano.'), table(['Measure', 'Theory', 'JMT, 95% interval'], Object.entries(R.jmt as Record<string, any>).flatMap(([k, r]) => Object.entries(r as Record<string, any>).map(([q, x]) => [`${J[k]}: ${U[q]}`, x.theory.toFixed(4), `${x.lower.toFixed(4)} to ${x.upper.toFixed(4)}`])), [1, 2]),
     h('h2', {}, 'This page and the Python program'), h('p', {}, 'The simulator runs twice in this project: in Python for the report, and in your browser for this page. Both draw the same random numbers. An automatic test compares them on six different days, and every count is identical.'),
     h('h2', {}, 'Three queues to try'), h('div.two', {}, h('div', {}, h('h3', {}, 'Cafeteria (M/M/c)'), slider('Customers per minute', [.5, 4, .1], a, x => x.toFixed(1), x => { a = x; go() }), slider('Counters', [1, 8, 1], c, String, x => { c = x; go() }), o1), h('div', {}, h('h3', {}, 'Printer (M/M/1/K)'), slider('Jobs per minute', [.1, .9, .05], b, x => x.toFixed(2), x => { b = x; go() }), slider('Places K', [1, 30, 1], K, String, x => { K = x; go() }), o2), h('div', {}, h('h3', {}, 'Computers (Erlang B)'), slider('Offered load, erlangs', [5, 80, .5], e, x => x.toFixed(1), x => { e = x; go() }), slider('Computers', [5, 120, 1], p, String, x => { p = x; go() }), o3))]
 }

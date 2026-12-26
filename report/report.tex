@@ -106,7 +106,7 @@ The simplifying assumptions are the following.
 \item Students attend the sessions of their own group and do not change rooms during a session.
 \item Each student decides independently for every session whether to attend.
 \item In a free slot of Model~D, a student goes out to eat, goes home and comes back (gaps of two slots or more), or rests in the garden. He or she may also pray when the time comes, visit the small library, and buy once a day at the kiosk.
-\item Everybody takes the shortest way, at his or her own constant speed (mean 1.34~m/s \cite{weidmann}). Corridors have no capacity, so a crowd does not slow anybody down.
+\item Everybody takes the shortest way, at his or her own constant speed (mean 1.34~m/s \cite{weidmann}). Corridors have no capacity, so a crowd does not slow anybody down. A student with two classes in the agronomy building waits there between them.
 \item We know the block and the floor of a room from its name and type, not its exact door. Two rooms of the same floor are 15~m apart, and a floor costs 15~m of stairs.
 \item We do not know whether students may use an empty computer lab without a teacher, nor where they print. Model~D leaves both out rather than guess. They are studied in Model~B.
 \item Customers of a service form one first-come first-served queue. They leave it when their next session starts.
@@ -220,7 +220,7 @@ Each value follows from the previous line: a customer starts when both the custo
 
 \textbf{Conservation.} In each run, arrivals equal departures plus people still present, no place has a negative number of people, and the sum over the places equals the number present.
 
-\textbf{Expected numbers.} In Model~D the mean number of students in class can be computed without simulation, as group size times attendance. Over the 30 slots of the week the simulator differs from it by \nSlotErrMean\% on average and \nSlotErrMax\% at most.
+\textbf{Expected numbers.} In Model~D the mean number of students in class in the main building can be computed without simulation, as group size times attendance. Over the 30 slots of the week the simulator differs from it by \nSlotErrMean\% on average and \nSlotErrMax\% at most.
 
 These checks, and those of each formula, are automatic tests in \texttt{tests/}.
 
@@ -241,7 +241,7 @@ To estimate the mean within 5\%, \nNeedPeak{} replications suffice for peak pres
 \subsection{Base case}
 \begin{figure}[!htb]\centering\includegraphics[width=\linewidth]{presence}\caption{Mean number of students present, for each weekday of the real faculty and for the brief's faculty. The maximum of this mean curve is slightly lower than the mean of the daily maxima in Table~\ref{tab:base}.}\label{fig:presence}\end{figure}
 \begin{table}[!htb]\centering{\footnotesize\setlength{\tabcolsep}{3.5pt}\input{tables/base.tex}}\caption{Real faculty, 30 days per weekday, mean and 95\% interval.}\label{tab:base}\end{table}
-Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building. Up to \nAgroMax{} more are in the agronomy building. Students who arrive for the next session while others are leaving add short peaks at the slot changes.
+Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building. Up to \nAgroMax{} more are in the agronomy building, including those who wait there between two classes. Students who arrive for the next session while others are leaving add short peaks at the slot changes.
 \begin{figure}[!htb]\centering\includegraphics[width=.72\linewidth]{where_sunday}\caption{Where the students are on Sunday.}\label{fig:where}\end{figure}
 
 \textbf{Rooms.} Amphitheatres and classrooms are in use during \nUseAmphi\% and \nUseClassroom\% of the slots, and reach 100\% at 8:00 or 9:30 on several days (Figure~\ref{fig:rooms}). Science labs are used only \nUseSciencelab\% of the time. The faculty is full in the morning and has free rooms late on Thursday.
@@ -263,8 +263,9 @@ Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building
 \begin{table}[!htb]\centering\tab{kiosk}\caption{Mean wait at the kiosk on Sunday (min), with half a minute per sale.}\label{tab:kiosk}\end{table}
 
 \textbf{Brief's faculty.} Model~B gives the values of Table~\ref{tab:brief}.
-The cafeteria queue forms at noon, and the printer stays far from its limit.
+The cafeteria queue forms at noon, and the printer stays far from its limit (Figure~\ref{fig:queues}).
 \begin{table}[!htb]\centering\tab{brief}\caption{Model~B, 30 days.}\label{tab:brief}\end{table}
+\begin{figure}[!htb]\centering\includegraphics[width=.45\linewidth]{queues}\caption{Model~B: mean number of students waiting.}\label{fig:queues}\end{figure}
 
 \subsection{Scenarios}
 Each scenario uses the same random streams as the base case, so we compare day by day and compute the interval of the \emph{paired} difference over 20 days. A difference is significant when its interval does not contain zero. We ran every scenario on the five weekdays. Table~\ref{tab:sc} shows Sunday, the busiest day at the doors, and Thursday, the calmest; Figure~\ref{fig:sc} shows all five.
@@ -281,10 +282,15 @@ Each scenario uses the same random streams as the base case, so we compare day b
 \textbf{Closing computer labs.} In the real faculty a closed lab matters for classes. We closed the busiest labs and looked for a free computer lab in the same slot (Figure~\ref{fig:labs}). With one lab closed, \nLabsLostOne{} of its \nLabsOne{} weekly sessions find none (\nLabsLostShareOne\%). With four closed, \nLabsLostFour{} of \nLabsFour{} do not (\nLabsLostShareFour\%). The faculty can lose one lab at a small cost, and not four.
 \begin{figure}[!htb]\centering\includegraphics[width=.52\linewidth]{labs_closed}\caption{Sessions of closed computer labs that find another one in the same slot, mean of the 30 timetables. The percentage is the share left without a lab.}\label{fig:labs}\end{figure}
 
+\textbf{The brief's faculty.} The questions on the cafeteria and on the saturation of the labs need Model~B (Table~\ref{tab:briefstudy}). A fourth counter reduces the mean wait at noon from \nBsWaitBase{} to \nBsWaitFour{} minutes. With 20\% more students the wait rises to \nBsWaitPlus{} minutes, because three counters are then close to their limit. The labs are the weak point: \nBsLabBase\% of the moves towards a lab find all seats taken, and \nBsLabClosed\% when one lab is closed. No free-access user is refused in these runs: this stream has its own 90 computers, as in the default table, and uses about a quarter of them.
+\begin{table}[!htb]\centering\tab{briefstudy}\caption{Model~B: scenarios, and each input changed by $\mp20\%$. Mean of 200 days, 95\% interval. \emph{Labs full}: share of the students moving to a lab who find no seat; its interval is at most $\pm0.3$ points.}\label{tab:briefstudy}\end{table}
+
 \textbf{Is the offset feasible?} If a delayed class uses a room that another class needs at the normal time, the two collide. We therefore did not choose the half at random. A local search looked for programmes with about half of the students and as few collisions as possible. It found \nHalfProgrammes{} programmes with \nHalfStudents{} students (listed in \texttt{results/scenarios.json}) and \nClashes{} collisions among \nRoomSlots{} weekly room bookings, or \nClashShare\%; taking every second programme gives \nClashesAlt. These \nClashes{} bookings would have to move to another room. The search does not check teachers who work in both halves, nor subjects shared between programmes.
 
 \subsection{Sensitivity analysis}\label{sec:sens}
-We changed one assumed input at a time by $\pm20\%$ on Sunday, with 8 days per case and the same random streams.
+\textbf{Cafeteria and labs (Model~B).} The service time has the strongest effect on the wait at the cafeteria: 20\% more brings it from \nBsWaitBase{} to \nBsWaitServeHi{} minutes, 20\% less to \nBsWaitServeLo. The arrival rate comes next. The saturation of the labs depends first on how long students stay in the faculty (\nBsLabStayLo\% to \nBsLabStayHi\%). The free-access inputs hardly matter.
+
+\textbf{Real faculty (Model~D).} We changed one assumed input at a time by $\pm20\%$ on Sunday, with 8 days per case and the same random streams.
 \begin{figure}[!htb]\centering\includegraphics[width=.8\linewidth]{sensitivity}\caption{Effect of a change of $\pm20\%$ in each input.}\label{fig:sens}\end{figure}
 \begin{table}[!htb]\centering{\footnotesize\input{tables/sensitivity.tex}}\caption{Change of the three main measures on Sunday. Attendance is limited to 100\%.}\label{tab:sens}\end{table}
 The number of students, which is official, and attendance, which is assumed, have by far the strongest effect. Third comes the time that students stay after their last class: 20\% more or less changes the busiest corridor by up to \nFirstLink\% and the doors by up to \nFirstDoor\%. Lunch habits, long gaps, prayer, the kiosk, walking speed and the distance to the agronomy building change these measures by less than 2\%. The main results therefore rest on the timetable and on attendance. Attendance is the value to measure first.
@@ -339,10 +345,11 @@ Each technique corrected another one. The timetables contradicted the Excel file
 \item \nMissingShare\% of the students follow a rebuilt timetable.
 \item The fits of Section~3 use synthetic data and prove only that the method works.
 \item Students decide independently; friends who move together would make the peaks sharper.
+\item The two to five visitors of the medical service are not counted.
 \item The model covers semester~1. The data of semester~2 can be loaded without changing the code.
 \end{itemize}
 
-\bibliographystyle{plain}\bibliography{refs}
+{\small\setlength{\parskip}{0pt}\bibliographystyle{plain}\bibliography{refs}}
 
 \appendix
 \section{Logbook}

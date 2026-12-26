@@ -144,3 +144,4 @@ body.sheeted .lift, body.sheeted .tools, body.touring .tools, body.touring .lift
   .card { left: 8px; width: min(330px, calc(100vw - 16px)) } .sheet { padding: 68px 16px 40px } .sheet h1 { font-size: 27px }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+@media (min-width: 901px) { body.sheeted nav { top: 0; right: 15px; width: min(845px, 100vw); justify-content: flex-end; padding: 18px 29px 10px 44px; border-radius: 0 } }

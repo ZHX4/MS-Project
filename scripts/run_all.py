@@ -22,6 +22,23 @@ def day_job(a):
                 agronomy=r["agronomy"][::5].tolist(), links={n: float(np.convolve(x, np.ones(10)).max()) for n, x in r["links"].items()}, occ={p: v[::5].tolist() for p, v in r["occupancy"].items()}, slotmax={p: [float(v[M.minute(s[0] + 60)]) for s in M.SLOTS.values()] for p, v in (r["occupancy"] | {"agronomy": r["agronomy"]}).items()})
 
 
+def brief_changes():
+    """Changes tested in the brief's faculty: scenarios, then every input of the cafeteria and of the labs by 20%."""
+    v = lambda n, f: dict(vary={n: f})
+    out = {"Base": {}, "+20% students": dict(scale=1.2), "One lab closed": dict(labs=2), "One more cafeteria counter": dict(counters=4)}
+    for name, key in (("Customers of the cafeteria", "caf_rate"), ("Service time at the cafeteria", "caf_service"), ("Free-access arrivals", "lab_rate"), ("Length of free access", "lab_session"), ("Time spent in the faculty", "stay")):
+        for f in (0.8, 1.2): out[f"{name}|{f}"] = v(key, f)
+    return out
+
+
+def brief_change_job(a): name, k = a; return M.simulate_brief(SEED, k, **brief_changes()[name])["kpi"]
+
+
+def brief_study(pool, n=200):
+    names = list(brief_changes()); res = pool.map(brief_change_job, [(m, k) for m in names for k in range(n)], chunksize=20)
+    return {m: {q: A.ci([r[q] for r in res[i * n:(i + 1) * n]]) for q in ("caf_wait", "lab_full", "lab_busy", "lab_loss")} for i, m in enumerate(names)}
+
+
 def brief_job(k): r = M.simulate_brief(SEED, k); return dict(kpi=r["kpi"], queue=queues_of(r), entered=r["entered"], present=r["present"][::5].tolist(), occ={p: v[::5].tolist() for p, v in r["occupancy"].items()})
 
 
@@ -88,7 +105,7 @@ def main():
         for (key, _), r in zip(flat, res): R.setdefault(key, []).append(r)
         say(f"{len(flat)} simulated days")
         brief = pool.map(brief_job, range(30)); q = {m: pool.map(queue_job, [(m, k) for k in range(30)]) for m in ("mm3", "mm1k", "erlang")}
-        W = pool.map(queue_job, [("welch", k) for k in range(200)]); study = pool.map(rooms_job, range(30)); say("brief model, queues and rooms")
+        W = pool.map(queue_job, [("welch", k) for k in range(200)]); study = pool.map(rooms_job, range(30)); save("brief_study", brief_study(pool)); say("brief model, queues and rooms")
     base = {d: R["base", d] for d in DAYS}
     save("base", {d: dict(kpi=summary(b), n_needed={k: A.replications_needed([r["kpi"][k] for r in b]) for k in ("peak_present", "door10", "moves10", "link10", "kiosk_wait")}, teachers=A.ci([r["teachers"] for r in b]),
                           present=np.mean([r["present"] for r in b], 0).tolist(), present_hw=[A.ci(c)[1] for c in np.array([r["present"] for r in b]).T],

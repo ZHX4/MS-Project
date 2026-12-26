@@ -30,10 +30,19 @@ num("LooFacMin", min(x["faculty_err"] for x in rec["leave_one_out"]) * 100, "{:.
 for k, n in (("peak_present", "Peak"), ("moves10", "Moves"), ("link10", "Link")): num("SdMember" + n, rec["sd_member"][k], "{:.0f}"); num("SdSeed" + n, rec["sd_seed"][k], "{:.0f}"); num("SdShare" + n, rec["sd_member"][k] / rec["mean"][k] * 100, "{:.1f}")
 table("loo", "lrrr", ["Hidden programme", "Students", "Error on it (\\%)", "Error on faculty (\\%)"], [[x["code"], x["students"], f"{x['mae_slot'] * 100:.0f}", f"{x['faculty_err'] * 100:.1f}"] for x in rec["leave_one_out"]])
 
-# ---- agreement between simulated and expected numbers of students in class
-err = []
+# ---- agreement between simulated and expected numbers of students in class, main building
+# (the count of the agronomy building also holds students who wait there between two classes)
+def in_class(m):
+    a = PARAMS["faculty"]["attendance"]; x = np.zeros((5, 6))
+    for g in T.build_groups(m):
+        for (d, sl), (t, r) in g.plan.items():
+            if not away(r[0]): x[T.DAYS.index(d), sl - 1] += g.size * a[t]
+    return x
+
+
+err = []; EXP = np.mean([in_class(m) for m in range(30)], 0)
 for d in DAY:
-    e = np.mean([T.slot_presence(T.build_groups(m)) for m in range(30)], 0)[T.DAYS.index(d)]; got = sum(np.array(base[d]["slots"][k]) for k in ("amphi", "classroom", "computer_lab", "science_lab", "agronomy")); err += list((got - e) / e)
+    e = EXP[T.DAYS.index(d)]; got = sum(np.array(base[d]["slots"][k]) for k in ("amphi", "classroom", "computer_lab", "science_lab")); err += list((got - e) / e)
 num("SlotErrMean", np.mean(np.abs(err)) * 100, "{:.1f}"); num("SlotErrMax", np.max(np.abs(err)) * 100, "{:.1f}")
 
 # ---- analytical
@@ -75,6 +84,13 @@ hand = M.run_service([0, 1, 2, 6, 7], [2] * 5, 1); table("trace", "rrrrr", ["Stu
 K = [("students", "Students who come", 0), ("peak_present", "Peak presence", 0), ("moves10", "Walks, busiest 10 min", 0), ("link10", "Busiest corridor, 10 min", 0), ("door10", "Doors, busiest 10 min", 0), ("garden_peak", "Garden, maximum", 0), ("lunch_out", "Out for lunch, maximum", 0), ("agronomy_peak", "In the agronomy building, maximum", 0), ("prayer_peak", "Prayer rooms, maximum", 0), ("late5", "More than 5 min late between classes", 0), ("walk_m", "Metres walked per student", 0)]
 KB = [("peak_present", "Peak presence (students)", 0, 1), ("caf_wait", "Cafeteria, mean wait (min)", 2, 1), ("caf_p95", "Cafeteria, 95th percentile (min)", 2, 1), ("caf_max_queue", "Cafeteria, longest queue", 1, 1), ("lab_loss", "No free computer (\\%)", 1, 100), ("print_loss", "Print jobs rejected (\\%)", 1, 100)]
 table("base", "lrrrrr", ["Measure"] + list(DAY.values()), [[n] + [ci(base[d]["kpi"][k], g) for d in DAY] for k, n, g in K] + [["Teachers in class, maximum"] + [ci(base[d]["teachers"], 0) for d in DAY]])
+bs = R("brief_study"); NB = bs["Base"]; pc = lambda v: f"{v[0] * 100:.0f}\\%"
+rows = [["Default values", ci(NB["caf_wait"], 2), pc(NB["lab_full"])], ["\\midrule"]] + [[esc(n), ci(bs[n]["caf_wait"], 2), pc(bs[n]["lab_full"])] for n in ("+20% students", "One lab closed", "One more cafeteria counter")] + [["\\midrule"]]
+for n in dict.fromkeys(k.split("|")[0] for k in bs if "|" in k):
+    lo, hi = bs[n + "|0.8"], bs[n + "|1.2"]; rows.append([f"{n}, $\\mp$20\\%", f"{lo['caf_wait'][0]:.2f} / {hi['caf_wait'][0]:.2f}", f"{pc(lo['lab_full'])} / {pc(hi['lab_full'])}"])
+table("briefstudy", "lrr", ["Change", "Cafeteria, mean wait (min)", "Labs full"], [r if len(r) > 1 else r[0] for r in rows])
+for n, k in (("Base", "Base"), ("Plus", "+20% students"), ("Closed", "One lab closed"), ("Four", "One more cafeteria counter"), ("ServeHi", "Service time at the cafeteria|1.2"), ("ServeLo", "Service time at the cafeteria|0.8"), ("StayHi", "Time spent in the faculty|1.2"), ("StayLo", "Time spent in the faculty|0.8")):
+    num("BsWait" + n, bs[k]["caf_wait"][0], "{:.1f}"); num("BsLab" + n, bs[k]["lab_full"][0] * 100, "{:.0f}")
 table("brief", "lr", ["Measure", "Mean and 95\\% interval"], [["Entries in the day", ci(br["entered"], 0)]] + [[n, ci(br["kpi"][k], g, m)] for k, n, g, m in KB] + [["Printer, mean wait (min)", ci(br["kpi"]["print_wait"], 2)], ["Students who find the library full", ci(br["kpi"]["library_full"], 0)]])
 num("BriefPeak", br["kpi"]["peak_present"][0], "{:,.0f}"); num("BriefEntries", an["arrivals_day"], "{:,}"); num("ArrMorning", an["arrivals_0730_0930"]); num("BriefLibFull", br["kpi"]["library_full"][0], "{:,.0f}")
 peak = {d: base[d]["kpi"]["peak_present"][0] for d in DAY}; num("PeakMax", max(peak.values()), "{:,.0f}"); num("PeakMin", min(peak.values()), "{:,.0f}"); N["PeakDay"] = DAY[max(peak, key=peak.get)]
