@@ -118,7 +118,7 @@ Every student must be able to explain every part.
 
 ## Questions to expect
 
-- *You measured nothing. Why should we believe you?* The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, prayer, kiosk and arrival habits by ±20% and the busiest corridor moved by less than 2%. Attendance does matter, so it is the first thing to measure.
+- *You measured nothing. Why should we believe you?* We agreed with the supervisor to build on existing data. The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, prayer, kiosk and arrival habits by ±20% and the busiest corridor moved by less than 2%. Attendance does matter, so it is the first thing to measure.
 - *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the large library is closed and there is no cafeteria, so Model D has only the small library.
 - *Is the position of each room on the map real?* The outline, the blocks and the floors are real. The team marked the places of the rooms of blocks B, C, A and F on the aerial photograph and on the model. In blocks D and E the place of each room is only a drawing.
 - *Can you say where people get stuck?* We can say which corridor is the busiest. We cannot say whether people get stuck, because we do not know the width of the corridors.

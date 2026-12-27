@@ -15,6 +15,7 @@ Team: Abed Zakaria Seif Alislem, Bachtouti Faouzi, Derguine Hachem, Tali Abdelwa
 | Paper | `paper/paper.pdf` |
 | Slides | `slides/slides.pdf` |
 | Notes on every part of the code | `docs/how_it_works.md` |
+| Who presents and answers for which part | `docs/team_parts.md` |
 
 ## Run it
 
