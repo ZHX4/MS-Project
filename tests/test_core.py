@@ -90,3 +90,14 @@ def test_no_free_access_during_a_session():
 def test_spn_steady_state_is_a_distribution():
     r = petri.spn_steady_state(petri.lab_net(5), petri.default_rates())
     assert sum(r["pi"]) == pytest.approx(1) and 0 < r["session_fraction"] < 1
+
+
+def test_worked_examples_of_the_course():
+    # chapter 3: web server sizing (K = 8), trucks (2.4 h, Lq 0.225), two slow servers (P(wait) 0.711), three lines and 2 erlangs (4/19)
+    assert queues.min_k(30, 50, 0.01) == 8 and queues.mm1k(30, 50, 7)["p_loss"] == pytest.approx(.0114, abs=1e-4)
+    t = queues.mmc(6 / 24, 2 / 3, 1); assert t["W"] == pytest.approx(2.4) and t["Lq"] == pytest.approx(.225)
+    m = queues.mmc(8, 5, 2); assert m["p_wait"] == pytest.approx(6.4 / 9) and m["W"] == pytest.approx(.556, abs=1e-3)
+    assert queues.erlang_b(2, 3) == pytest.approx(4 / 19)
+    # chapter 2: three-state chain, pi = (2, 3, 2) / 7 and pi(2) = (5, 5, 2) / 12
+    P = np.array([[1/2, 1/2, 0], [1/3, 1/3, 1/3], [0, 1/2, 1/2]])
+    assert markov.stationary(P) == pytest.approx(np.array([2, 3, 2]) / 7) and markov.transient(P, [1, 0, 0], 2)[2] == pytest.approx(np.array([5, 5, 2]) / 12)

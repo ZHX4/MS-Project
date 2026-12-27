@@ -24,6 +24,10 @@ f, s = T.formations(), T.official()
 # ---- data
 num("Students", f.headcount.sum(), "{:,}"); num("Groups", int(f.groups.sum())); num("Programmes", len(f)); num("OfficialSessions", len(s), "{:,}")
 num("Rooms", len({r for x in s.rooms for r in x.split("+") if r != "?"}))
+use = {}
+for x in s.itertuples():
+    for r in x.rooms.split("+"): use.setdefault((r, x.day, x.slot), []).append(x.type)
+num("Twice", sum(k[0] != "?" and len(v) > 1 and set(v) != {"L"} for k, v in use.items()))
 miss = f.loc[["L2-SI", "L3-SI"]].headcount.sum(); num("MissingStudents", miss); num("MissingShare", miss / f.headcount.sum() * 100, "{:.1f}")
 num("LooSlotMin", min(x["mae_slot"] for x in rec["leave_one_out"]) * 100, "{:.0f}"); num("LooSlotMax", max(x["mae_slot"] for x in rec["leave_one_out"]) * 100, "{:.0f}")
 num("LooFacMin", min(x["faculty_err"] for x in rec["leave_one_out"]) * 100, "{:.1f}"); num("LooFacMax", max(x["faculty_err"] for x in rec["leave_one_out"]) * 100, "{:.1f}")
@@ -64,7 +68,7 @@ nm = {"chi2_uniform": "$\\chi^2$, 100 classes", "ks_uniform": "Kolmogorov--Smirn
 table("rng", "lrrrr", ["Test", "LCG, $p$", "PCG64, $p$", "LCG, rejected", "PCG64, rejected"], [[nm[t]] + [f"{inp['rng'][g][t]['p']:.3f}" for g in ("LCG", "NumPy PCG64")] + [f"{inp['second_level'][g][t]['rejected'] * 100:.1f}\\%" for g in ("LCG", "NumPy PCG64")] for t in nm])
 rows = []
 for name, d in inp["fits"].items():
-    for t in d["tests"]: rows.append([name.split(" (")[0].replace("-", "--") if t["law"] == "exponential" else "", t["law"].capitalize(), f"{t['chi2']:.1f} ({t['df']})", f"{t['p_chi2']:.3f}" if t["p_chi2"] >= .001 else "$<0.001$", f"{t['ks']:.3f}", f"{t['p_ks']:.3f}", "accepted" if min(t["p_chi2"], t["p_ks"]) > .05 else "rejected"])
+    for t in d["tests"]: rows.append([name.split(" (")[0].replace("-", "--") if t["law"] == "exponential" else "", t["law"].capitalize(), f"{t['chi2']:.1f} ({t['df']})", f"{t['p_chi2']:.3f}" if t["p_chi2"] >= .001 else "$<0.001$", f"{t['ks']:.3f}", f"{t['p_ks']:.3f}" if t["p_ks"] > 1 / 500 else "$\\leq0.002$", "accepted" if min(t["p_chi2"], t["p_ks"]) > .05 else "rejected"])
 table("fits", "llrrrrl", ["Data", "Law", "$\\chi^2$ (df)", "$p$", "$D$", "$p$", "At 5\\%"], rows)
 a, b = inp["fits"].values()
 for n, d in (("Ia", a), ("Sv", b)): num(n + "Mean", d["mean"], "{:.3f}"); num(n + "Var", d["var"], "{:.3f}"); num(n + "N", d["n"])
@@ -92,6 +96,7 @@ table("briefstudy", "lrr", ["Change", "Cafeteria, mean wait (min)", "Labs full"]
 for n, k in (("Base", "Base"), ("Plus", "+20% students"), ("Closed", "One lab closed"), ("Four", "One more cafeteria counter"), ("ServeHi", "Service time at the cafeteria|1.2"), ("ServeLo", "Service time at the cafeteria|0.8"), ("StayHi", "Time spent in the faculty|1.2"), ("StayLo", "Time spent in the faculty|0.8")):
     num("BsWait" + n, bs[k]["caf_wait"][0], "{:.1f}"); num("BsLab" + n, bs[k]["lab_full"][0] * 100, "{:.0f}")
 table("brief", "lr", ["Measure", "Mean and 95\\% interval"], [["Entries in the day", ci(br["entered"], 0)]] + [[n, ci(br["kpi"][k], g, m)] for k, n, g, m in KB] + [["Printer, mean wait (min)", ci(br["kpi"]["print_wait"], 2)], ["Students who find the library full", ci(br["kpi"]["library_full"], 0)]])
+num("ChainCaf", np.mean(br["occ"]["cafeteria"][48:72]) / 30, "{:.1f}")       # 11:30 to 13:30; each visit lasts 30 minutes
 num("BriefPeak", br["kpi"]["peak_present"][0], "{:,.0f}"); num("BriefEntries", an["arrivals_day"], "{:,}"); num("ArrMorning", an["arrivals_0730_0930"]); num("BriefLibFull", br["kpi"]["library_full"][0], "{:,.0f}")
 peak = {d: base[d]["kpi"]["peak_present"][0] for d in DAY}; num("PeakMax", max(peak.values()), "{:,.0f}"); num("PeakMin", min(peak.values()), "{:,.0f}"); N["PeakDay"] = DAY[max(peak, key=peak.get)]
 kp = lambda k, d="Sun", n="Base": sc["days"][d][n]["kpi"][k][0]

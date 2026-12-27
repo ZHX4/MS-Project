@@ -76,12 +76,12 @@ Figure~\ref{fig:fsm} gives the states of a teaching room and of a lab computer, 
 \subsection{Data sources}
 \begin{itemize}
 \item \textbf{Headcounts}: the official Excel file for 2026--27, with \nProgrammes{} programme rows, \nStudents{} students and \nGroups{} groups. We recomputed every total and they are correct.
-\item \textbf{Timetables}: 13 PDF documents published by the faculty \cite{fsetif}. We read \nOfficialSessions{} weekly sessions in \nRooms{} rooms. Each PDF has its own layout, so we wrote one reader per layout and transcribed four documents from the page images.
+\item \textbf{Timetables}: 13 PDF documents published by the faculty \cite{fsetif}. We read \nOfficialSessions{} weekly sessions in \nRooms{} rooms: one reader per layout, and four documents transcribed by hand. We then checked every page a second time. In the six grid documents a second program, which uses only the position of each printed room name, found the same day, slot and room 1103 times out of 1103; the other seven were compared with the page images line by line.
 \item \textbf{Observation of the team}: blocks, floors, services that exist, meal times, use of the garden.
 \item \textbf{Building}: outline from OpenStreetMap, checked against an aerial view and photographs. Corridor lengths are measured on this outline. The walk to the agronomy building is an estimate, from 447~m in a straight line.
 \item \textbf{Default values} of the brief for services, air quality and the Markov chain.
 \end{itemize}
-Checking one source against the other revealed problems worth reporting to the administration. In at least five rows of the Excel file, the column of weekly tutorials per group holds the total of the section; the next column multiplies it by the number of groups a second time, so the tutorial load is counted several times. The number of groups also differs for L1 Sciences de la Mati\`ere (27 against 24) and L1 Math\'ematiques-Informatique (35 against 38, because the timetable includes the first-year MIAGE and MBD groups). The full comparison is in \texttt{reports/data\_check.md}.
+Checking one source against the other revealed problems worth reporting to the administration. In at least five rows of the Excel file, the column of weekly tutorials per group holds the total of the section; the next column multiplies it by the number of groups a second time, so the tutorial load is counted several times. The number of groups also differs for L1 Sciences de la Mati\`ere (27 against 24) and L1 Math\'ematiques-Informatique (35 against 38, because the timetable includes the first-year MIAGE and MBD groups). Finally, \nTwice{} room bookings a week appear twice in the printed timetables; some may be shared on purpose. The full comparison is in \texttt{reports/data\_check.md}.
 
 \subsection{Two missing timetables}\label{sec:recon}
 The timetables of L2 and L3 Syst\`emes Informatiques were not published when we did this work. These programmes have \nMissingStudents{} students, \nMissingShare\% of the faculty, too many to ignore. We rebuilt them at random under the constraints that a real timetable obeys: one session at a time in a room, one session at a time for a group, lectures for the whole section in a free amphitheatre, at most five sessions a day, and only rooms left free by the official timetables. The numbers of lectures, tutorials and labs come from the Excel file, corrected for the error described above. We generated 30 different timetables, and replication $k$ of the simulator uses timetable $k$. The uncertainty of the missing data is therefore inside our confidence intervals.
@@ -125,7 +125,7 @@ We estimated the parameters of three laws by maximum likelihood (the normal vari
 Arrivals at the entrance follow a Poisson process with the piecewise-constant rate $\lambda(t)$ of Figure~\ref{fig:lambda}. The expected number between 7:30 and 9:30 is
 \[\Lambda=\int_{7:30}^{9:30}\lambda(t)\,dt=30\times15+90\times3=\nArrMorning\ \text{students}.\]
 Over the day the same rates give \nBriefEntries{} entries for 1200 enrolled students. The brief's arrivals must therefore include students who enter more than once, and we count entries and not persons in Model~B.
-\begin{figure}[!htb]\centering\includegraphics[width=.6\linewidth]{lambda}\caption{Arrival rate $\lambda(t)$ of the brief, in students per minute.}\label{fig:lambda}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.52\linewidth]{lambda}\caption{Arrival rate $\lambda(t)$ of the brief, in students per minute.}\label{fig:lambda}\end{figure}
 In Model~D no arrival rate is needed. Each student arrives a few minutes before the first session he or she attends, so the arrival curve follows from the timetable and changes with the weekday.
 
 \subsection{Markov chain of the movements}
@@ -157,7 +157,7 @@ We applied the laws to one simulated period of two hours at the cafeteria (three
 The net of Figure~\ref{fig:net} describes the sharing of a lab with $N$ computers. Free access is possible only while \emph{Open} is marked. When a session is announced (\emph{reserve}), nobody can enter and the present users leave (\emph{evict}). The session starts only if all $N$ computers are idle \emph{and} the technician is there: this is the synchronisation required by the brief.
 \begin{figure}[!htb]\centering\resizebox{.78\linewidth}{!}{\LabNet}\caption{Petri net of one lab. Dashed arcs return the resources at the end of a session; double arrows test a place without emptying it.}\label{fig:net}\end{figure}
 \begin{table}[!htb]\centering{\fontsize{6.6}{8}\selectfont\setlength{\tabcolsep}{2pt}\input{tables/petripre.tex}\ \input{tables/petripost.tex}\\[2mm]\input{tables/petric.tex}}\caption{\textit{Pre} (left), \textit{Post} (right) and $C=\textit{Post}-\textit{Pre}$ (below) for $N=2$.}\end{table}
-\begin{figure}[!htb]\centering\includegraphics[width=.72\linewidth]{reachability}\caption{Reachability graph for $N=2$: \nPnMarkings{} markings and \nPnArcs{} arcs. Digits: Open, Reserved, Session, Idle, InUse, Tech, Away.}\label{fig:reach}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.66\linewidth]{reachability}\caption{Reachability graph for $N=2$: \nPnMarkings{} markings and \nPnArcs{} arcs. Digits: Open, Reserved, Session, Idle, InUse, Tech, Away.}\label{fig:reach}\end{figure}
 
 Solving $y^{T}C=0$ with Farkas' algorithm gives three minimal P-invariants, with these constants: \nPnInv. Read in words: the lab is in exactly one phase, no computer appears or disappears, and there is one technician.
 \begin{itemize}
@@ -167,7 +167,7 @@ Solving $y^{T}C=0$ with Farkas' algorithm gives three minimal P-invariants, with
 \end{itemize}
 
 \subsection{Stochastic Petri net}
-We gave each transition an exponential rate: 45 minutes of free use, 90 minutes of class, four sessions a day, 3 minutes to leave the lab, and a technician who is away 10 minutes every 4 hours. \emph{leave} and \emph{evict} have a rate proportional to the number of users. The reachability graph becomes a continuous-time Markov chain \cite{molloy}, with \nSpnStates{} states for $N=30$. Solving $\pi Q=0$ gives a fraction of \nSpnFraction\% of the time used for sessions. The official timetables book the \nNlabs{} real labs during \nLabBooked\% of the slots, which is close to it.
+We gave each transition an exponential rate: 45 minutes of free use, 90 minutes of class, four sessions a day, 3 minutes to leave the lab, and a technician who is away 10 minutes every 4 hours. \emph{leave} and \emph{evict} have a rate proportional to the number of users. The reachability graph becomes a continuous-time Markov chain \cite{molloy}, with \nSpnStates{} states for $N=30$. Solving $\pi Q=0$ gives a fraction of \nSpnFraction\% of the time used for sessions. This value follows mostly from the assumed four sessions a day, which alone would take 67\% of nine hours; the rest is lost waiting for users to leave and for the technician. The official timetables book the \nNlabs{} real labs during \nLabBooked\% of the slots.
 
 \section{Simulator}
 \subsection{Architecture}
@@ -185,7 +185,7 @@ The exponential law uses the inverse transform $-m\ln U$, the normal law the met
 \begin{figure}[!htb]\centering\includegraphics[width=.92\linewidth]{variates}\caption{20\,000 values from each of our functions (bars) and the theoretical law (orange).}\end{figure}
 
 \subsection{Event logic}
-In \textbf{Model~B}, a source creates students with rate $\lambda(t)$; a student stays for a normal time of mean 5 h and moves every 30 minutes with the Markov chain. Entries during the breaks go to the outdoor spaces. Cafeteria, printer and computers receive their own Poisson streams, as in the default table.
+In \textbf{Model~B}, a source creates students with rate $\lambda(t)$; a student stays for a normal time of mean 5 h and moves every 30 minutes with the Markov chain. Entries during the breaks go to the outdoor spaces. Cafeteria, printer and computers receive their own Poisson streams, as in the default table, and not the students whom the chain sends there. The two defaults cannot both hold: at noon the chain sends \nChainCaf{} students a minute to the cafeteria, the table says 2, and three counters serve 2.5 at most.
 
 In \textbf{Model~D}, one process represents each student of each group:
 \begin{enumerate}
@@ -225,8 +225,8 @@ Each value follows from the previous line: a customer starts when both the custo
 These checks, and those of each formula, are automatic tests in \texttt{tests/}.
 
 \subsection{Validation against theory}\label{sec:valid}
-With constant rates and exponential laws, the simulator must reproduce Section~4. We ran 30 independent replications for each queue. The noon queue is studied in steady state, so its warm-up must be removed. Welch's method \cite{welch}, applied to 200 replications, shows that the mean wait comes within 5\% of its long-run level after \nWarmup{} customers (Figure~\ref{fig:welch}). We dropped 1000 to be safe.
-\begin{figure}[!htb]\centering\includegraphics[width=.55\linewidth]{welch}\caption{Welch's method for the cafeteria at noon.}\label{fig:welch}\end{figure}
+With constant rates and exponential laws, the simulator must reproduce Section~4. We ran 30 independent replications for each queue. The noon queue is studied in steady state, so its warm-up must be removed. Welch's method \cite{welch}, applied to 200 replications, shows that the mean wait comes within 5\% of its long-run level after \nWarmup{} customers (Figure~\ref{fig:welch}). We dropped 1000 to be safe, and measured the four quantities of this queue after them.
+\begin{figure}[!htb]\centering\includegraphics[width=.5\linewidth]{welch}\caption{Welch's method for the cafeteria at noon.}\label{fig:welch}\end{figure}
 \begin{table}[!htb]\centering\tab{validation}\caption{Theory, our simulator (30 replications, 95\% interval) and JMT. \nValInside{} of \nValTotal{} exact values are inside our intervals.}\label{tab:valid}\end{table}
 
 \subsection{Comparison with measurements}
@@ -242,14 +242,14 @@ To estimate the mean within 5\%, \nNeedPeak{} replications suffice for peak pres
 \begin{figure}[!htb]\centering\includegraphics[width=\linewidth]{presence}\caption{Mean number of students present, for each weekday of the real faculty and for the brief's faculty. The maximum of this mean curve is slightly lower than the mean of the daily maxima in Table~\ref{tab:base}.}\label{fig:presence}\end{figure}
 \begin{table}[!htb]\centering{\footnotesize\setlength{\tabcolsep}{3.5pt}\input{tables/base.tex}}\caption{Real faculty, 30 days per weekday, mean and 95\% interval.}\label{tab:base}\end{table}
 Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building. Up to \nAgroMax{} more are in the agronomy building, including those who wait there between two classes. Students who arrive for the next session while others are leaving add short peaks at the slot changes.
-\begin{figure}[!htb]\centering\includegraphics[width=.62\linewidth]{where_sunday}\caption{Where the students are on Sunday.}\label{fig:where}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.57\linewidth]{where_sunday}\caption{Where the students are on Sunday.}\label{fig:where}\end{figure}
 
 \textbf{Rooms.} Amphitheatres and classrooms are in use during \nUseAmphi\% and \nUseClassroom\% of the slots, and reach 100\% at 8:00 or 9:30 on several days (Figure~\ref{fig:rooms}). Science labs are used only \nUseSciencelab\% of the time. The faculty is full in the morning and has free rooms late on Thursday.
 \begin{figure}[!htb]\centering\includegraphics[width=\linewidth]{rooms_used}\caption{Share of the rooms in use in each slot (\%), from the timetable.}\label{fig:rooms}\end{figure}
 \begin{table}[!htb]\centering\tab{roomuse}\caption{Use of the rooms over the week. Seats are assumed, so a value above 100\% means that the real rooms are larger than we assumed or that groups are too large for them.}\end{table}
 
 \textbf{Movements.} The six slots follow each other without a break. When a slot ends, everybody moves at once (Figure~\ref{fig:flows}). In the busiest ten minutes of the day, between \nMovesMin{} (\nMovesMinDay) and \nMovesMax{} (\nMovesDay) walks between two places begin; one person can count twice, for example from a class to the garden and then to the kiosk. On Sunday this happens at \nMovesTimeSun. The doors are busiest at \nDoorTimeSun{} on Sunday, when the last classes end and up to \nDoorMax{} people pass within ten minutes. The front of the building has three glazed doors, but only the middle one is used. It must therefore pass \nDoorFlow{} people per second for ten minutes. At the highest flow that Weidmann gives for level ground, 1.23 people per second and metre~\cite{weidmann}, this needs a clear width of \nDoorWidth~m. If the door is narrower, a queue forms that our model does not show. The model assumes that classes end exactly on time; Section~\ref{sec:sens} tests classes that end earlier.
-\begin{figure}[!htb]\centering\includegraphics[width=.7\linewidth]{flows}\caption{Walks between places and people through the doors (both directions), mean of 30 days.}\label{fig:flows}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.64\linewidth]{flows}\caption{Walks between places and people through the doors (both directions), mean of 30 days.}\label{fig:flows}\end{figure}
 
 \textbf{Corridors.} Inside the building, the busiest place is the corridor from the hall to blocks B and C (Figure~\ref{fig:corridors}). On Sunday \nLinkHbc{} people take it within ten minutes. The way from amphitheatres 4 to 6 to the hall comes next with \nLinkFh, then the stairs to the computer labs with \nLinkUbc. The corridors of J and K are quiet. We know the number of people but not the width of the corridors, so we do not compute a density.
 \begin{figure}[!htb]\centering\includegraphics[width=.95\linewidth]{corridors}\caption{People in each corridor and staircase in its busiest ten minutes on Sunday, mean of 30 days.}\label{fig:corridors}\end{figure}
@@ -262,7 +262,7 @@ Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building
 \textbf{Kiosk.} We know neither the number of sellers nor the number of customers. Table~\ref{tab:kiosk} therefore gives the wait for each combination instead of one result. It ranges from \nKioskLo{} to \nKioskHi{} minutes, so no conclusion about the kiosk is possible before someone counts for an hour.
 \begin{table}[!htb]\centering\tab{kiosk}\caption{Mean wait at the kiosk on Sunday (min), with half a minute per sale.}\label{tab:kiosk}\end{table}
 
-\textbf{Brief's faculty.} Model~B gives the values of Table~\ref{tab:brief}.
+\textbf{Brief's faculty.} Model~B gives the values of Table~\ref{tab:brief}. Its peak presence exceeds the 1200 enrolled students: this is a contradiction between the default values, which bring \nBriefEntries{} entries a day with a mean stay of 5 hours, and we did not change them.
 The cafeteria queue forms at noon, and the printer stays far from its limit (Figure~\ref{fig:queues}).
 \begin{table}[!htb]\centering\tab{brief}\caption{Model~B, 30 days.}\label{tab:brief}\end{table}
 \begin{figure}[!htb]\centering\includegraphics[width=.4\linewidth]{queues}\caption{Model~B: mean number of students waiting.}\label{fig:queues}\end{figure}
@@ -360,7 +360,7 @@ Install (once, with internet) & \texttt{setup.bat} & \texttt{make setup}\\
 3D website, needs no installation & \texttt{run\_demo.bat} & \texttt{make demo}\\
 All tests & \texttt{reproduce.bat test} & \texttt{make test}\\
 All results, figures and tables & \texttt{reproduce.bat} & \texttt{make all}\\\bottomrule\end{tabular}\end{center}
-The full reproduction takes about fifteen minutes on four processor cores. The README lists the script behind each figure and table.
+All results take about fifteen minutes on four cores. The README lists the script behind each figure and table.
 \section{Use of AI tools and external code}
 We declare the use of \textbf{Claude Code} (Anthropic), an AI programming assistant. It was used to read the timetables, to write the program, its tests and the website, to run the experiments, and to write drafts of this report, the paper and the slides. The team supplied the data, the scope and the requirements, and is responsible for the content. The file \texttt{docs/how\_it\_works.md} explains each part of the code for the team and for the examiners.
 

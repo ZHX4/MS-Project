@@ -14,6 +14,7 @@ Every student must be able to explain every part.
 ## Data: `scripts/parse_timetables.py`, `check_data.py`, `reconstruct_si.py`
 
 - The 13 PDFs have different layouts. Each has its own reader, which finds the day, slot, room and groups from the position of the words. D03, D05, D07 and D10 (and the lectures of D06) were transcribed into `data/manual/transcribed.txt`.
+- **How do you know the reading is right?** `check_timetables.py` reads the six grid documents a second time from the position of the room names only: 1,103 of 1,103 agree. The other seven were compared with the page images line by line. The printed timetables book 20 rooms twice; the list is in `reports/data_check.md`.
 - A session is one line: programme, day, slot, type (L, TD, TP), groups, rooms.
 - **Why rebuild two timetables?** L2-SI and L3-SI are 12.5% of the students. Leaving them out would lower every result.
 - **How?** Sessions are placed at random in free rooms, never two at once for a group, more often in slots that are popular in the real timetables. If one cannot be placed, everything starts again.
@@ -77,6 +78,8 @@ Every student must be able to explain every part.
 - **Why no free computers and no printer in Model D?** We do not know the rules, so we do not guess.
 - **`early`?** Classes may end some minutes before time. We use it to check that the result does not need punctual teachers.
 - **What changes the cafeteria and the labs most (Model B)?** The service time: 20% more brings the wait at noon from 1.2 to 4.0 minutes, because three counters are then almost always busy. For the labs, the time students stay. A fourth counter brings the wait to 0.2 minutes; closing one lab raises the students who find the labs full from 39% to 58%.
+- **Why do the students of the Markov chain not queue at the cafeteria?** The default values contradict each other: at noon the chain sends about 4.9 students a minute there, the table says 2, and three counters serve 2.5 at most. We follow the table, so the queue can be compared with M/M/3.
+- **Why are up to 1,209 students present when 1,200 are enrolled?** The default arrival rates bring 2,160 entries a day and each stays about 5 hours. We kept the brief's values.
 - **Non-homogeneous Poisson?** The rate is constant on each piece, and the exponential has no memory, so we restart at each boundary.
 - **Conservation?** entered = left + present, checked by the tests.
 

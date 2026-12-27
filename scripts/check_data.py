@@ -75,6 +75,16 @@ def main():
     md += [f"| {r.code} | {r.groups_excel} | {int(r.groups_timetable)} |" for r in diff.itertuples()]
     md += ["", "L1-MI: the timetable has G11-G43 (computer science and mathematics) plus G44-G48, the first-year MIAGE and MBD groups, "
            "which have no row of their own in the Excel. The 1 329 students are spread over these 38 groups."]
+    use = {}
+    for x in s.itertuples():
+        for r in x.rooms.split("+"):
+            if r != "?": use.setdefault((r, x.day, x.slot), []).append(x)
+    twice = [(k, v) for k, v in use.items() if len(v) > 1 and any(x.type != "L" for x in v)]
+    md += ["", "## Rooms booked twice", "", f"{len(twice)} of {len(use)} room bookings appear twice in the printed timetables, in the same slot, for a tutorial or a lab. "
+           "Some are probably shared on purpose (same course for two masters); the others need a correction by the departments. Joint lectures are not counted.", "",
+           "| Room | Day | Slot | Sessions |", "|---|---|---|---|"]
+    md += [f"| {r} | {d} | {sl} | {'; '.join(f'{x.programme} {x.type} ' + ('' if x.groups == '*' else x.groups + ' ') + str(x.subject) for x in v)} |"
+           for (r, d, sl), v in sorted(twice, key=lambda t: (t[0][0], "Sun Mon Tue Wed Thu".split().index(t[0][1]), t[0][2]))]
     (ROOT / "reports").mkdir(exist_ok=True); (ROOT / "reports/data_check.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

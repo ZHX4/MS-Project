@@ -39,6 +39,7 @@ The PDFs need a LaTeX distribution (MiKTeX or TeX Live): run `latexmk -pdf repor
 | Fits, random number tests | `results/inputs.json` | `scripts/run_all.py` |
 | Queues, Markov chain, Petri net | `results/analytical.json` | `scripts/run_all.py` |
 | Validation, warm-up | `results/validation.json`, `welch.json` | `scripts/run_all.py` |
+| Second reading of six timetables (needs the PDFs) | printed | `scripts/check_timetables.py` |
 | Reconstruction test | `results/reconstruction.json` | `scripts/run_all.py` |
 | CO₂ | `results/co2.json` | `scripts/run_all.py` |
 | JMT comparison | `results/jmt.json` | `jmt/run_jmt.py JMT.jar` (needs Java and [JMT](https://jmt.sourceforge.net)) |

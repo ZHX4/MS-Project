@@ -54,3 +54,30 @@ Programmes where the number of groups differs:
 | L2-MIAGE | 2 | 1 |
 
 L1-MI: the timetable has G11-G43 (computer science and mathematics) plus G44-G48, the first-year MIAGE and MBD groups, which have no row of their own in the Excel. The 1 329 students are spread over these 38 groups.
+
+## Rooms booked twice
+
+20 of 2083 room bookings appear twice in the printed timetables, in the same slot, for a tutorial or a lab. Some are probably shared on purpose (same course for two masters); the others need a correction by the departments. Joint lectures are not counted.
+
+| Room | Day | Slot | Sessions |
+|---|---|---|---|
+| L-Droit | Mon | 5 | M2-CAN TP Chimiométrie; M2-CEN TP Chimiométrie |
+| L-Droit | Mon | 6 | M2-CAN TP Chimiométrie; M2-CEN TP Chimiométrie |
+| L14 | Tue | 1 | L1-SM TP B3 INF 14; L1-SM TP B7 INF 14 |
+| L15 | Sun | 2 | ING3-IA TD G3 AN1; L2-CHI TP G3+G4 Méthodes numériques |
+| LC14 | Mon | 5 | L3-CHI TP G4 Analytique/Modélisation; M1-CEN TP Chromatographie/Analyse des eaux |
+| LC14 | Mon | 6 | L3-CHI TP G4 Analytique/Modélisation; M1-CEN TP Chromatographie/Analyse des eaux |
+| LC14 | Thu | 5 | L3-CHI TP G3 Analytique/Modélisation; M2-CEN TP Techniques séparatives |
+| LC14 | Thu | 6 | L3-CHI TP G3 Analytique/Modélisation; M2-CEN TP Techniques séparatives |
+| LabPh21 | Sun | 5 | M2-PMAT TP AI and materials science; M2-PMED TP IA en physique médicale |
+| LabPh29 | Mon | 1 | M1-PEER TP Programmes open source; M1-PTH TP Programmation |
+| LabPh29 | Mon | 2 | M1-PEER TP Programmes open source; M1-PTH TP Programmation |
+| S12 | Thu | 5 | L1-SM TD A2 Math; L1-SM TD A4 Math |
+| S19-ED | Wed | 3 | M1-PRAY TD Mécanique quantique; M1-PTH L Mécanique quantique |
+| S22 | Thu | 1 | L2-CHI TD G2 Chimie organique; L3-PIM L Anatomie et imagerie médicale |
+| S22 | Thu | 2 | L2-CHI TD G2 Chimie minérale; L3-PIM TD Ethique et déontologie du travail |
+| S24 | Tue | 4 | L2-CHI TD G3 Techniques d'analyse; L2-CHI TD G5 Maths appliquées |
+| S24-ED | Mon | 5 | ING5-IA TD G3 RI; M1-CPM L Chimie organique hétérocyclique |
+| S30 | Tue | 5 | L1-MI TD G44 Eco; L1-MI TD G46 Eco |
+| S30 | Wed | 1 | L1-MI TD G45 HSSE; L1-MI TD G46 Hsse |
+| S34-ED | Sun | 6 | M1-AA TP Free Software; M2-ALG TP Free Software |

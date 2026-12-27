@@ -45,7 +45,9 @@ def brief_job(k): r = M.simulate_brief(SEED, k); return dict(kpi=r["kpi"], queue
 def queue_job(a):
     name, k = a
     if name == "mm3":                       # long run; warm-up dropped (see Welch)
-        r = M.poisson_service(SEED + 1, k, 2.0, 1.2, 3, 5000); w = np.array(r["waits"][WARMUP:]); return dict(Wq=w.mean(), p_wait=(w > 1e-9).mean(), rho=r["utilisation"], Lq=r["mean_queue"])
+        T = 5000; r = M.poisson_service(SEED + 1, k, 2.0, 1.2, 3, T); w = np.array(r["waits"][WARMUP:]); t0 = r["log"][WARMUP][0]
+        during = lambda i, j: sum(max(min(x[j], T) - max(x[i], t0), 0) for x in r["log"]) / (T - t0)      # mean number of customers in that phase after the warm-up
+        return dict(Wq=w.mean(), p_wait=(w > 1e-9).mean(), rho=during(1, 2) / 3, Lq=during(0, 1))
     if name == "mm1k":
         r = M.poisson_service(SEED + 2, k, 0.4, 2.0, 1, 10000, 10); return dict(loss=r["rejected"] / r["arrivals"], Wq=float(np.mean(r["waits"])), util=r["utilisation"], X=r["served"] / r["T"])
     if name == "erlang": r = M.poisson_service(SEED + 3, k, 0.5, 45.0, 30, 20000, 30); return dict(loss=r["rejected"] / r["arrivals"])
