@@ -8,7 +8,7 @@
 
 ![The 3D faculty at the start of a class](report/figures/site_entrance.jpg)
 
-[**Report**](report/report.pdf) | [**Paper**](paper/paper.pdf) | [**Slides**](slides/slides.pdf) | [**How it works**](docs/how_it_works.md) | [**Team**](docs/team.md)
+[**Open the 3D simulation**](https://zhx4.github.io/MS-Project/) | [**Report**](report/report.pdf) | [**Paper**](paper/paper.pdf) | [**Slides**](slides/slides.pdf) | [**How it works**](docs/how_it_works.md) | [**Team**](docs/team.md)
 
 ## Main results
 
@@ -29,7 +29,7 @@ Nothing was measured on campus. Attendance and habits are assumptions, and atten
 
 ## Quick start
 
-**See the simulation.** Download the repository (*Code*, then *Download ZIP*), extract it, and open `site/index.html` in a recent Chrome, Edge or Firefox. On Windows, double-click `run_demo.bat`. It needs no installation and no internet.
+**See the simulation.** [Open it in the browser](https://zhx4.github.io/MS-Project/), on a computer rather than a phone. To use it offline, download the repository (*Code*, then *Download ZIP*), extract it, and open `site/index.html` in a recent Chrome, Edge or Firefox. On Windows, double-click `run_demo.bat`. It needs no installation and no internet.
 
 **Run the study.** Python 3.12 or newer.
 
