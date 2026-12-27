@@ -158,14 +158,16 @@ def person(name):
         bust, hem = y[free].max() - 3.4, y.min()
         for ax, c in ((0, 0.), (2, zc)):
             ys = np.linspace(hem, bust, 24); half = np.array([np.quantile(np.abs(p[free & (np.abs(y - a) < .35), ax] - c), .97) for a in ys]); goal = np.maximum(half, half[-1] + (max(half[:4].max(), half[-1] * 1.12) - half[-1]) * (1 - (ys - hem) / (bust - hem)) ** .8); f = np.interp(y, ys, goal / half); f = np.where(free, 1 + (f - 1) * np.clip((bust - y) / .8, 0, 1), 1); p[:, ax] = c + (p[:, ax] - c) * f
-        for a in 'LR':                                                                                                  # narrower sleeves
-            for f, e in (('upperarm01.', 'lowerarm01.'), ('lowerarm01.', 'wrist.')):
-                h, d = J[f + a], J[e + a] - J[f + a]; L = np.linalg.norm(d); u = d / L; m = (w[:, [R['farm' + a], R['hand' + a]]].sum(1) > .5) == (f[0] == 'l'); m &= ~free & (np.sign(p[:, 0]) == (1 if a == 'L' else -1)); q0 = p[m] - h; g = q0 @ u; x = q0 - g[:, None] * u; r = np.linalg.norm(x, axis=1); lim = .62 if f[0] == 'l' else .8; g = np.minimum(g, L * 1.04) if f[0] == 'l' else g; p[m] = h + g[:, None] * u + x * (np.where(r > lim, lim + (r - lim) * .22, r) / np.maximum(r, 1e-6))[:, None]
+        for a in 'LR':                                                                                                  # narrower sleeves, which follow the two halves of the arm
+            S0, E0, H0 = J['upperarm01.' + a], J['lowerarm01.' + a], J['wrist.' + a]; m = np.where(~free & (np.sign(p[:, 0]) == (1 if a == 'L' else -1)))[0]; q0 = p[m]; L1, L2 = np.linalg.norm(E0 - S0), np.linalg.norm(H0 - E0); u1, u2 = (E0 - S0) / L1, (H0 - E0) / L2
+            g1, g2 = (q0 - S0) @ u1, (q0 - E0) @ u2; low = g2 > 0; g = np.where(low, L1 + np.minimum(g2, L2 * .99), g1); axis = np.where(low[:, None], E0 + np.minimum(g2, L2 * .99)[:, None] * u2, S0 + g1[:, None] * u1); x = q0 - np.where(low[:, None], E0 + g2[:, None] * u2, axis); r = np.linalg.norm(x, axis=1); lim = np.interp(g, [0, L1, L1 + L2], [.95, .62, .5]); new = axis + x * (np.where(r > lim, lim + (r - lim) * .12, r) / np.maximum(r, 1e-6))[:, None]
+            f = np.clip(g / 1.2 - .1, 0, 1)[:, None]; p[m] = q0 + (new - q0) * f; el = np.clip((g - L1) / .9 + .5, 0, 1); N = np.zeros((len(m), 21)); N[:, R['uarm' + a]] = 1 - el; N[:, R['farm' + a]] = el; f = np.clip((g - 1.2) / 1.2, 0, 1)[:, None]; w[m] = w[m] * (1 - f) + N * f
         below = np.clip((hipY + .2 - y) / (hipY - kneeY), 0, 2); side = np.clip(p[:, 0] / 2.6 + .5, 0, 1); side = side * side * (3 - 2 * side); leg = np.clip(below / .55, 0, 1) * .84; shin = np.clip((below - .8) / .45, 0, 1) * .8; s = free & (below > 0); N = np.zeros((s.sum(), 21)); N[:, 0] = 1 - leg[s]
         for a, b in ((side, 'L'), (1 - side, 'R')): N[:, R['thigh' + b]] = leg[s] * a[s] * (1 - shin[s]); N[:, R['shin' + b]] = leg[s] * a[s] * shin[s]
+        fore = w[:, [R[b + c] for b in ('farm', 'hand') for c in 'LR']].sum(1)[q['t'][:, :, 0]]; P3 = p[q['t'][:, :, 0]]; long = np.linalg.norm(P3 - np.roll(P3, 1, 1), axis=2).max(1); k &= ~((fore.max(1) > .2) & ((long > 1.3) | (np.ptp(fore, axis=1) > .9) & (long > .6)))                                       # nothing joins the cuffs to the skirt
         w[s] = N; ty = p[q['t'][:, :, 0], 1]; bottom = floor + .3
         if lo is None: p[:, 1] = np.where(y < hipY, bottom + (y - hem) * (hipY - bottom) / (hipY - hem), y)
-        else: k &= (ty > lo).all(1); used = np.unique(q['t'][k][:, :, 0]); e = used[p[used, 1] < lo + .35]; p[e, 1] = lo
+        else: k &= (ty > lo + .02).any(1); p[:, 1] = np.where(free, np.maximum(p[:, 1], lo), p[:, 1])
         if hi is not None: k &= (ty < hi).all(1) & free[q['t'][:, :, 0]].all(1); f = np.clip((p[:, 1] - hi + 2.2) / 1.4, 0, 1); p[:, 0] *= 1 - (1 - slim) * f; p[:, 2] = zc + (p[:, 2] - zc) * (1 - (1 - slim) * f)
         return q, k
 
@@ -182,7 +184,7 @@ def person(name):
         q, k = robe(lo=kneeY + 1.1); parts.append(piece(q, TOP, plain(), .6, 1.4, k)); q = wear('outfits', 'male_casualsuit05'); q['t'] = q['t'][(q['p'][q['t'][:, :, 0], 1] < kneeY + 1.9).all(1)]; cut(q, [3], LOW, .8, .7)
     if O == 'blazer+skirt':
         q = wear('outfits', 'toigo_female_double-breasted_suit'); cut(q, [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11], TOP, 1, 1.4); k = only(q, [12, 13, 14, 15, 16]); parts.append(piece(q, OWN, q['im'][..., :3], .5, .3, k))
-    if '+skirt' in O: q, k = robe(hi=hipY + .9, slim=.86 if O[0] == 'j' else .8); parts.append(piece(q, LOW, plain(), .5, .8, k))
+    if '+skirt' in O: q, k = robe(hi=hipY + .7, slim=.78); parts.append(piece(q, LOW, plain(), .5, .8, k))
     q = wear('shoes', C.get('shoes', 'shoes04' if sex == 'male' else 'shoes02')); g = lin(q['im'][..., :3]) @ [.3, .55, .15]; g = srgb(np.clip((g / np.median(g)) ** .6 * (.016 if name != 'man2' else .42), 0, .8)); parts.append(piece(q, OWN, np.stack([g] * 3, -1), .5, .35))
     if C['bag']:
         torso = [(x['p'], x['w']) for x in parts if x['kind'] in (TOP, OWN)]; tp = np.concatenate([a for a, _ in torso]); tw = np.concatenate([b for _, b in torso]); ok = (tw[:, arm].sum(1) < .35) & (tp[:, 1] > hipY - 1.2) & (tp[:, 1] < J['neck01'][1] + .05); q = bag(C['bag'], tp[ok], tw[ok], J); parts.append(piece(q, BAG, fabric(), .6, .7))
