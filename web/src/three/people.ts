@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import type { Building } from '../sim/building'
 import { DOORWAY, SPOT, type Day, type Faculty } from '../sim/types'
 import type { FloorView } from './building'
-import { at, Garden, GARDEN, inside as insideOf, levelY, ORIGIN, path, queue, stageOf, type Cell, type Layout, type P2, type P4, type Seat } from './layout'
+import { at, Garden, GARDEN, inside as insideOf, levelY, LIBRARY, lift, ORIGIN, path, queue, stageOf, type Cell, type Layout, type P2, type P4, type Seat } from './layout'
+import { figure, HIP } from './figure'
 import { dice, prop, type Piece } from './mesher'
 
 /** A way with its length up to each point and the direction to the right in each corner. */
@@ -35,18 +36,6 @@ class Near {
       const l = Math.hypot(dx, dz); if (l > 0) { const f = Math.min(1, .24 / l); move(this.g[i], this.k[i], this.sh[i], dx * f, dz * f) } }
   }
 }
-const HIP = .86
-/** Vertices carry the limb they belong to: 0 body, 1 left leg, 2 right leg, 3 left arm, 4 right arm. */
-function figure(woman: boolean) {
-  const limb: number[] = [], pieces: Piece[] = [], add = (l: number, q: Piece) => { pieces.push(q); limb.push(l) }, top = '#ff0000', low = '#00ff00', skin = '#c89a78', scarf = '#0000ff', shoe = '#26262a'
-  for (const s of [-1, 1]) { const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4; add(l, { cyl: [.085, .07, .42, 6], at: [s * .09, .65, 0], color: low }); add(l, { cyl: [.07, .055, .42, 6], at: [s * .09, .24, 0], color: low }); add(l, { box: [.1, .07, .24], at: [s * .09, .035, -.04], color: shoe }); add(a, { cyl: [.052, .045, .3, 5], at: [s * .235, 1.24, 0], color: top }); add(a, { cyl: [.045, .04, .26, 5], at: [s * .235, .97, 0], color: top }); add(a, { ball: [.045, 0], at: [s * .235, .82, 0], color: skin }) }
-  add(0, { cyl: [.19, .15, .56, 8], at: [0, 1.14, 0], color: top }); add(0, { cyl: [.05, .055, .1, 6], at: [0, 1.45, 0], color: skin })
-  if (woman) { add(5, { cyl: [.16, .27, .78, 10], at: [0, .52, 0], color: low }); add(0, { ball: [.135, 1], at: [0, 1.6, .012], color: scarf }); add(0, { ball: [.1, 1], at: [0, 1.59, -.055], color: skin }); add(0, { cyl: [.09, .2, .2, 8], at: [0, 1.42, 0], color: scarf }); add(0, { box: [.1, .22, .2], at: [.25, .95, .02], color: '#6b4a33' }) }
-  else { add(0, { ball: [.115, 1], at: [0, 1.6, 0], color: skin }); add(0, { ball: [.122, 1], at: [0, 1.635, .022], color: '#1d1714' }); add(0, { box: [.27, .38, .13], at: [0, 1.2, .19], color: scarf }) }
-  const g = prop(pieces), part: number[] = []; let k = 0
-  for (const [i, q] of pieces.entries()) { const n = (q.box ? new THREE.BoxGeometry() : q.cyl ? new THREE.CylinderGeometry(1, 1, 1, q.cyl[3]) : new THREE.IcosahedronGeometry(1, q.ball![1])).attributes.position.count; for (let j = 0; j < n; j++, k++) part.push(limb[i]) }
-  g.setAttribute('limb', new THREE.Float32BufferAttribute(part, 1)); return g
-}
 /** The same person with 50 triangles, for the distance. */
 function small(woman: boolean) {
   const limb: number[] = [], pieces: Piece[] = [], add = (l: number, q: Piece) => { pieces.push(q); for (let j = 0; j < 24; j++) limb.push(l) }, top = '#ff0000', low = '#00ff00', scarf = '#0000ff'
@@ -67,11 +56,12 @@ function material() {
           else { p.y = ${HIP.toFixed(2)} - (y * c - z * s); p.z = z * c + y * s * -1.; } }
         else if (limb > 2.5 && limb < 4.5) { float a = (limb < 3.5 ? -swing : swing) * .5 - sit * .75, y = 1.38 - p.y, c = cos(a), s = sin(a), z = p.z; p.y = 1.38 - (y * c - z * s); p.z = z * c - y * s * -1. * (sit > .5 ? 1. : -1.) * (sit > .5 ? 1. : 1.); }
         else if (limb > 4.5) { float y = ${HIP.toFixed(2)} - p.y; if (sit > .5) { p.z -= smoothstep(0., .4, y) * .3; p.y = max(p.y, .12) ; p.y = mix(p.y, ${HIP.toFixed(2)} - y * .72, .7); } else p.z += swing * y * .16 * sign(p.x); }
+        if (limb > .5 && limb < 2.5) p.z += sit * step(act.w, .3) * .14;
         p.y -= sit * (act.x > 2.5 ? .62 : ${(HIP - .47).toFixed(2)});
         if (act.x > 2.5) p.y = max(p.y, .02);
         p *= act.z;
       }`).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 posed = position; pose(posed, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = posed;')
-      .replace('#include <color_vertex>', `vColor.rgb = color.g + color.b < .001 ? cTop : color.r + color.b < .001 ? cLow : color.r + color.g < .001 ? cHead : color.rgb;`)
+      .replace('#include <color_vertex>', `vColor.rgb = color.g + color.b < .0001 ? cTop * color.r : color.r + color.b < .0001 ? cLow * color.g : color.r + color.g < .0001 ? cHead * color.b : color.rgb;`)
   }
   return m
 }
@@ -85,8 +75,8 @@ export class People {
   private T0 = new Float32Array(0); private T1 = new Float32Array(0); private go = new Float32Array(0); private back = new Float32Array(0); private place: (Seat | undefined)[] = []; private spotNo = new Int32Array(0); private line: { t0: number; t1: number }[] = []; private lineNo = new Int32Array(0)
   day?: Day; private tmp: Pose = blank(); private near = new Near(); private taught = new Int16Array(0)
   constructor(private layout: Layout, private building: Building, _f: Faculty, private limit: number) {
-    const mat = material(); this.who = [0, 1, 2, 3].map(() => new Int32Array(limit)); this.taught = new Int16Array(layout.cells.length)
-    this.meshes = [figure(true), figure(false), small(true), small(false)].map(q => { const o = new THREE.InstancedMesh(q, mat, limit); o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o })
+    const mat = material(); this.who = [0, 1, 2, 3, 4, 5].map(() => new Int32Array(limit)); this.taught = new Int16Array(layout.cells.length)
+    this.meshes = [figure(true, true), figure(false, true), figure(true, false), figure(false, false), small(true), small(false)].map(q => { const o = new THREE.InstancedMesh(q, mat, limit); o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o })
     const attr = (o: THREE.InstancedMesh, n: string, k: number) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(limit * k), k); a.setUsage(THREE.DynamicDrawUsage); o.geometry.setAttribute(n, a); return a }
     this.act = this.meshes.map(o => attr(o, 'act', 4)); this.colors = this.meshes.map(o => ['cTop', 'cLow', 'cHead'].map(n => attr(o, n, 3)))
     this.shadow = new THREE.InstancedMesh(new THREE.CircleGeometry(.36, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#141414', transparent: true, opacity: .26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), limit); this.shadow.frustumCulled = false; this.shadow.count = 0
@@ -136,7 +126,7 @@ export class People {
     }
   }
   /** Metres between the front of the door and the place. */
-  private inside(k: number, i: number, out = false) { const w = this.door(k, i, out); return w ? w.length : this.lineNo[k] >= 0 ? 22 : 0 }
+  private inside(k: number, i: number, out = false) { const w = this.door(k, i, out); return w ? w.length : this.lineNo[k] >= 0 ? 14 : 0 }
   private gate(spot: number) { const l = this.building.route(this.layout.placeOf(spot), ['garden', 0]).legs; return l[l.length - 1].from[0] }
   /** The way into or out of the place of stretch k.  Where the simulator goes from one place to the next without time for the way, the way is drawn as part of the entry. */
   private door(k: number, i: number, out: boolean): Way | undefined {
@@ -160,10 +150,10 @@ export class People {
     const d = this.day!, no = this.lineNo[k], s = this.place[k], a = t - this.T0[k], b = this.T1[k] - t; o.spot = d.a[k]; o.to = -1; o.phase = this.side[i]; o.shown = true
     if (no >= 0) {
       this.queued(no, t, o); const g = this.go[k], e = this.back[k]; if (a >= g && b >= e) return
-      const x = o.x, z = o.z, turn = o.turn, w = track([[157, 0, 97, 1.7], [161.4, 0, 89.4, .9], [163.1, 0, Math.min(z, 82), .5], [x, 0, z, 0]]); a < g ? this.along(w, a / g * w.length, i, o, false, turn) : this.along(w, b / e * w.length, i, o, true); return
+      const x = o.x, z = o.z, turn = o.turn, w = track([[157, 0, 97, 1.7], [164.4, 0, 97.4, .7], [Math.min(x, 166.4), 0, z, .1], [x, 0, z, 0]]); a < g ? this.along(w, a / g * w.length, i, o, false, turn) : this.along(w, b / e * w.length, i, o, true); return
     }
     if (!s) { o.shown = false; return }
-    const c = this.layout.cellOf(d.a[k]); o.x = s.at[0]; o.y = s.at[1]; o.z = s.at[2]; o.turn = s.turn; o.posture = s.posture; o.level = c && Math.abs(o.y - levelY(c.floor)) < 6 ? (this.spotNo[k] >= 0 || d.a[k] >= DOORWAY ? c.floor : Math.round(o.y / 4)) : 0
+    const c = this.layout.cellOf(d.a[k]); o.x = s.at[0]; o.y = s.at[1] || lift(s.at[0], s.at[2]); o.z = s.at[2]; o.turn = s.turn; o.posture = s.posture; o.level = c && Math.abs(o.y - levelY(c.floor)) < 6 ? (this.spotNo[k] >= 0 || d.a[k] >= DOORWAY ? c.floor : Math.round(o.y / 4)) : 0
     const level = o.level; if (a < this.go[k]) { const w = this.door(k, i, false)!; this.along(w, a / this.go[k] * w.length, i, o, false, s.turn); o.level = level } else if (b < this.back[k]) { const w = this.door(k, i, true)!; this.along(w, b / this.back[k] * w.length, i, o, true); o.level = level }
     else if (o.posture === 3 && Math.sin(t * 2.1 + (Math.floor(s.at[0] * .3) % 3)) > .1) o.posture = 1                                       // standing and kneeling in turn
   }
@@ -172,7 +162,7 @@ export class People {
     const u = this.side[i], p = spotOn(w, s, u, back, A), f = spotOn(w, Math.min(w.length, s + .3), u, back, B_), g = spotOn(w, Math.max(0, s - .3), u, back, C_); let dx = f[0] - g[0], dz = f[2] - g[2]; if (back) { dx = -dx; dz = -dz }
     o.x = p[0]; o.y = p[1]; o.z = p[2]; o.posture = 0; o.phase = (s / 1.42 + u * 7) % 1; if (dx * dx + dz * dz > 1e-6) o.turn = Math.atan2(-dx, -dz); if (back) o.phase = 1 - o.phase
     if (end !== undefined && w.length - s < .6) { const k = 1 - (w.length - s) / .6, q = Math.atan2(Math.sin(end - o.turn), Math.cos(end - o.turn)); o.turn += q * k }
-    o.level = o.z > 109.5 && o.x > 140 ? 0 : Math.round(o.y / 4)
+    if (!o.y && o.x < 151) o.y = lift(o.x, o.z); o.level = o.z > 109.5 && o.x > 140 ? 0 : Math.round(o.y / 4)
   }
   /** Position of student i at minute t. */
   pose(i: number, t: number, o: Pose = this.tmp): Pose {
@@ -184,14 +174,14 @@ export class People {
 
   /** Places everybody who can be seen from the chosen view. */
   update(t: number, view: FloorView, eye: THREE.Vector3, inside: boolean, follow = -1, gait = -1) {
-    const d = this.day; if (!d) return; const n = [0, 0, 0, 0], ex = eye.x, ey = eye.y, ez = eye.z, M = this.meshes.map(m => m.instanceMatrix.array as Float32Array), A = this.act.map(a => a.array as Float32Array), C = this.colors.map(c => c.map(a => a.array as Float32Array)), S = this.shadow.instanceMatrix.array as Float32Array; let shadows = 0, visible = 0; const near = this.near; near.clear(); this.taught.fill(0)
+    const d = this.day; if (!d) return; const n = [0, 0, 0, 0, 0, 0], ex = eye.x, ey = eye.y, ez = eye.z, M = this.meshes.map(m => m.instanceMatrix.array as Float32Array), A = this.act.map(a => a.array as Float32Array), C = this.colors.map(c => c.map(a => a.array as Float32Array)), S = this.shadow.instanceMatrix.array as Float32Array; let shadows = 0, visible = 0; const near = this.near; near.clear(); this.taught.fill(0)
     const draw = (o: Pose, man: number, who: number, a: number[], b: number[], h: number[], size: number, walk: number) => {
-      const rx = o.x - ORIGIN[0] - ex, rz = o.z - ORIGIN[1] - ez, far = rx * rx + rz * rz + (o.y - ey) ** 2 > 3600 ? 2 : 0, g = man + far, k = n[g]; if (k >= this.limit) return; n[g]++; this.who[g][k] = who
+      const rx = o.x - ORIGIN[0] - ex, rz = o.z - ORIGIN[1] - ez, d2 = rx * rx + rz * rz + (o.y - ey) ** 2, far = d2 > 3600 ? 4 : d2 > 200 ? 2 : 0, g = man + far, k = n[g]; if (k >= this.limit) return; n[g]++; this.who[g][k] = who
       const c = Math.cos(o.turn), s = Math.sin(o.turn), x = o.x - ORIGIN[0], z = o.z - ORIGIN[1], q = k * 16, m = M[g]
       m[q] = c; m[q + 1] = 0; m[q + 2] = -s; m[q + 3] = 0; m[q + 4] = 0; m[q + 5] = 1; m[q + 6] = 0; m[q + 7] = 0; m[q + 8] = s; m[q + 9] = 0; m[q + 10] = c; m[q + 11] = 0; m[q + 12] = x; m[q + 13] = o.y + .015; m[q + 14] = z; m[q + 15] = 1
       A[g][k * 4] = o.posture; A[g][k * 4 + 1] = walk; A[g][k * 4 + 2] = man ? size : size * .95; A[g][k * 4 + 3] = man ? .52 : .26; C[g][0].set(a, k * 3); C[g][1].set(b, k * 3); C[g][2].set(h, k * 3)
       if (o.posture < 2 && shadows < this.limit) { const e = shadows++ * 16; S[e] = S[e + 5] = S[e + 10] = S[e + 15] = 1; S[e + 12] = x; S[e + 13] = o.y + .035; S[e + 14] = z }
-      if (o.posture === 0 && !far) near.add(o.x, o.z, o.level, g, k, shadows - 1); else if (!far) near.add(o.x, o.z, o.level, -1, -1, -1)
+      if (o.posture === 0 && far < 4) near.add(o.x, o.z, o.level, g, k, shadows - 1); else if (far < 4) near.add(o.x, o.z, o.level, -1, -1, -1)
     }
     for (let i = 0; i < d.students; i++) {
       if (d.start[i] === d.start[i + 1]) continue
@@ -203,10 +193,13 @@ export class People {
     // teachers and staff are drawn, not simulated: a teacher stands at the board while a class sits in the room
     const p = this.tmp, staff = (x: number, y: number, z: number, turn: number, level: number, posture: number, look: number, no = -1) => { Object.assign(p, { x, y, z, turn, posture, level, spot: SPOT.kiosk, to: -1, shown: true, phase: 0 }); if (this.seen(p, view, inside)) draw(p, look % 2, no, look % 2 ? TOPC[look % TOPC.length] : GOWNC[look % GOWNC.length], look % 2 ? TROUSERC[look % TROUSERC.length] : GOWNC[look % GOWNC.length], look % 2 ? TOPC[look % TOPC.length] : SCARFC[look % SCARFC.length], 1, 0) }
     this.layout.cells.forEach((c, i) => { if (this.taught[i] < 3) return; const f = c.front, v = f.board[0] + Math.sin(t * .5 + i * 2) * f.board[1] * .3, q = at(f, .85, v); staff(q[0], c.kind === 'amphi' ? stageOf(c) + .18 : levelY(c.floor), q[1], f.turn + Math.PI, c.floor, 1, i * 7 + 3) })
-    if (t > 470 && t < 1000) { staff(166.15, 0, 82.2, Math.PI / 2, 0, 1, 1); staff(166.15, 0, 85.6, Math.PI / 2, 0, 1, 5); for (const z of [95.2, 97.6, 100]) staff(171.95, 0, z, Math.PI / 2, 0, 2, Math.round(z) + 1); const c = this.layout.byLabel.get('Small library')!; staff((c.x0 + c.x1) / 2, levelY(-1), c.z1 - 2.35, 0, -1, 1, 4) }
+    if (t > 470 && t < 1000) {
+      const W = Math.PI / 2; staff(168.75, 0, 103.1, W, 0, 1, 1); staff(168.75, 0, 105.2, W, 0, 1, 5); staff(160.85, 0, 120.8, W, 0, 1, 9); staff(160.85, 0, 122.3, W, 0, 1, 11)                 // kiosk, and the agents at the reception desk
+      const c = this.layout.byLabel.get('Small library')!, q = LIBRARY(c).desk; staff((q.x0 + q.x1) / 2, levelY(-1), q.z0 - .55, Math.PI, -1, 1, 4); staff(72.3, 0, 13.6, -W, 0, 2, 2); staff(171.7, 0, 15.35, 0, 0, 2, 3); staff(151, levelY(1), 41.2, -W, 1, 2, 7); for (const [i, s] of [[0, 1], [1, 2]]) staff(163.4, levelY(1), 7.4 + i * 1.5, W, 1, 2, 6 + s)
+    }
     near.push((g, k, sh, dx, dz) => { M[g][k * 16 + 12] += dx; M[g][k * 16 + 14] += dz; if (sh >= 0) { S[sh * 16 + 12] += dx; S[sh * 16 + 14] += dz } })
     this.meshes.forEach((m, g) => { m.count = n[g]; for (const a of [m.instanceMatrix, this.act[g], ...this.colors[g]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n[g] * a.itemSize); a.needsUpdate = true } }); this.shadow.count = shadows; this.shadow.instanceMatrix.clearUpdateRanges(); this.shadow.instanceMatrix.addUpdateRange(0, shadows * 16); this.shadow.instanceMatrix.needsUpdate = true
-    this.visible = n[0] + n[1] + n[2] + n[3]; this.total = visible
+    this.visible = n.reduce((s, v) => s + v, 0); this.total = visible
   }
   private seen(o: Pose, view: FloorView, inside: boolean) {
     if (inside) return true; const ground = o.y < .5 && o.level === 0, square = ground && o.z > 109.5 && o.x > 145, garden = ground && o.x < 161 && o.z < 100 && o.z > 23 && insideOf([o.x, o.z], GARDEN)

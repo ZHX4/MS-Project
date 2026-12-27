@@ -6,7 +6,7 @@ import { interval, Runner } from '../sim/run'
 import { DOORWAY, SPOT, type Day, type Faculty, type Options } from '../sim/types'
 import type { FloorView } from '../three/building'
 import { Labels, type Label } from '../three/labels'
-import { inside, levelY, type Cell, type P3 } from '../three/layout'
+import { inCell, KIOSK, levelY, SERVICES, UNKNOWN, type Cell, type P2, type P3 } from '../three/layout'
 import { People } from '../three/people'
 import { roomColor, Tint, type Paint } from '../three/tint'
 import { Walk } from '../three/walk'
@@ -20,9 +20,9 @@ const TYPE: Record<string, string> = { L: 'Lecture', TD: 'Tutorial', TP: 'Lab se
 export const MEASURES: [string, string, number][] = [['peak_present', 'Most students inside', 0], ['link10', 'Busiest corridor, 10 min', 0], ['door10', 'Through the doors, 10 min', 0], ['late5', 'Students over 5 min late', 0], ['walk_m', 'Metres walked per student', 0], ['kiosk_wait', 'Mean wait at the kiosk, min', 1]]
 export const HOME: Shot = { eye: [104, 74, 226], at: [112, -6, 72] }, ABOVE: Shot = { eye: [102, 128, 158], at: [102, -4, 68] }
 export const PLACES: [string, Shot & { floor: FloorView }][] = [
-  ['Main entrance', { eye: [157, 3.4, 153], at: [161, 6.4, 122], floor: 'outside' }], ['Main hall and kiosk', { eye: [148, 15, 112], at: [163, -1, 90], floor: 0 }], ['Garden and fountain', { eye: [58, 7, 30], at: [84, .5, 55], floor: 'outside' }],
-  ['Amphitheatres 1, 2 and 3', { eye: [110, 31, 62], at: [110, 0, 21], floor: 0 }], ['Computer labs, blocks B and C', { eye: [172, 40, 84], at: [172, 3, 36], floor: 1 }], ['Prayer room and small library', { eye: [190, 21, 80], at: [189, -4, 52], floor: -1 }],
-  ['Science labs, blocks D and E', { eye: [27, 44, 142], at: [27, 3, 94], floor: 1 }], ['Amphitheatres 4, 5 and 6', { eye: [96, 33, 66], at: [96, 0, 106], floor: 0 }], ['Inside amphitheatre 2', { eye: [112.5, 2, 37.2], at: [112.5, -2.4, .5], floor: 0 }], ['Doctor and toilets, corridors J and K', { eye: [56, 26, 44], at: [54, 0, 24], floor: 0 }], ['Courtyard beside block F', { eye: [133, 13, 140], at: [131, 0, 113], floor: 'outside' }],
+  ['Main entrance', { eye: [157, 3.4, 153], at: [161, 6.4, 122], floor: 'outside' }], ['Main hall and kiosk', { eye: [147, 15, 116], at: [167, -1, 95], floor: 0 }], ['Two big gates, garden and car park', { eye: [152, 17, 62], at: [165, 0, 82], floor: 0 }], ['Entrance hall and stairs to the administration', { eye: [160, 21, 140], at: [170.5, 0, 114], floor: 0 }], ['Garden and fountain', { eye: [58, 7, 30], at: [84, .5, 55], floor: 'outside' }],
+  ['Amphitheatres 1, 2 and 3', { eye: [100, 44, 58], at: [107, 0, 19], floor: 0 }], ['Computer labs, blocks B and C', { eye: [172, 40, 84], at: [172, 3, 36], floor: 1 }], ['Prayer room and small library', { eye: [166, 20, 74], at: [173, -5, 46], floor: -1 }], ['Old library and its yard', { eye: [205, 26, 8], at: [182, -4, 27], floor: -1 }], ['Curved stairs at the glass corner', { eye: [165, 7, 40], at: [151, 0, 53], floor: 0 }],
+  ['Science labs, blocks D and E', { eye: [27, 44, 142], at: [27, 3, 94], floor: 1 }], ['Amphitheatres 4, 5 and 6', { eye: [112, 46, 70], at: [100, 0, 106], floor: 0 }], ['Inside amphitheatre 2', { eye: [110.5, 3.4, 27.8], at: [123, -1.6, 35.4], floor: 0 }], ['Doctor and toilets, corridors J and K', { eye: [62, 32, 44], at: [58, 0, 23], floor: 0 }], ['Courtyard beside block F', { eye: [133, 13, 140], at: [131, 0, 113], floor: 'outside' }],
 ]
 const ICON = { play: 'M5 3v18l16-9z', pause: 'M5 3h5v18H5zm9 0h5v18h-5z' }
 
@@ -67,10 +67,10 @@ export class App {
     if (this.follow >= 0) { const p = this.people.pose(this.follow, this.t); if (p.shown && p.posture === 0) rate = Math.min(rate, .12) }
     if (this.playing) { this.t += dt * rate; if (this.t >= END) { this.t = END; this.play(false) } this.dirty = 2 }
     this.gait = rate > .2 ? (this.gait + dt * 1.7) % 1 : -1; if (this.gait < 0) this.gait = -1
-    if (this.walk.on) { this.walk.update(dt); const y = this.walk.where; w.furnish(y.y < -2 && y.x > 0 && (y.z < 62 || y.x < 56) ? -1 : y.y > 2 ? 1 : 0); this.dirty = 2 } else { w.update(dt); if (this.follow >= 0 && this.playing) this.chase(dt) }
+    if (this.walk.on) { this.walk.update(dt); const y = this.walk.where; w.furnish(y.y < -2 && y.x > 0 && !this.world.layout.cells.some(c => c.kind === 'amphi' && inCell(c, y.x, y.z)) && (y.z < 62 || y.x < 56) ? -1 : y.y > 2 ? 1 : 0); this.dirty = 2 } else { w.update(dt); if (this.follow >= 0 && this.playing) this.chase(dt) }
     if (w.flying) this.dirty = 2; this.onFrame?.(dt); if (this.dirty <= 0) return; this.dirty--
     // fewer pixels when the computer cannot follow
-    if (this.playing && !document.hidden) { this.slow = this.slow * .96 + dt * .04; if (this.slow > .034 && this.ratio > .75) { this.ratio = Math.max(.75, this.ratio * .82); w.renderer.setPixelRatio(this.ratio); this.slow = .016 } }
+    if (this.playing && !document.hidden) { this.slow = this.slow * .96 + dt * .04; if (this.slow > .034 && this.ratio <= 1 && w.post) { w.plain(); this.slow = .016 } else if (this.slow > .034 && this.ratio > .75) { this.ratio = Math.max(.75, this.ratio * .82); w.renderer.setPixelRatio(this.ratio); this.slow = .016 } }
     w.setTime(this.over.date ?? this.f.options.date, this.t); const m = Math.min(MINUTES - 1, Math.floor(this.t - START)); if (m !== this.tintNow) { this.tintNow = m; this.tint.update(this.paint, this.rooms, m) }
     this.people.update(this.t, w.floor, w.camera.position, this.walk.on || (this.follow >= 0 && w.floor === 'outside'), this.follow, rate > .2 ? this.gait : -1); this.numbers(m); w.render()
   }
@@ -81,12 +81,13 @@ export class App {
 
   // ---- text on the model
   private makeLabels() {
-    const cells = this.world.layout.cells, room = (n: number): Label[] => cells.filter(c => c.floor === n).map(c => ({ text: c.label === '?' ? 'Room unknown' : c.room < 0 ? c.label : /^A\d$/.test(c.label) ? `Amphi ${c.label[1]}` : c.label.replace(/^S-/, ''), at: [(c.x0 + c.x1) / 2, levelY(n) + (c.kind === 'amphi' ? 7.4 : 3.6), (c.z0 + c.z1) / 2] as P3, strong: c.room < 0 || c.kind === 'amphi' }))
+    const cells = this.world.layout.cells, room = (n: number): Label[] => cells.filter(c => c.floor === n).map(c => ({ text: c.label === '?' || c.label === UNKNOWN ? 'Number unknown' : c.room < 0 ? c.label : /^A\d$/.test(c.label) ? `Amphi ${c.label[1]}` : c.label.replace(/^S-/, ''), at: [(c.x0 + c.x1) / 2, levelY(n) + (c.kind === 'amphi' ? 7.4 : 3.6), (c.z0 + c.z1) / 2] as P3, strong: c.kind === 'amphi' || c.kind === 'prayer' || c.kind === 'library' }))
+    const middle = (p: P2[]): P2 => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length], other = (n: number): Label[] => SERVICES.filter(q => q.floor === n).map(q => { const [x, z] = middle(q.p); return { text: q.label, at: [x, levelY(n) + 4, z] as P3, strong: true } })
     const strong = (l: [string, number, number, number][]): Label[] => l.map(([text, x, y, z]) => ({ text, at: [x, y, z], strong: true })), all: Record<string, Label[]> = {
       outside: strong([['Main entrance', 157, 8, 127], ['Amphis 1, 2, 3', 110, 8.6, 20], ['Blocks B and C', 172, 10, 40], ['Blocks D and E', 34, 10, 88], ['Amphis 4, 5, 6', 96, 8.6, 105], ['Garden', 112, 5.5, 60]]),
-      0: [...room(0), ...strong([['Main hall', 163, 4.6, 97], ['Kiosk', 166.6, 4, 84], ['Administration', 176.5, 4.4, 98], ['Doctor', 64.3, 4, 15], ["Women's toilets", 53, 4, 18.2], ["Men's toilets", 36, 4, 61.5], ['Courtyard', 132, 3, 115], ['Garden', 112, 5.5, 60]])], 1: room(1), [-1]: room(-1),
+      0: [...room(0), ...other(0), ...strong([['Main hall', 156, 4.6, 97], ['Kiosk', (KIOSK.x0 + KIOSK.x1) / 2, 4, (KIOSK.z0 + KIOSK.z1) / 2], ['Sitting area', 177, 4, 97], ['Reception', 160, 3, 121.5], ['Camera room', 169.3, 4, 118.5], ['Agents only', 180.2, 4, 109.5], ['Two big gates', 164.4, 4.6, 80.8], ['Courtyard', 132, 3, 115], ['Garden', 112, 5.5, 60]])], 1: [...room(1), ...other(1), ...strong([['Administration', 174, 8.4, 114]])], [-1]: [...room(-1), ...other(-1)],
     }
-    for (const [k, l] of Object.entries(all)) { const x = new Labels(l); x.mesh.visible = k === 'outside'; this.labels[k] = x; this.world.scene.add(x.mesh) }
+    for (const [k, l] of Object.entries(all)) { const x = new Labels(l); x.mesh.visible = k === 'outside'; this.labels[k] = x; this.world.overlay.add(x.mesh) }
   }
   private plates() { const c = this.world.canvas; for (const l of Object.values(this.labels)) l.size(c.clientWidth, c.clientHeight) }
   labelsOn(on: boolean) { for (const [k, l] of Object.entries(this.labels)) l.mesh.visible = on && k === String(this.world.floor); this.dirty = 2 }
@@ -98,7 +99,7 @@ export class App {
       const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(e.clientX / canvas.clientWidth * 2 - 1, 1 - e.clientY / canvas.clientHeight * 2), this.world.camera)
       const near = this.world.camera.position.distanceTo(this.world.controls.target) < 70, who = near ? this.people.pick(r.ray) : -1; if (who >= 0) return this.track(who)
       if (this.world.floor === 'outside') return this.clear(); const p = r.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -levelY(this.world.floor) - .8), new THREE.Vector3()); if (!p) return
-      const cell = this.world.layout.cells.find(c => c.floor === this.world.floor && inside([p.x + 102, p.z + 62], [[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]])); if (cell) { this.unfollow(); this.picked = cell; this.lastCard = ''; this.dirty = 2 } else this.clear()
+      const cell = this.world.layout.cells.find(c => c.floor === this.world.floor && inCell(c, p.x + 102, p.z + 62)); if (cell) { this.unfollow(); this.picked = cell; this.lastCard = ''; this.dirty = 2 } else this.clear()
     })
   }
   clear() { this.unfollow(); this.picked = undefined; this.ui.card.hidden = true; this.lastCard = '' }
@@ -118,6 +119,7 @@ export class App {
       e.replaceChildren(x, h('h2', {}, `A student of ${this.f.programmes[d.programme[i]][0]}`), h('p', {}, now >= 0 ? list[now][2] : 'Walking'), h('ol', {}, list.map((l, j) => h('li' + (j === now ? '.here' : ''), {}, h('span', {}, clock(l[0])), h('span', {}, l[2])))), h('div.row', {}, h('button.quiet', { onclick: () => this.follow_other() }, 'Follow another student'))); return
     }
     const c = this.picked; if (!c) return; const key = `r${c.label}-${m}-${this.paint}`; if (key === this.lastCard) return; this.lastCard = key; e.hidden = false; const title = c.room < 0 ? c.label : c.label === '?' ? 'Room not given in the timetable' : this.spotName(c.room), where = `${KIND[c.kind] ?? 'Room'}, ${c.floor > 0 ? 'upper floor' : c.floor ? 'floor below' : 'level of the garden'}`
+    if (c.label === UNKNOWN) { e.replaceChildren(x, h('h2', {}, UNKNOWN), h('p', {}, where), h('p', {}, 'The team drew this room, but its number is not known. No session of the model takes place in it.')); return }
     if (c.room < 0) { const n = this.day.series[c.kind === 'library' ? 'library' : 'prayer'][m]; e.replaceChildren(x, h('h2', {}, title), h('p', {}, where), h('dl', {}, h('dt', {}, c.kind === 'library' ? 'Readers now' : 'People in the two prayer rooms'), h('dd', {}, whole(n)), c.kind === 'library' && h('dt', {}, 'Seats'), c.kind === 'library' && h('dd', {}, String(this.f.options.library_seats)), c.kind === 'prayer' && h('dt', {}, 'Dhuhr and Asr'), c.kind === 'prayer' && h('dd', {}, this.day.prayers.slice(0, 2).map(clock).join(', ')))); return }
     const r = this.rooms[c.room], slot = this.f.slots.findIndex(q => this.t >= q[0] && this.t < q[1]) + 1, info = slot ? this.f.subject[`${this.dayIndex}-${slot}-${c.room}`] : undefined
     e.replaceChildren(x, h('h2', {}, title), h('p', {}, where), ...(info && r.n[m] ? [h('p', {}, `${TYPE[info[1]]} of ${info[0]}${info[2] ? `: ${info[2]}` : ''}`)] : []), h('dl', {}, h('dt', {}, 'Students now'), h('dd', {}, `${r.n[m]}`), h('dt', {}, 'Seats, assumed'), h('dd', {}, String(this.tint.seats(c))), h('dt', {}, 'CO₂, windows closed'), h('dd', {}, `${whole(r.closed[m])} ppm`), h('dt', {}, 'CO₂, ventilated'), h('dd', {}, `${whole(r.open[m])} ppm`)))

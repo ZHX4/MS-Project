@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { dice } from './mesher'
+import { greenery } from './nature'
 
 const canvas = (w: number, h: number, draw: (c: CanvasRenderingContext2D, r: () => number) => void) => { const e = document.createElement('canvas'); e.width = w; e.height = h; draw(e.getContext('2d')!, dice(7)); return e }
 /** Texture whose image covers `metres` metres. */
@@ -26,6 +27,14 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, R: number) {
     c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(b) * R * r1, y + Math.sin(b) * R * r1); c.lineTo(x + Math.cos(a) * R * r0, y + Math.sin(a) * R * r0); c.fill()
   }
 }
+/** Fine relief for walls, roofs and floors: `n` grains on a sheet of `metres`. */
+const relief = (n: number, s: number, metres: number) => texture(canvas(512, 512, (c, r) => { c.fillStyle = '#808080'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < n; i++) { const v = Math.floor(r() * 255); c.fillStyle = `rgba(${v},${v},${v},.35)`; c.beginPath(); c.arc(r() * 512, r() * 512, .6 + r() * s, 0, 7); c.fill() } }), metres, false)
+let noise: THREE.Texture | undefined
+/** Adds a small repeated pattern to a large painted sheet, so that the ground is not blurred from close by. */
+export function detailed(o: THREE.MeshStandardMaterial, times: number) {
+  noise ??= texture(canvas(512, 512, (c, r) => { c.fillStyle = '#808080'; c.fillRect(0, 0, 512, 512); for (const [n, s, a] of [[260, 46, .05], [2600, 9, .10], [15000, 1.6, .30]]) for (let i = 0; i < n; i++) { c.fillStyle = r() > .5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; const x = r() * 512, y = r() * 512, R = s * (.4 + r()); for (const [u, v] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) { c.beginPath(); c.arc(x + u, y + v, R, 0, 7); c.fill() } } }), 1, false)
+  o.onBeforeCompile = q => { q.uniforms.noise = { value: noise }; q.fragmentShader = q.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D noise;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb *= (.62 + .76 * texture2D(noise, vMapUv * ${times.toFixed(1)}).r) * (.86 + .28 * texture2D(noise, vMapUv * ${(times / 9.7).toFixed(2)}).r);`) }; o.customProgramCacheKey = () => `detail${times}`; return o
+}
 const M = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: .85, ...o })
 
 export function materials() {
@@ -41,6 +50,8 @@ export function materials() {
     c.strokeStyle = 'rgba(70,60,50,.18)'; c.lineWidth = 1; for (let i = 0; i <= 512; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke() } speckle(c, r, 3000, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.08)'])
   }), 6)
   const redPaving = texture(canvas(256, 256, (c, r) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = r() > .55 ? '#b98f86' : '#d9cbb8'; c.fillRect(i * 64, j * 64, 64, 64) } speckle(c, r, 2500, ['rgba(0,0,0,.06)']) }), 4)
+  const pale = texture(canvas(512, 512, (c, r) => { c.fillStyle = '#dccfb4'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { c.fillStyle = `rgba(${r() > .5 ? '255,250,235' : '150,130,100'},${.03 + r() * .09})`; c.fillRect(i * 32, j * 32, 32, 32) } speckle(c, r, 5000, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.12)', 'rgba(130,100,60,.08)'], 3); c.strokeStyle = 'rgba(110,95,70,.28)'; c.lineWidth = 1.4; for (let i = 0; i <= 512; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke() } }), 6.4)
+  const sill = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#cfc4ad'; c.fillRect(0, 0, 256, 256); speckle(c, r, 4000, ['rgba(80,70,50,.10)', 'rgba(255,255,255,.16)'], 3) }), 3)
   const marble = texture(canvas(512, 512, (c, r) => { c.fillStyle = '#d8d2c4'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 40; i++) { c.strokeStyle = `rgba(130,130,125,${.05 + r() * .1})`; c.lineWidth = 1 + r() * 3; c.beginPath(); let x = r() * 512, y = r() * 512; c.moveTo(x, y); for (let k = 0; k < 6; k++) c.lineTo(x += r() * 90 - 30, y += r() * 90 - 45); c.stroke() } c.strokeStyle = 'rgba(110,110,105,.35)'; c.lineWidth = 2; for (let i = 0; i <= 512; i += 128) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 512); c.moveTo(0, i); c.lineTo(512, i); c.stroke() } }), 5)
   const soil = texture(canvas(512, 512, (c, r) => { c.fillStyle = '#a98d65'; c.fillRect(0, 0, 512, 512); speckle(c, r, 14000, ['rgba(70,50,25,.13)', 'rgba(230,205,160,.14)', 'rgba(96,110,52,.16)'], 5) }), 12)
   const asphalt = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#6d6f72'; c.fillRect(0, 0, 256, 256); speckle(c, r, 7000, ['rgba(255,255,255,.07)', 'rgba(0,0,0,.10)']) }), 6)
@@ -60,18 +71,22 @@ export function materials() {
   const grain = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#7a4529'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 240; i++) { c.fillStyle = `rgba(${r() > .5 ? '40,18,8' : '190,120,80'},${.04 + r() * .09})`; c.fillRect(0, r() * 256, 256, 1 + r() * 3) } c.strokeStyle = 'rgba(30,14,8,.55)'; c.lineWidth = 3; c.strokeRect(0, 0, 256, 256) }), 1.2)
   const pebble = texture(canvas(256, 256, (c, r) => { c.fillStyle = '#b9b7b0'; c.fillRect(0, 0, 256, 256); speckle(c, r, 9000, ['#7f7e7a', '#e6e3db', '#9d9a93', '#6a6864'], 3); c.fillStyle = 'rgba(214,200,170,.9)'; c.fillRect(0, 0, 5, 256) }), 1.1)
   const pool = texture(canvas(256, 256, (c, r) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { c.fillStyle = ['#7fcdd6', '#a9dfe3', '#5fb6c6', '#c9ecec', '#8fd3d8'][Math.floor(r() * 5)]; c.fillRect(i * 16, j * 16, 15, 15) } }), .9)
+  const plaster = relief(5200, 5, 2.2), gravel = relief(16000, 2.6, 2.4), joints = relief(5000, 3, 3)
   const glassEnv = { metalness: .5, roughness: .1, envMapIntensity: 3.2 }
   return {
+    ...greenery(),
     clearWater: new THREE.MeshStandardMaterial({ color: '#5fb9c4', transparent: true, opacity: .62, roughness: .04, metalness: .15, depthWrite: false }),
     flowers: M({ map: flowers, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     daylight: new THREE.MeshStandardMaterial({ color: '#cfe3ef', emissive: '#a9cfe6', emissiveIntensity: .3, roughness: .15 }),
     inlay: M({ map: inlay, transparent: true, roughness: .3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), tiles: M({ map: tile, roughness: .25 }), woodPanel: M({ map: grain, roughness: .5 }), pebble: M({ map: pebble, roughness: .9 }), pool: M({ map: pool, roughness: .25 }), stage: M({ color: '#a8794d', roughness: .5 }), nosing: M({ color: '#6b6457' }), frame: M({ color: '#e7e2d5', roughness: .5 }),
-    aluminium: M({ color: '#a7abad', roughness: .35, metalness: .7 }), board: M({ color: '#23493c', roughness: .75 }), screen: M({ color: '#fbfaf6', roughness: .35 }), lab: M({ color: '#f5f4ef', roughness: .35 }), redMetal: M({ color: '#8c2f33', roughness: .5 }), cabin: M({ color: '#5f8f8b', roughness: .5 }), sheet: M({ color: '#cfe0ea', roughness: .9 }), greenCross: M({ color: '#1f9a55', emissive: '#1f9a55', emissiveIntensity: .35 }), carpet: M({ color: '#1f5346', roughness: 1 }), stucco: M({ color: '#f3eee2', roughness: .8 }),
+    aluminium: M({ color: '#a7abad', roughness: .35, metalness: .7 }), board: M({ color: '#23493c', roughness: .75 }), screen: M({ color: '#fbfaf6', roughness: .35 }), lab: M({ color: '#f5f4ef', roughness: .35 }), redMetal: M({ color: '#8c2f33', roughness: .5 }), cabin: M({ color: '#5f8f8b', roughness: .5 }), sheet: M({ color: '#cfe0ea', roughness: .9 }), greenCross: M({ color: '#1f9a55', emissive: '#1f9a55', emissiveIntensity: .35 }), carpet: M({ color: '#1f5346', roughness: 1 }), stucco: M({ color: '#f3eee2', bumpMap: plaster, bumpScale: .6, roughness: .8 }),
     tube: new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff8e8', emissiveIntensity: .9, roughness: .4 }), lampGlass: new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffe9b8', emissiveIntensity: .55, roughness: .4 }), mirror: new THREE.MeshStandardMaterial({ color: '#86a3b0', metalness: .92, roughness: .06, envMapIntensity: 2.6 }), foam: new THREE.MeshStandardMaterial({ color: '#e6f3f8', transparent: true, opacity: .42, roughness: .2, depthWrite: false, side: THREE.DoubleSide }),
-    cream: M({ map: cream }), ochre: M({ map: ochre }), curtain: M({ map: curtain, ...glassEnv }), dark: M({ map: dark, metalness: .35, roughness: .15 }), paving: M({ map: paving }), redPaving: M({ map: redPaving }), marble: M({ map: marble, roughness: .35 }), mosaic: M({ map: mosaic, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    soil: M({ map: soil, roughness: 1 }), ground: M({ map: soil, vertexColors: true, roughness: 1 }), asphalt: M({ map: asphalt, roughness: .95 }), roof: M({ map: roof, roughness: 1 }), water: M({ map: water, roughness: .08, metalness: .1 }), terrazzo: M({ map: terrazzo('#e6dcc4', 'rgba(120,95,70,.25)'), roughness: .3 }),
+    cream: M({ map: cream, bumpMap: plaster, bumpScale: 1.1 }), ochre: M({ map: ochre, bumpMap: plaster, bumpScale: 1.1 }), curtain: M({ map: curtain, ...glassEnv }), dark: M({ map: dark, metalness: .35, roughness: .15 }), paving: M({ map: paving }), redPaving: M({ map: redPaving }), marble: M({ map: marble, roughness: .48 }), mosaic: M({ map: mosaic, roughness: .3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    soil: M({ map: soil, bumpMap: gravel, bumpScale: 2.4, roughness: 1 }), ground: M({ map: soil, vertexColors: true, roughness: 1 }), asphalt: M({ map: asphalt, bumpMap: gravel, bumpScale: 1.2, roughness: .95 }), roof: M({ map: roof, bumpMap: gravel, bumpScale: 2.2, roughness: 1 }), water: M({ map: water, roughness: .08, metalness: .1 }), terrazzo: M({ map: terrazzo('#e6dcc4', 'rgba(120,95,70,.25)'), roughness: .3 }),
     partition: M({ map: green, roughness: .7 }), cut: M({ color: '#33465a', roughness: 1 }), white: M({ color: '#f1efe8', roughness: .6 }), iron: M({ color: '#1d1f22', roughness: .5, metalness: .6 }), stone: M({ color: '#9b8468' }), greenMarble: M({ color: '#1e5a4b', roughness: .25 }), wood: M({ color: '#7a4a30', roughness: .55 }), curb: M({ color: '#d8d2c4' }),
     props: M({ vertexColors: true, roughness: .7 }), pane: new THREE.MeshStandardMaterial({ color: '#2b475a', metalness: .5, roughness: .12 }), clear: new THREE.MeshStandardMaterial({ color: '#8fb4c6', metalness: .3, roughness: .08, transparent: true, opacity: .2, depthWrite: false }),
+    wine: M({ color: '#74282f', roughness: .45, metalness: .25 }), wineSheet: M({ color: '#86343a', roughness: .5, metalness: .2 }), sill: M({ map: sill, bumpMap: joints, bumpScale: .6, roughness: .8 }), pale: M({ map: pale, bumpMap: joints, bumpScale: .6, roughness: .85 }), red2: M({ color: '#d23b28', roughness: .4 }),
+    black: M({ color: '#17181b', roughness: .22, metalness: .2 }), glow: new THREE.MeshStandardMaterial({ color: '#23405a', emissive: '#4d86b8', emissiveIntensity: .55, roughness: .3 }),
     line: M({ color: '#f3f1ea' }), red: M({ color: '#b5493f' }), stoneGrey: M({ color: '#a9a69e', roughness: .7 }), globe: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .35, emissive: '#ffd9a0', emissiveIntensity: 0 }),
   }
 }

@@ -37,6 +37,12 @@ export class Mesher {
     for (const q of all) { g.p.push(q.x - ORIGIN[0], y, q.y - ORIGIN[1]); g.n.push(0, up ? 1 : -1, 0); g.uv.push(q.x, q.y) }
     for (const [a, b, c] of ShapeUtils.triangulateShape(o, h)) up ? g.i.push(k + a, k + c, k + b) : g.i.push(k + a, k + b, k + c)
   }
+  /** Upright block over a polygon without inward corners at its first two edges; the order of the corners does not matter. */
+  prism(m: THREE.Material, ring: P2[], y0: number, y1: number, top = m, under = false) {
+    let s = 0; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; s += a[0] * b[1] - b[0] * a[1] }); const r = s > 0 ? [...ring].reverse() : ring
+    r.forEach((a, i) => { const b = r[(i + 1) % r.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > .001) this.quad(m, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [0, y0, L, y0, L, y1, 0, y1]) })
+    if (r.length === 4) { const q = (p: P2, y: number): P3 => [p[0], y, p[1]]; this.quad(top, q(r[0], y1), q(r[1], y1), q(r[2], y1), q(r[3], y1), r.flat()); if (under) this.quad(m, q(r[3], y0), q(r[2], y0), q(r[1], y0), q(r[0], y0)) } else { this.slab(top, ring, y1); if (under) this.slab(m, ring, y0, [], false) }
+  }
   build(into: THREE.Object3D, shadows = true) {
     for (const [m, g] of this.parts) {
       const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); b.setIndex(g.i)

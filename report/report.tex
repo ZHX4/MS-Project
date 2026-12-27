@@ -56,12 +56,12 @@ The two faculties do not have the same services. The brief includes a library, a
 The system is \emph{dynamic}, because its state changes with time, and \emph{stochastic}, because arrivals, services and choices are random. It is \emph{discrete}, because people enter and leave one at a time, except for air quality, which is \emph{continuous}. The complete model is therefore hybrid. In our model the coupling goes one way: the number of people drives the \cotwo{}, but students do not leave a room because of bad air.
 
 \subsection{The real building}
-The faculty is one long building around a garden of about \nGardenArea{} m$^2$ (Figure~\ref{fig:plan}). Students climb the main stairs, cross the square H and enter the hall G, with the administration on the right. A ring of corridors joins the blocks:
+The faculty is one long building around a garden of about \nGardenArea{} m$^2$ (Figure~\ref{fig:plan}). Students climb the main stairs, cross the square H and enter the hall G; the administration is upstairs in the tall tower. A ring of corridors joins the blocks:
 \begin{itemize}
-\item \textbf{A} and \textbf{F}: amphitheatres 1 to 3 and 4 to 6, the large one in the middle of each block;
+\item \textbf{A} and \textbf{F}: amphitheatres 1 to 3 and 4 to 6, on three sides of a foyer in each block;
 \item \textbf{B} and \textbf{C}, three floors: tutorial rooms, the men's prayer room and a small library below; tutorial rooms in the middle; computer labs and the women's prayer room above;
 \item \textbf{D} and \textbf{E}, three floors, used by the science programmes: classrooms below and in the middle, science labs above;
-\item \textbf{J} and \textbf{K}: corridors with the toilets, and probably the medical service.
+\item \textbf{J} and \textbf{K}: corridors with the toilets and the doctor.
 \end{itemize}
 The faculty lacks rooms, so \nRoomsFar{} of the \nRooms{} rooms of the timetable are in the agronomy building, with \nSessFarShare\% of the sessions. It is about 600~m away on foot, or \nAgroMinutes{} to 8 minutes.
 
@@ -202,7 +202,7 @@ Each student receives all random numbers at the start of the day, one for each d
 \subsection{The faculty in three dimensions}
 The file \texttt{site/index.html} shows the simulated day in a 3D model of the building, in any recent browser and without internet (Figure~\ref{fig:site}). The same simulator was written a second time, in TypeScript, so that the page can compute a day in less than a second when the visitor changes an input. Automatic tests check that both programs give the same numbers for the same seed. The visitor can move through the day, open each floor, colour the rooms by occupation or \cotwo{}, follow one student, walk inside, and compare a change with the present situation over ten days.
 
-The outline, the blocks, the floors and the services are those of Section~2. The heights, the furniture, the trees and the position of each room inside its block are drawn to look like photographs of the faculty, and no result depends on them.
+The outline, the blocks, the floors and the services are those of Section~2. The positions of rooms, stairs and doors follow the drawings of the team. Sizes, heights, furniture and trees are drawn by eye from photographs of the faculty, and no result depends on them.
 \begin{figure}[!htb]\centering\includegraphics[width=.44\linewidth]{site_entrance}\hfill\includegraphics[width=.44\linewidth]{site_floor}\caption{The 3D faculty: entrance (left) and garden level with the simulated students, rooms coloured by occupation (right).}\label{fig:site}\end{figure}
 
 \subsection{Air quality}

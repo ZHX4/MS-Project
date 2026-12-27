@@ -108,8 +108,8 @@ Every student must be able to explain every part.
 
 - One file, opened by a double click, with no internet and no installation. Written in TypeScript with three.js.
 - `web/src/sim` is the same simulator as `model.py`. `web/test/parity.test.ts` checks that both give the same numbers for the same seed. **Why write it twice?** Python does not run in a page, and the visitor must be able to change an input and see the new day at once.
-- `web/src/three` draws the building: walls, floors, furniture and garden from code, no photographs. Thousands of students are drawn as copies of one figure (instancing), which keeps it fast.
-- **What is exact?** Outline, blocks, floors, services, number of rooms. **What is drawn?** Heights, furniture, trees, and the place of each room inside its block. The results do not depend on them. Teachers, kiosk sellers and clerks are drawn, not simulated and not counted. People pass a door one after another in the picture and walk to their seat; the simulator counts them as present from the start of the stay. The time for this is taken from the stay in the drawing only.
+- `web/src/three` draws the building: walls, floors, furniture and garden from code, no photographs. Thousands of students are drawn as copies of a few figures (instancing), simpler ones in the distance. On a slow computer the page leaves out the soft shadows and lowers the resolution by itself.
+- **What is exact?** Outline, blocks, floors, services, number of rooms. **What comes from the team's drawings?** The places of rooms, stairs, doors, toilets, offices and gates. **What is drawn by eye?** Sizes inside the walls, heights, furniture, trees and people. The results do not depend on them. Teachers, kiosk sellers and clerks are drawn, not simulated and not counted. People pass a door one after another in the picture and walk to their seat; the simulator counts them as present from the start of the stay. The time for this is taken from the stay in the drawing only.
 - **Where is the agronomy building?** It is in the simulation, not in the drawing. Its students leave by the main stairs.
 - To rebuild it: `make site` (needs Node.js).
 
@@ -117,7 +117,7 @@ Every student must be able to explain every part.
 
 - *You measured nothing. Why should we believe you?* The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, prayer, kiosk and arrival habits by ±20% and the busiest corridor moved by less than 2%. Attendance does matter, so it is the first thing to measure.
 - *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the large library is closed and there is no cafeteria, so Model D has only the small library.
-- *Is the position of each room on the map real?* The outline, the blocks and the floors are real. The place of each room inside a block is only a drawing.
+- *Is the position of each room on the map real?* The outline, the blocks and the floors are real. The team marked the places of the rooms of blocks B, C, A and F on the aerial photograph and on the model. In blocks D and E the place of each room is only a drawing.
 - *Can you say where people get stuck?* We can say which corridor is the busiest. We cannot say whether people get stuck, because we do not know the width of the corridors.
 - *Is the offset practical?* It creates 91 room conflicts out of 2,347 bookings. We did not check the teachers.
 - *Did an AI write this?* Yes, with Claude Code, and the report says so. Then show that you understand it.

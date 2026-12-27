@@ -44,7 +44,7 @@ nav button[aria-current=page] { background: var(--ink); color: #fff }
 .primary { border-radius: 6px; padding: 10px 18px; font-weight: 600 }
 .primary:hover { background: #1c3b59 !important }
 .primary:disabled { opacity: .55; cursor: default }
-.places { padding: 6px; display: grid; min-width: 220px }
+.places { padding: 6px; display: grid; min-width: 220px; max-height: calc(100vh - var(--foot) - 168px); overflow: auto; position: relative; z-index: 2 }
 .places button { text-align: left; padding: 6px 10px; border-radius: 4px }
 .places button:hover { background: #e3e9ea }
 

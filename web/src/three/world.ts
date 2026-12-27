@@ -5,6 +5,7 @@ import type { Faculty } from '../sim/types'
 import { buildFaculty, type FloorView } from './building'
 import { Layout, ORIGIN, type P3 } from './layout'
 import { materials } from './materials'
+import { Post } from './post'
 import { buildSite } from './site'
 
 export type Quality = 'high' | 'medium' | 'low'
@@ -20,10 +21,11 @@ export function sunAt(iso: string, minute: number, lat = 36.1995, lon = 5.3605, 
 export class World {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, .3, 4200); controls: OrbitControls; layout: Layout; model; site; mats = materials(); floor: FloorView = 'outside'
   private sun = new THREE.DirectionalLight('#fff', 3); private fill = new THREE.HemisphereLight('#cfe2f5', '#b59f78', 1); private sky = new Sky(); private pmrem: THREE.PMREMGenerator; private env?: THREE.WebGLRenderTarget; private sunKey = ''; private flight?: { t: number; d: number; e0: THREE.Vector3; e1: THREE.Vector3; a0: THREE.Vector3; a1: THREE.Vector3; done?: () => void }
-  renderer: THREE.WebGLRenderer; dark = 0
+  renderer: THREE.WebGLRenderer; dark = 0; post?: Post; /** Name plates, drawn over the picture. */ overlay = new THREE.Scene()
   constructor(public canvas: HTMLCanvasElement, f: Faculty, public quality: Quality) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' }); const r = this.renderer
     r.shadowMap.enabled = quality !== 'low'; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .92
+    r.info.autoReset = false; if (quality !== 'low') this.post = new Post()
     this.layout = new Layout(f); this.model = buildFaculty(this.layout, this.mats); this.site = buildSite(this.mats, quality !== 'low'); this.scene.add(this.model.root, this.site.root)
     this.pmrem = new THREE.PMREMGenerator(r); this.sky.scale.setScalar(4000); this.scene.add(this.sky, this.fill, this.sun, this.sun.target)
     const c = this.sun.shadow.camera; c.left = -135; c.right = 135; c.top = 105; c.bottom = -105; c.near = 10; c.far = 520; this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(quality === 'high' ? 4096 : 2048); this.sun.shadow.normalBias = .35; this.sun.shadow.bias = -.0004; this.sun.target.position.set(6, 0, 4)
@@ -36,7 +38,7 @@ export class World {
   furnish(v: number) { const f = this.model.furniture; f.low.visible = v === -1; f.mid.visible = v === 0; f.high.visible = v === 1 }
   show(v: FloorView) {
     this.floor = v; const g = this.model.groups, o = v === 'outside'
-    g.low.visible = v === -1; g.low2.visible = false; g.stairs.visible = v === -1 || v === 0; g.shaft.visible = v === 0; g.mid.visible = v !== -1; g.midRoof.visible = o || v === 1; g.high.visible = o || v === 1; g.highRoof.visible = o; g.tower.visible = o || v === 1
+    g.low.visible = v === -1; g.low2.visible = false; g.stairs.visible = v === -1 || v === 0; g.shaft.visible = v === 0; g.mid.visible = v !== -1; g.midRoof.visible = o || v === 1; g.high.visible = o || v === 1; g.highRoof.visible = o; g.tower.visible = o
     this.furnish(o ? 0 : v); this.renderer.shadowMap.needsUpdate = true
   }
   /** Sun, sky and lamps for a time of the day. */
@@ -59,5 +61,10 @@ export class World {
     const f = this.flight; if (f) { f.t = Math.min(1, f.t + dt / f.d); const k = f.t < .5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; this.camera.position.lerpVectors(f.e0, f.e1, k); this.camera.position.y += Math.sin(Math.PI * k) * f.e0.distanceTo(f.e1) * .1; this.controls.target.lerpVectors(f.a0, f.a1, k); if (f.t === 1) { this.flight = undefined; f.done?.() } }
     if (this.controls.enabled) this.controls.update()
   }
-  render() { this.renderer.render(this.scene, this.camera) }
+  render() {
+    const r = this.renderer; r.info.reset(); if (this.post) this.post.render(r, this.scene, this.camera); else r.render(this.scene, this.camera)
+    r.autoClear = false; r.render(this.overlay, this.camera); r.autoClear = true
+  }
+  /** Leaves out the soft shadows when the computer is too slow for them. */
+  plain() { this.post?.dispose(); this.post = undefined }
 }

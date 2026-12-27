@@ -11,16 +11,21 @@ export const roomColor = (p: Paint, v: number, out = new THREE.Color()) => p ===
 
 /** Coloured floors of the rooms: how full they are, or how much CO2 they hold. */
 export class Tint {
-  private sets: { mesh: THREE.InstancedMesh; cells: Cell[] }[]; private c = new THREE.Color()
+  private sets: { mesh: THREE.Mesh; cells: Cell[]; count: number[] }[]; private c = new THREE.Color()
   constructor(model: FacultyModel, cells: Cell[], private f: Faculty) {
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.MeshBasicMaterial({ transparent: true, opacity: .84, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false }), d = new THREE.Object3D()
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .84, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false, side: THREE.DoubleSide })
     this.sets = ([[model.groups.low, -1], [model.groups.mid, 0], [model.groups.high, 1]] as [THREE.Group, number][]).map(([group, floor]) => {
-      const list = cells.filter(c => c.floor === floor && c.room >= 0), mesh = new THREE.InstancedMesh(g, m, list.length)
-      list.forEach((c, i) => { d.position.set((c.x0 + c.x1) / 2 - ORIGIN[0], levelY(floor) + (c.kind === 'amphi' ? 2 : .05), (c.z0 + c.z1) / 2 - ORIGIN[1]); d.scale.set(c.x1 - c.x0 - .2, 1, c.z1 - c.z0 - .2); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); mesh.setColorAt(i, this.c.set('#fff')) }); mesh.visible = false; group.add(mesh); return { mesh, cells: list }
+      const list = cells.filter(c => c.floor === floor && c.room >= 0), pos: number[] = [], index: number[] = [], count: number[] = []
+      for (const c of list) { const n = pos.length / 3, y = levelY(floor) + (c.kind === 'amphi' ? 2 : .05); for (const [x, z] of c.p) pos.push(x - ORIGIN[0], y, z - ORIGIN[1]); for (const t of THREE.ShapeUtils.triangulateShape(c.p.map(([x, z]) => new THREE.Vector2(x, z)), [])) index.push(...t.map(i => n + i)); count.push(c.p.length) }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3)); g.setIndex(index)
+      const mesh = new THREE.Mesh(g, m); mesh.visible = false; group.add(mesh); return { mesh, cells: list, count }
     })
   }
   update(p: Paint, rooms: RoomDay[], minute: number) {
-    for (const s of this.sets) { s.mesh.visible = p !== 'none'; if (p === 'none') continue; s.cells.forEach((c, i) => { const r = rooms[c.room]; s.mesh.setColorAt(i, roomColor(p, p === 'people' ? r.n[minute] / this.seats(c) : r[p][minute], this.c)) }); s.mesh.instanceColor!.needsUpdate = true }
+    for (const s of this.sets) {
+      s.mesh.visible = p !== 'none'; if (p === 'none') continue; const at = s.mesh.geometry.getAttribute('color') as THREE.BufferAttribute; let k = 0
+      s.cells.forEach((c, i) => { const r = rooms[c.room]; roomColor(p, p === 'people' ? r.n[minute] / this.seats(c) : r[p][minute], this.c); for (let j = 0; j < s.count[i]; j++) at.setXYZ(k++, this.c.r, this.c.g, this.c.b) }); at.needsUpdate = true
+    }
   }
   seats(c: Cell) { return this.f.seats[c.kind] ?? this.f.seats.classroom }
 }

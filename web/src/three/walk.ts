@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { COURT, BC, DE, FLOORS, GARDEN, groundY, inside, LEVEL, ORIGIN, Layout, WELLS, type P2 } from './layout'
+import { COURT, BC, BC_HIGH, DE, FLOORS, GARDEN, groundY, inCell, inside, LEVEL, lift, onStairs, ORIGIN, Layout, STAIRS, T2, treads, type P2 } from './layout'
 import { terrainY } from './site'
 
 const PLAZA: P2[] = [[146, 105], [188, 106], [190, 118], [188, 128], [181, 136], [172, 138.4], [147.4, 138.4]]
@@ -16,14 +16,9 @@ export class Walk {
   /** Highest floor that the visitor can stand on, given the height of the feet. */
   floor(x: number, z: number, y: number) {
     const q: P2 = [x, z], c: number[] = [], bc = inside(q, BC), de = inside(q, DE)
-    for (const w of Object.values(WELLS)) if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) {
-      const m = (w.x0 + w.x1) / 2, t = Math.min(1, Math.max(0, (w.z1 - 1.5 - z) / (w.z1 - w.z0 - 3))); c.push(-LEVEL)
-      for (const b of [-LEVEL, 0]) c.push(z < w.z0 + 1.5 ? b + LEVEL / 2 : x < m ? b + t * LEVEL / 2 : b + LEVEL - t * LEVEL / 2)
-      return Math.max(...c.filter(h => h <= y + .7), -LEVEL)
-    }
-    const hall = this.layout.cells.find(a => a.kind === 'amphi' && x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1); if (hall) return Layout.step(hall, x, z)
-    if (bc || de) c.push(-LEVEL, 0, LEVEL)
-    if (FLOORS.some(p => inside(q, p)) || inside(q, GARDEN) || inside(q, COURT)) c.push(0); if (inside(q, PLAZA)) c.push(groundY(x, z))
+    const t = treads(x, z), tall = inside(q, T2), open = bc || de ? onStairs(x, z) : tall && inside(q, STAIRS.tower.well), hall = this.layout.cells.find(a => a.kind === 'amphi' && inCell(a, x, z)); if (hall) return Layout.step(hall, x, z)
+    if (bc || de) c.push(-LEVEL, ...(open ? [] : [0, ...(de || inside(q, BC_HIGH.p) ? [LEVEL] : [])]), ...t); if (tall) c.push(0, ...(open ? [] : [LEVEL]), ...t); if (bc || de || tall) { const ok = c.filter(h => h <= y + .7); return ok.length ? Math.max(...ok) : Math.min(...c) }
+    if (FLOORS.some(p => inside(q, p)) || inside(q, GARDEN) || inside(q, COURT)) c.push(lift(x, z)); if (inside(q, PLAZA)) c.push(groundY(x, z))
     if (!c.length) c.push(x > 147 && x < 167 && z > 136 && z < 153 ? groundY(x, z) : terrainY(x, z)); const ok = c.filter(h => h <= y + .7); return ok.length ? Math.max(...ok) : Math.min(...c)
   }
   private free(x: number, z: number) { for (const s of this.grid.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) ?? []) { if (s[5] < this.feet + .5 || s[4] > this.feet + 1.7) continue; const ux = s[2] - s[0], uz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * ux + (z - s[1]) * uz) / (ux * ux + uz * uz))); if (Math.hypot(x - s[0] - t * ux, z - s[1] - t * uz) < .32) return false } return true }

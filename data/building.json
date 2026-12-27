@@ -143,9 +143,9 @@
   "D": ["de", "Science side. Below and middle: classrooms. Above: science labs"],
   "E": ["de", "same as D"],
   "F": ["f", "Amphitheatres 4, 5, 6; the large one is in the middle"],
-  "G": ["hall", "Large hall, club events, kiosk; administration on the right of the entrance"],
+  "G": ["hall", "Large hall, club events, kiosk; administration upstairs in the tall tower"],
   "H": ["plaza", "Square in front of the entrance"],
-  "J": ["j", "Corridor; women's toilets between J and K; the medical service may be here"],
+  "J": ["j", "Corridor; women's toilets between J and K; and the doctor"],
   "K": ["k", "Corridor; men's toilets between K and D"]
  },
  "rooms": {
