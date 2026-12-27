@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { ShapeUtils, Vector2 } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { ORIGIN, type P2, type P3 } from './plan'
 
 /** Collects quads and boxes per material and turns them into one mesh each, so that a floor costs a few draw calls. */
@@ -54,12 +55,12 @@ export class Mesher {
 }
 
 /** Small object made of coloured boxes and cylinders, drawn many times. */
-export type Piece = { box?: [w: number, h: number, d: number]; cyl?: [r0: number, r1: number, h: number, n?: number]; ball?: [r: number, n?: number]; ring?: [R: number, r: number, n?: number, arc?: number]; at: P3; rot?: P3; color: string }
+export type Piece = { box?: [w: number, h: number, d: number]; cyl?: [r0: number, r1: number, h: number, n?: number]; ball?: [r: number, n?: number]; ring?: [R: number, r: number, n?: number, arc?: number]; /** Turned shape: radius and height of its profile, from the bottom up. */ lathe?: [number, number][]; /** Box with softened edges: width, height, depth, radius. */ soft?: [w: number, h: number, d: number, r: number]; stretch?: P3; at: P3; rot?: P3; color: string }
 export function prop(pieces: Piece[]) {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = []
   for (const q of pieces) {
-    const g = q.box ? new THREE.BoxGeometry(...q.box) : q.cyl ? new THREE.CylinderGeometry(q.cyl[0], q.cyl[1], q.cyl[2], q.cyl[3] ?? 8) : q.ring ? new THREE.TorusGeometry(q.ring[0], q.ring[1], 4, q.ring[2] ?? 10, q.ring[3] ?? 2 * Math.PI) : new THREE.IcosahedronGeometry(q.ball![0], q.ball![1] ?? 1)
-    if (q.rot) g.rotateX(q.rot[0]).rotateY(q.rot[1]).rotateZ(q.rot[2])
+    const g: THREE.BufferGeometry = q.soft ? new RoundedBoxGeometry(q.soft[0], q.soft[1], q.soft[2], 2, q.soft[3]) : q.lathe ? new THREE.LatheGeometry(q.lathe.map(([r, y]) => new Vector2(r, y)), 18) : q.box ? new THREE.BoxGeometry(...q.box) : q.cyl ? new THREE.CylinderGeometry(q.cyl[0], q.cyl[1], q.cyl[2], q.cyl[3] ?? 8) : q.ring ? new THREE.TorusGeometry(q.ring[0], q.ring[1], 4, q.ring[2] ?? 10, q.ring[3] ?? 2 * Math.PI) : new THREE.IcosahedronGeometry(q.ball![0], q.ball![1] ?? 1)
+    if (q.stretch) g.scale(...q.stretch); if (q.rot) g.rotateX(q.rot[0]).rotateY(q.rot[1]).rotateZ(q.rot[2])
     g.translate(...q.at); const k = pos.length / 3, c = new THREE.Color(q.color), n = g.attributes.position.count
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b)
     if (g.index) for (const i of g.index.array) idx.push(k + i); else for (let i = 0; i < n; i++) idx.push(k + i)

@@ -130,7 +130,7 @@ export function buildSite(m: Materials, fine: boolean) {
   for (let x = 222; x < 249; x += 7) for (let z = 56; z < 150; z += 7) if (r() > .12) out(tree, x + r() * 1.4, z + r() * 1.4, .35 + r() * .25)
   for (let i = 0; i < 150; i++) { const x = -30 + r() * 270, z = -54 + r() * 58, a = Math.hypot(x - 105, z - 85); if (z < -2 - (x < 88 ? -14 : 0) && a > 70 && !(z < -20 + 0 && z > -42) && !(x < 90 && z < 26 - x * .5 && z > -4 - x * .42)) out(r() > .4 ? bush : tree, x, z, .5 + r() * .5) }
   for (let z = 6; z < 36; z += 2.6) { out(bush, 132 + r(), z, .8 + r() * .5); if (r() > .3) out(bush, 146 + r() * .8, z, .8 + r() * .5) } for (let x = 134; x < 146; x += 1.9) out(hedge, x, 35.6, 1)          // yard between blocks A and B
-  for (let i = 0; i < 4; i++) M.box(m.marble, 53.3 + i * 1.25, -.3, 86.2, 54.55 + i * 1.25, .46 - i * .15, 121)                                                 // long steps along block E
+  for (let i = 0; i < 4; i++) M.prism(m.marble, i ? [[54.2 + i * 1.25, 86.2], [55.45 + i * 1.25, 86.2], [55.45 + i * 1.25, 121], [54.2 + i * 1.25, 121]] : [[54.05, 86.2], [55.45, 86.2], [55.45, 121], [53.1, 121]], -.3, .46 - i * .15)                                                 // long steps along block E
   // hedges on the slope to the road, on both sides of the stairs
   for (let i = 0; i < 6; i++) for (let x = 129; x < 146.5; x += 1.25) { const z = 136.6 + i * 2.4, y = SQUARE + (STREET - SQUARE) * (i + 1) / 6.2 + .4; if (r() > .06) hedge.push({ at: [x, y, z], turn: r() * 6, size: .9 + r() * .25 }) }
   for (let i = 0; i < 9; i++) for (let x = 169 + i * .5; x < 199; x += 1.5) { const z = 140.2 + i * 1.5; if (i % 3 < 1 || r() > .82) hedge.push({ at: [x, terrainY(x, z), z], turn: r() * 6, size: .9 + r() * .3 }) }

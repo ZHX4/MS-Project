@@ -18,7 +18,7 @@ it('blocks and floors are those that the team reported', () => {
   // as drawn by the team: 3 north-west, 1 north-east, 2 south-east of the foyer; 4 north-west, 5 (large) south-west, 6 south-east
   const mid = (n: string) => { const c = l.byLabel.get(n)!; return [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2] }, [A1, A2, A3, A4, A5, A6] = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'].map(mid)
   expect(A3[0] < A1[0] && A2[0] > A3[0] && A2[1] > A1[1] && A2[1] > A3[1]).toBe(true); expect(A4[1] < A5[1] && A6[0] > A5[0] && A6[1] > A4[1]).toBe(true); expect(l.byLabel.get('A5')!.chairs).toBeGreaterThan(Math.max(l.byLabel.get('A4')!.chairs, l.byLabel.get('A6')!.chairs))
-  for (const a of AMPHIS) { const p: P2 = [a.door[0] + a.out[0] * .6, a.door[1] + a.out[1] * .6]; expect(inside(p, HEX[a.block]), `${a.label} opens to the foyer`).toBe(true); expect(edge(...a.door, a.p), a.label).toBeLessThan(.06) }
+  for (const a of AMPHIS) { const p: P2 = [a.door[0] + a.out[0] * .6, a.door[1] + a.out[1] * .6]; expect(inside(p, HEX[a.block]), `${a.label} opens to the foyer`).toBe(true); expect(edge(...a.door, a.shell), a.label).toBeLessThan(.06) }
   for (const c of l.cells) { if (c.block === 'bc') expect(c.kind, c.label).toMatch(c.floor === 1 ? /computer_lab|prayer/ : /classroom|prayer|library/); if (c.block === 'de') expect(c.kind, c.label).toBe(c.floor === 1 ? 'science_lab' : 'classroom') }
   expect(l.byLabel.get("Men's prayer room")!.floor).toBe(-1); expect(l.byLabel.get('Small library')!.floor).toBe(-1); expect(l.byLabel.get("Women's prayer room")!.floor).toBe(1)
 })
@@ -96,7 +96,7 @@ it('garden, stairs and services follow the drawings of the team', () => {
   for (const b of BASINS) { const near = BENCHES.filter(q => Math.hypot(q[0] - b.x, q[1] - b.z) < 14 && Math.sin(q[2]) * (b.x - q[0]) + Math.cos(q[2]) * (b.z - q[1]) > 0); expect(near.length).toBeGreaterThanOrEqual(5); for (const q of near) expect(Math.hypot(q[0] - b.x, q[1] - b.z), `${q}`).toBeGreaterThan(b.r + 1.2) }
   for (const q of BENCHES) { expect(inside([q[0], q[1]], [...BEDS[0]]) || paving(q[0], q[1]) < -.2, `${q}`).toBe(true); expect(clear(q[0], q[1]), `${q}`).toBeGreaterThan(0) }
   expect(Object.keys(GATES).sort().join()).toBe('a,bc,de,f,hall')
-  const at0 = (n: string) => SERVICES.find(s => s.label === n)!; expect(at0("Women's toilets").p.every(q => q[1] < 19 && q[0] > 56)).toBe(true); expect(at0('Doctor').p.every(q => q[1] < 19 && q[0] > 69)).toBe(true); expect(at0("Men's toilets").p.every(q => q[0] < 41 && q[1] > 27)).toBe(true)
+  const at0 = (n: string) => SERVICES.find(s => s.label === n)!; expect(at0("Women's toilets").p.every(q => q[1] < 19 && q[0] > 56)).toBe(true); expect(at0('Doctor').p.every(q => q[1] < 19 && q[0] > 69)).toBe(true); expect(at0("Men's toilets").p.every(q => q[0] < 41 && q[1] > 26.8)).toBe(true)
   for (const [n, a] of [['Servers', 1], ['Labs manager', 1], ['Student clubs', 1], ['Head of computer science', 0], ['3 toilets, 2 basins', -1], ['Not a classroom', -1]] as const) expect(at0(n).floor, n).toBe(a)
   expect([-1, 0, 1].map(n => l.cells.filter(c => c.floor === n && c.label === UNKNOWN).length)).toEqual([2, 2, 0]); expect(toRect(KIOSK.x0, KIOSK.z1, MACHINES[0])).toBeGreaterThan(5)
 })

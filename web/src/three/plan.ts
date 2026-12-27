@@ -6,7 +6,7 @@ export type P2 = [x: number, z: number]
 export type P3 = [x: number, y: number, z: number]
 export type Rect = { x0: number; z0: number; x1: number; z1: number }
 
-export const LEVEL = 4, STREET = -5, CEILING = 3.4, ORIGIN: P2 = [102, 62]
+export const LEVEL = 4, STREET = -5, CEILING = 3.7, ORIGIN: P2 = [102, 62]
 export const levelY = (floor: number) => floor * LEVEL
 
 // ---- small geometry
@@ -69,18 +69,18 @@ export const OPENINGS: Opening[] = [
 
 // ---- amphitheatres.  Three on each side of a six-sided foyer, as drawn by the team on the aerial photograph.
 /** p: outline.  The board hangs on a wall across the outer corner, or on the long outer wall; the rows run across `axis`, away from it.  `front` is the middle of the board wall.  `door` leads to the foyer, `out` points there. */
-export type Amphi = { label: string; block: 'a' | 'f'; p: P2[]; front: P2; axis: P2; wide?: boolean; door: P2; out: P2; hall: P2[] }
+export type Amphi = { /** Centre lines of its walls. */ shell: P2[]; label: string; block: 'a' | 'f'; p: P2[]; front: P2; axis: P2; wide?: boolean; door: P2; out: P2; hall: P2[] }
 const q2 = Math.SQRT1_2
 /** Distance of the board wall from the corner behind it. */
 export const RECESS = 2.2
 const across = (x: number, z: number, dx: number, dz: number): { front: P2; axis: P2 } => ({ front: [x + dx * RECESS * q2, z + dz * RECESS * q2], axis: [dx * q2, dz * q2] })
 export const AMPHIS: Amphi[] = [
-  { label: 'A1', block: 'a', p: [[107.45, .4], [127.35, .4], [127.35, 20.05], [116.45, 20.05], [107.45, 10.75]], ...across(127.35, .4, -1, 1), door: [111.95, 15.4], out: [-.7186, .6954], hall: [[103.2, 41], [102.8, 36], [103.5, 26], [110.7, 16.6]] },
-  { label: 'A2', block: 'a', p: [[116.5, 20.35], [127.35, 20.35], [127.35, 38.6], [105.45, 38.6], [105.45, 31.9]], ...across(127.35, 38.6, -1, -1), door: [110.975, 26.125], out: [-.7228, -.6911], hall: [[103.2, 41], [102.8, 36], [103, 28.5], [109.7, 24.9]] },
-  { label: 'A3', block: 'a', p: [[88.4, .4], [107.15, .4], [107.15, 10.75], [100.3, 15.75], [88.4, 15.75]], front: [97.8, .4], axis: [0, 1], wide: true, door: [94.8, 15.75], out: [0, 1], hall: [[103.2, 41], [102.8, 36], [97.5, 24.5], [94.8, 17.3]] },
-  { label: 'A4', block: 'f', p: [[80.95, 85.2], [101.3, 85.2], [101.3, 93.2], [92.5, 103.4], [80.95, 103.4]], ...across(80.95, 85.2, 1, 1), door: [96.9, 98.3], out: [.7571, .6533], hall: [[99.5, 81.5], [103.5, 83.5], [105, 88], [104, 95], [98.3, 99.5]] },
-  { label: 'A5', block: 'f', p: [[80.95, 103.6], [92.6, 103.6], [102, 112.95], [102, 124.1], [80.95, 124.1]], ...across(80.95, 124.1, 1, -1), door: [97.3, 108.275], out: [.7052, -.709], hall: [[99.5, 81.5], [103.5, 83.5], [105, 88], [98.6, 107]] },
-  { label: 'A6', block: 'f', p: [[108.6, 108.75], [119.9, 108.75], [119.9, 124.3], [102.2, 124.3], [102.2, 112.9]], front: [111.05, 124.3], axis: [0, -1], wide: true, door: [113.6, 108.75], out: [0, -1], hall: [[99.5, 81.5], [103.5, 83.5], [105, 88], [110.5, 94.5], [113.6, 107.2]] },
+  { label: 'A1', shell: [[107.3, .15], [127.6, .2], [127.6, 20.2], [116.5, 20.2], [107.3, 10.9]], block: 'a', p: [[107.45, .4], [127.35, .4], [127.35, 20.05], [116.45, 20.05], [107.45, 10.75]], ...across(127.35, .4, -1, 1), door: [111.9, 15.55], out: [-.7186, .6954], hall: [[103.2, 41], [102.8, 36], [103.5, 26], [110.7, 16.6]] },
+  { label: 'A2', shell: [[116.5, 20.2], [127.6, 20.2], [127.6, 38.8], [105.3, 38.64], [105.3, 31.8]], block: 'a', p: [[116.5, 20.35], [127.35, 20.35], [127.35, 38.6], [105.45, 38.6], [105.45, 31.9]], ...across(127.35, 38.6, -1, -1), door: [110.9, 26], out: [-.7228, -.6911], hall: [[103.2, 41], [102.8, 36], [103, 28.5], [109.7, 24.9]] },
+  { label: 'A3', shell: [[88.2, .1], [107.3, .15], [107.3, 10.9], [100.4, 15.9], [88.2, 15.9]], block: 'a', p: [[88.4, .4], [107.15, .4], [107.15, 10.75], [100.3, 15.75], [88.4, 15.75]], front: [97.8, .4], axis: [0, 1], wide: true, door: [94.8, 15.9], out: [0, 1], hall: [[103.2, 41], [102.8, 36], [97.5, 24.5], [94.8, 17.3]] },
+  { label: 'A4', shell: [[80.8, 85], [101.4, 85], [101.4, 93.3], [92.6, 103.5], [80.8, 103.5]], block: 'f', p: [[80.95, 85.2], [101.3, 85.2], [101.3, 93.2], [92.5, 103.4], [80.95, 103.4]], ...across(80.95, 85.2, 1, 1), door: [97, 98.4], out: [.7571, .6533], hall: [[99.5, 81.5], [103.5, 83.5], [105, 88], [104, 95], [98.3, 99.5]] },
+  { label: 'A5', shell: [[80.8, 103.5], [92.6, 103.5], [102.1, 112.9], [102.1, 124.42], [80.8, 124.2]], block: 'f', p: [[80.95, 103.6], [92.6, 103.6], [102, 112.95], [102, 124.1], [80.95, 124.1]], ...across(80.95, 124.1, 1, -1), door: [97.35, 108.2], out: [.7052, -.709], hall: [[99.5, 81.5], [103.5, 83.5], [105, 88], [98.6, 107]] },
+  { label: 'A6', shell: [[108.5, 108.6], [120.1, 108.6], [120.1, 124.6], [102.1, 124.42], [102.1, 112.9]], block: 'f', p: [[108.6, 108.75], [119.9, 108.75], [119.9, 124.3], [102.2, 124.3], [102.2, 112.9]], front: [111.05, 124.3], axis: [0, -1], wide: true, door: [113.6, 108.6], out: [0, -1], hall: [[99.5, 81.5], [103.5, 83.5], [105, 88], [110.5, 94.5], [113.6, 107.2]] },
 ]
 /** Free floor of the two foyers. */
 export const HEX: Record<'a' | 'f', P2[]> = {
@@ -99,14 +99,14 @@ export const OLD_LIBRARY = { out: LIB_OUT, in: LIB_IN, p: [...LIB_OUT, ...[...LI
 export const SERVICES: Service[] = [
   { label: "Women's toilets", kind: 'women', floor: 0, p: [[69.6, 18.7], [56.6, 18.7], [56.8, 12.2], [69.6, 11.7]], door: [59, 18.7], out: [0, 1] },
   { label: 'Doctor', kind: 'doctor', floor: 0, p: [[80.9, 18.7], [69.6, 18.7], [69.6, 11.7], [80.7, 11.2]], door: [71.4, 18.7], out: [0, 1] },
-  { label: "Men's toilets", kind: 'men', floor: 0, p: [[40.9, 27.2], [40.9, 56], [33.4, 56], [35.1, 27.5]], door: [40.9, 44], out: [1, 0] },
-  { label: 'Head of computer science', kind: 'head', floor: 0, p: rect(169, 14.05, 174.85, 22.85), door: [169, 19.6], out: [-1, 0] },
-  { label: 'Servers', kind: 'servers', floor: 1, p: rect(149.15, 33.75, 160, 38.7), door: [160, 35.2], out: [1, 0] },
-  { label: 'Student clubs', kind: 'clubs', floor: 1, p: rect(160.1, 6.15, 164.5, 11.6), door: [161.5, 11.6], out: [0, 1] },
-  { label: 'Labs manager', kind: 'labs', floor: 1, p: rect(148.15, 38.85, 156.4, 44.6), door: [156.4, 42], out: [1, 0] },
-  { label: 'Not accessible', kind: 'unknown', floor: -1, p: rect(196.4, 34.5, 199.1, 38.5), door: [196.4, 37.5], out: [-1, 0] },
-  { label: '3 toilets, 2 basins', kind: 'wc', floor: -1, p: rect(196.4, 38.6, 199.1, 44.95), door: [196.4, 41.6], out: [-1, 0] },
-  { label: 'Not a classroom', kind: 'unknown', floor: -1, p: rect(199.2, 34.5, 203.85, 44.95), door: [201.6, 44.95], out: [0, 1] },
+  { label: "Men's toilets", kind: 'men', floor: 0, p: [[40.9, 26.82], [40.9, 56], [33.4, 56], [35.1, 27.5]], door: [40.9, 44], out: [1, 0] },
+  { label: 'Head of computer science', kind: 'head', floor: 0, p: rect(169, 14, 174.75, 22.9), door: [169, 19.6], out: [-1, 0] },
+  { label: 'Servers', kind: 'servers', floor: 1, p: rect(150, 33.6, 160, 38.8), door: [160, 35.2], out: [1, 0] },
+  { label: 'Student clubs', kind: 'clubs', floor: 1, p: rect(160, 6.15, 164.5, 11.6), door: [161.5, 11.6], out: [0, 1] },
+  { label: 'Labs manager', kind: 'labs', floor: 1, p: rect(148.15, 38.8, 156.4, 44.6), door: [156.4, 42], out: [1, 0] },
+  { label: 'Not accessible', kind: 'unknown', floor: -1, p: rect(196.4, 34.4, 199.1, 38.55), door: [196.4, 37.5], out: [-1, 0] },
+  { label: '3 toilets, 2 basins', kind: 'wc', floor: -1, p: rect(196.4, 38.55, 199.1, 45), door: [196.4, 41.6], out: [-1, 0] },
+  { label: 'Not a classroom', kind: 'unknown', floor: -1, p: rect(199.1, 34.4, 203.85, 45), door: [201.6, 45], out: [0, 1] },
   { label: 'Old library (closed)', kind: 'library', floor: -1, p: OLD_LIBRARY.p, door: [195.3, 34.4], out: [0, 1] },
 ]
 /** Foot of the tall tower: stairs up to the administration, the camera room, a room for the agents only. */
@@ -121,30 +121,34 @@ export const RECEPTION: Rect = { x0: 159.7, z0: 120.1, x1: 160.35, z1: 123 }
 /** A flight: the middle of its steps from the lower to the upper end, half its width, heights above the lower floor. */
 export type Flight = { line: P2[]; half: number; y0: number; y1: number }
 /** One staircase, repeated from floor to floor.  `well` is the opening in the floors, `ways` the lines that people follow upwards: x, height, z, free half-width. */
-export type Stair = { block: 'bc' | 'de' | 'tower'; from: number[]; flights: Flight[]; landings: { p: P2[]; y: number }[]; well: P2[]; rails: P2[][]; top: P2[][]; lead?: (south: boolean) => P2[]; ways: [number, number, number, number][][] }
+export type Stair = { block: 'bc' | 'de' | 'tower'; from: number[]; flights: Flight[]; landings: { p: P2[]; y: number }[]; well: P2[]; rails: P2[][]; top: P2[][]; /** For each way: points on the floor between the middle of the lobby and its foot. */ leads: P2[][]; ways: [number, number, number, number][][] }
 const line = (a: P2, b: P2, n: number): P2[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])
 /** Two flights side by side with a landing at the far end (z0). */
 const dogleg = (block: Stair['block'], from: number[], x0: number, x1: number, z0: number, z1: number, n0: number, n1: number, land: number, tread: number): Stair => {
   const xm = (x0 + x1) / 2, a = (x0 + xm) / 2, b = (xm + x1) / 2, h = LEVEL * n0 / (n0 + n1), half = (xm - x0) / 2 - .06, zl = z0 + land, za = zl + n0 * tread, zb = zl + n1 * tread, w = .55
-  return { block, from, flights: [{ line: line([a, za], [a, zl], n0), half, y0: 0, y1: h }, { line: line([b, zl], [b, zb], n1), half, y0: h, y1: LEVEL }], landings: [{ p: rect(x0, z0, x1, zl), y: h }], well: rect(x0, z0, x1, zb), rails: block === 'de' ? [[[x0, zb], [x0, z0], [x1, z0], [x1, zb]]] : [], top: [[[x0, zb], [xm, zb]]], lead: block === 'de' ? undefined : () => [[(x0 + x1) / 2, 46.8]], ways: [[[a, 0, z1 + .9, w], [a, 0, za, w], [a, h, zl, w], [a, h, zl - .7, w], [b, h, zl - .7, w], [b, h, zl, w], [b, LEVEL, zb, w], [b, LEVEL, z1 + .9, w]]] }
+  return { block, from, flights: [{ line: line([a, za], [a, zl], n0), half, y0: 0, y1: h }, { line: line([b, zl], [b, zb], n1), half, y0: h, y1: LEVEL }], landings: [{ p: rect(x0, z0, x1, zl), y: h }], well: rect(x0, z0, x1, zb), rails: [], top: [[[x0, zb], [xm, zb]]], leads: [[[(x0 + x1) / 2, 46.8]]], ways: [[[a, 0, z1 + .9, w], [a, 0, za, w], [a, h, zl, w], [a, h, zl - .7, w], [b, h, zl - .7, w], [b, h, zl, w], [b, LEVEL, zb, w], [b, LEVEL, z1 + .9, w]]] }
 }
-/** The curved stairs at the glass corner of blocks B and C: a round landing half a floor up, one pair of flights on each side of it. */
-const curved = ((): Stair => {
-  const R = 20, n: P2 = [.7809, -.6247], t: P2 = [-.6247, -.7809], apex: P2 = [150.8 + n[0] * 1.4, 53.3 + n[1] * 1.4], W = .7, IN = 2.55, OUT = .98, END = 4.95, LAND = 1.6, H = LEVEL / 2, N = 12
+/** The curved stairs at the glass corner of a block, as drawn by the team: a round landing half a floor up, one pair of flights on each side of it;
+ *  up on the inner side, down along the glass.  `mid` is the middle of the chord of the glass, `n` points into the block. */
+const curved = (block: Stair['block'], mid: P2, n: P2, sag: number, leads: P2[][]): Stair => {
+  const R = 20, t: P2 = [n[1], -n[0]], apex: P2 = [mid[0] + n[0] * sag, mid[1] + n[1] * sag], W = .7, IN = 2.55, OUT = .98, END = 4.95, LAND = 1.6, H = LEVEL / 2, N = 12
   const at = (s: number, o: number): P2 => { const a = s / (R + 1.75), r = R + o, x = r * Math.cos(a) - R, y = r * Math.sin(a); return [apex[0] + n[0] * x + t[0] * y, apex[1] + n[1] * x + t[1] * y] }
   const run = (s0: number, s1: number, o: number, m = N): P2[] => Array.from({ length: m + 1 }, (_, i) => at(s0 + (s1 - s0) * i / m, o)), I = IN + W + .06, O = OUT - W - .06, bulge = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return at(LAND * Math.cos(a), I + 1.15 * Math.sin(a)) })
   const flights = [1, -1].flatMap(k => [{ line: run(k * END, k * LAND, IN), half: W, y0: 0, y1: H }, { line: run(k * LAND, k * END, OUT), half: W, y0: H, y1: LEVEL }])
-  const round = [...run(-LAND, LAND, O, 4), ...bulge], mid = (OUT + IN) / 2
-  return { block: 'bc', from: [-1, 0], flights, landings: [{ p: round, y: H }], well: [...run(-END, END, O, 20), ...run(END, LAND, I, 6), ...bulge.slice(1, -1), ...run(-LAND, -END, I, 6)], rails: [[...run(END, LAND, I, 6), ...bulge.slice(1, -1), ...run(-LAND, -END, I, 6)], run(-END, END, O, 20)], top: [1, -1].map(k => [at(k * END, mid), at(k * END, I)]),
-    lead: south => south ? [[160.4, 53.6], [158.4, 55.5]] : [[157.6, 45.4], [151.6, 45.3], [150, 45.5]], ways: [1, -1].map(k => { const p = (s: number, o: number, y: number, h = .4): [number, number, number, number] => { const q = at(k * s, o); return [q[0], y, q[1], h] }; return [p(END + .6, IN, 0), p(END, IN, 0), p(LAND + 1.6, IN, H * (1 - 1.6 / (END - LAND))), p(LAND, IN, H), p(LAND * .5, IN - .3, H), p(LAND * .5, OUT + .3, H), p(LAND, OUT, H), p(LAND + 1.6, OUT, H + H * 1.6 / (END - LAND)), p(END, OUT, LEVEL), p(END + .6, OUT, LEVEL)] }) }
-})()
+  const round = [...run(-LAND, LAND, O, 4), ...bulge], half = (OUT + IN) / 2
+  return { block, from: [-1, 0], flights, landings: [{ p: round, y: H }], well: [...run(-END, END, O, 20), ...run(END, LAND, I, 6), ...bulge.slice(1, -1), ...run(-LAND, -END, I, 6)], rails: [[...run(END, LAND, I, 6), ...bulge.slice(1, -1), ...run(-LAND, -END, I, 6)], run(-END, END, O, 20)], top: [1, -1].map(k => [at(k * END, half), at(k * END, I)]),
+    leads, ways: [1, -1].map(k => { const p = (s: number, o: number, y: number, h = .4): [number, number, number, number] => { const q = at(k * s, o); return [q[0], y, q[1], h] }; return [p(END + .6, IN, 0), p(END, IN, 0), p(LAND + 1.6, IN, H * (1 - 1.6 / (END - LAND))), p(LAND, IN, H), p(LAND * .5, IN - .3, H), p(LAND * .5, OUT + .3, H), p(LAND, OUT, H), p(LAND + 1.6, OUT, H + H * 1.6 / (END - LAND)), p(END, OUT, LEVEL), p(END + .6, OUT, LEVEL)] }) }
+}
 /** Up to the administration: a straight flight, a landing, then a flight that bends to the west. */
 const admin = ((): Stair => {
   const y = LEVEL / 2, c: P2 = [171.6, 112.9], bend: P2[] = Array.from({ length: 13 }, (_, i) => { const a = (-90 - 62 * i / 12) * Math.PI / 180; return [c[0] + 3.9 * Math.cos(a), c[1] + 3.9 * Math.sin(a)] }), side = (r: number): P2[] => Array.from({ length: 9 }, (_, i) => { const a = (-90 - 62 * i / 8) * Math.PI / 180; return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] })
   const land = rect(171.6, 107.95, 175, 110.05), a = side(4.95), b = side(2.85), up = bend.filter((_, i) => i % 3 === 0).map((q, i): [number, number, number, number] => [q[0], y + y * i / 4, q[1], .4])
-  return { block: 'tower', from: [0], flights: [{ line: line([174.1, 113.7], [174.1, 110.05], 12), half: .9, y0: 0, y1: y }, { line: bend, half: 1, y0: y, y1: LEVEL }], landings: [{ p: land, y }], well: [[175.05, 107.9], ...a, ...[...b].reverse(), [173.15, 110.1], [173.15, 113.2], [175.05, 113.2]], rails: [[[173.15, 113.2], [175.05, 113.2], [175.05, 107.9], ...a], [...b].reverse().concat([[173.15, 110.1], [173.15, 113.2]])], top: [], ways: [[[174.1, 0, 114.6, .4], [174.1, 0, 113.7, .4], [174.1, y, 110.05, .4], [173.4, y, 109, .4], ...up]] }
+  return { block: 'tower', from: [0], flights: [{ line: line([174.1, 113.7], [174.1, 110.05], 12), half: .9, y0: 0, y1: y }, { line: bend, half: 1, y0: y, y1: LEVEL }], landings: [{ p: land, y }], well: [[175.05, 107.9], ...a, ...[...b].reverse(), [173.15, 110.1], [173.15, 113.2], [175.05, 113.2]], rails: [[[173.15, 113.2], [175.05, 113.2], [175.05, 107.9], ...a], [...b].reverse().concat([[173.15, 110.1], [173.15, 113.2]])], top: [], leads: [], ways: [[[174.1, 0, 114.6, .4], [174.1, 0, 113.7, .4], [174.1, y, 110.05, .4], [173.4, y, 109, .4], ...up]] }
 })()
-export const STAIRS: Record<string, Stair> = { bc: curved, east: dogleg('bc', [-1, 0], 192.3, 196.3, 35.05, 43.4, 15, 10, 1.5, .3), de: dogleg('de', [-1, 0], 36.5, 40.7, 68.4, 78.2, 12, 12, 1.5, .52), tower: admin }
+export const STAIRS: Record<string, Stair> = {
+  bc: curved('bc', [150.8, 53.3], [.7809, -.6247], 1.4, [[[157.6, 45.4], [151.6, 45.3], [150, 45.5]], [[160.4, 53.6], [158.4, 55.5]]]),
+  de: curved('de', [49.9, 70.15], [-.535, .8449], 1.8, [[[51.6, 79.2]], [[42.4, 78], [40.9, 74.4]]]),
+  east: dogleg('bc', [-1, 0], 192.18, 196.32, 34.4, 43.4, 15, 10, 1.6, .3), tower: admin }
 /** Whether somebody on a floor cannot pass here because of stairs or their opening. */
 const SPANS = Object.values(STAIRS).filter(s => s.block !== 'tower').map(({ well }) => { const x = well.map(q => q[0]), z = well.map(q => q[1]); return { well, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z) } })
 export const onStairs = (x: number, z: number, d = 0) => SPANS.some(s => toRect(x, z, s) <= d && (inside([x, z], s.well) || edge(x, z, s.well) < d))
@@ -175,18 +179,20 @@ export function queue(n: number): [P2, number] {
 // ---- free-standing furniture of the corridors; somebody who sits looks along (sin turn, cos turn)
 export type Fixture = { kind: 'bench' | 'plant'; at: P2; turn: number }
 const bench = (turn: number, z: number, ...x: number[]): Fixture[] => x.map(q => ({ kind: 'bench', at: [q, z], turn })), column = (turn: number, x: number, ...z: number[]): Fixture[] => z.map(q => ({ kind: 'bench', at: [x, q], turn })), plant = (...p: P2[]): Fixture[] => p.map(at => ({ kind: 'plant', at, turn: 0 })), PI = Math.PI
+/** Stars of marble in the floor of the hall and the entrance: x, z, radius. */
+export const STARS: [number, number, number][] = [[161.4, 97, 2.6], [153.6, 97.6, 1.5], [161, 104, 1.4], [163, 76, 1.4], [163, 66, 1.4], [149.4, 101.6, 1.3], [156.6, 89.6, 1.5]]
 export const FIXTURES: Fixture[] = [
-  ...bench(PI, 44.65, 111, 115.5, 121, 126.5, 133, 138.6), ...bench(0, 78.3, 60, 67, 74, 81, 91.5), ...bench(PI, 22.95, 61, 73, 80), ...column(-PI / 2, 44.95, 39, 46.5, 54), ...bench(0, 39.15, 151.4, 153.6, 155.8), ...bench(PI, 83.6, 44.6, 47, 49.4, 51.8),
+  ...bench(PI, 44.65, 111, 115.5, 121, 126.5, 133, 138.6), ...bench(0, 78.3, 60, 67, 74, 81, 91.5), ...bench(PI, 22.95, 61, 73, 80), ...column(-PI / 2, 44.95, 39, 46.5, 54), ...bench(0, 39.15, 151.4, 153.6, 155.8), ...bench(PI, 84.55, 45.4, 47.6, 49.8, 52),
   // foyers of the amphitheatres
-  ...column(PI / 2, 88.75, 26, 28.3), ...column(-PI / 2, 104.95, 33.6, 35.9), ...column(PI / 2, 101.75, 86.6, 88.8, 91), ...column(-PI / 2, 119.45, 95.2, 97.4),
+  ...column(PI / 2, 88.95, 26, 28.1), ...column(-PI / 2, 104.95, 33.6, 35.9), ...column(PI / 2, 101.75, 86.6, 88.8, 91), ...column(-PI / 2, 119.25, 95.2, 97.4),
   // the sitting area beside the hall, where the administration was drawn before: many benches, back to back
   ...bench(0, 90, 170.7, 172.9), ...[95.3, 99.4, 103.5].flatMap((z, i) => { const x = i === 0 ? [173.4, 175.5, 177.6] : i === 1 ? [173.4, 175.5, 177.6, 179.7] : [173.6, 175.7, 177.8]; return [...bench(PI, z, ...x), ...bench(0, z + .62, ...x)] }), ...column(-PI / 2, 181.2, 98.4, 101.4, 104.6),
-  ...plant([145.7, 98.3], [146.5, 95], [148, 92.2], [150.2, 89.6], [152.6, 87.6], [155, 86.4], [146, 105.2], [174.9, 90.2], [172, 106.4], [180.9, 97.4], [146.6, 39.5], [101.1, 44.3], [55.2, 84.3], [104.9, 78.5], [119, 105.2], [167.6, 58.2], [148.8, 39.3], [100, 16.5], [105, 32.4], [101.9, 85.6], [101.7, 92.7], [80, 18.1], [55.9, 17.1]),
+  ...plant([145.7, 98.3], [146.5, 95], [148, 92.2], [150.2, 89.6], [152.6, 87.6], [155, 86.4], [146, 105.2], [174.9, 90.2], [172, 106.4], [180.9, 97.4], [146.6, 39.5], [101.1, 44.3], [54.9, 84.3], [104.9, 78.5], [119, 105.2], [167.6, 58.2], [148.8, 39.3], [100, 16.5], [104.8, 32.5], [101.9, 85.6], [101.95, 92.5], [80, 18.1], [55.9, 17.1]),
 ]
 /** The same for the wide landings of the two blocks above and below the garden, where people sit while they wait. */
 export const LANDINGS: Record<string, Fixture[]> = {
-  'bc-1': [...bench(0, 39.15, 151.4, 153.6, 155.8), ...column(PI / 2, 148.45, 41.4, 43.6), ...column(-PI / 2, 168.45, 51.2, 53.4, 55.6), ...plant([157.6, 39.3], [167.8, 58.2], [166.5, 36])], bc1: [...column(-PI / 2, 168.45, 51.2, 53.4, 55.6), ...bench(0, 35.35, 162.6, 164.8), ...plant([156.9, 39.3], [167.8, 58.2], [166.4, 36], [148.7, 45.2])],
-  de: [...bench(PI, 83.6, 44.6, 47, 49.4, 51.8), ...bench(PI, 73.4, 44.8, 46.9), ...bench(0, 73.95, 44.8, 46.9), ...plant([42.9, 73.7], [48.7, 73.7], [43.1, 83.5], [53.3, 83.4], [42.2, 68.2])],
+  'bc-1': [...bench(0, 39.15, 151.4, 153.6, 155.8), ...column(PI / 2, 148.45, 41.4, 43.6), ...column(-PI / 2, 168.17, 51.2, 53.4, 55.6), ...plant([157.6, 39.3], [167.8, 58.2], [166.5, 36])], bc1: [...column(-PI / 2, 168.17, 51.2, 53.4, 55.6), ...bench(0, 35.35, 162.6, 164.8), ...plant([156.9, 39.3], [167.8, 58.2], [166.4, 36], [148.7, 45.2])],
+  de: [...bench(PI, 84.55, 45.4, 47.6, 49.8, 52), ...column(PI / 2, 38.4, 70, 72.2, 74.4), ...plant([53.8, 77.4], [53.6, 84.4], [38.6, 68], [42.6, 84.5])],
 }
 LANDINGS['de-1'] = LANDINGS.de1 = LANDINGS.de
 const footprint = (f: Fixture): Rect => { const [w, d] = f.kind === 'plant' ? [.3, .3] : Math.abs(Math.sin(f.turn)) > .7 ? [.28, .9] : [.9, .28]; return { x0: f.at[0] - w, z0: f.at[1] - d, x1: f.at[0] + w, z1: f.at[1] + d } }
@@ -203,7 +209,7 @@ export const WAYS: Record<string, Point[]> = {
   'bc-a': [[157.6, 43.6, 1.3], [149, 42, 1.3], [145.4, 41.9, 1.5]],
   'a-j': [[103.2, 41, 1.3], [102.8, 36, 1.3], [97.5, 24.5, 1.5], [90.3, 20.7, 1.3], [88.3, 20.7, 1.3]],
   'j-k': [[56.9, 20.9, 1.3], [49.4, 22.6, 1.2], [44.4, 28.2, 1.2], [42.95, 36, 1.3]],
-  'k-de': [[42.9, 66.4, 1.4], [43.6, 71, 1.2], [46.6, 76.6, 1.3]],
+  'k-de': [[42.7, 66.2, 1.3], [41.1, 70.6, .9], [41.2, 74.5, 1.1], [43.4, 78.2, 1.1]],
   'de-f': [[56, 81.5, 1.5]],
   'f-hall': [[99.5, 81.5, 1.5], [103.5, 83.5, .9], [105, 88, 1.4], [110.5, 94.5, 1.6], [116, 100.8, 1.5], [121, 102.7, 1.6], [145, 102.7, 1.6]],
 }
@@ -212,7 +218,7 @@ export type Gate = { way: Point[]; door: P2; out: Point }
 export const GATES: Record<string, Gate> = {
   hall: { way: [[158.2, 90, .8], [GLASS_DOOR[0], GLASS_DOOR[1] + 1.3, .5]], door: GLASS_DOOR, out: [GLASS_DOOR[0] - .15, GLASS_DOOR[1] - 1.4, .5] },
   bc: { way: [[157.6, 43.6, .8], [149, 42, .8], [144.1, 43.8, .5]], door: [144.1, 45.18], out: [144.1, 46.6, .5] }, a: { way: [[105.8, 43.7, .5]], door: [105.8, 45.02], out: [105.8, 46.5, .5] },
-  de: { way: [[46.6, 76.6, .8], [43.6, 71, .8], [43.9, 62.7, .5]], door: [45.4, 62.7], out: [46.9, 62.7, .5] }, f: { way: [[98.9, 79.2, .5]], door: [98.9, 77.8], out: [98.9, 76.4, .5] },
+  de: { way: [[43.4, 78.2, .8], [41.2, 74.5, .8], [41.1, 70.6, .8], [43.9, 62.7, .5]], door: [45.4, 62.7], out: [46.9, 62.7, .5] }, f: { way: [[98.9, 79.2, .5]], door: [98.9, 77.8], out: [98.9, 76.4, .5] },
 }
 
 /** Heights of stairs at a point, seen from the ground floor: flights and landings that pass there. */

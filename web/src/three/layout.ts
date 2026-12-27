@@ -1,6 +1,6 @@
 import type { Building, Leg } from '../sim/building'
 import { DOORWAY, SPOT, type Faculty, type Place } from '../sim/types'
-import { AMPHIS, BASINS, BC, BENCHES, BOLLARDS, clear, DE, edge, FIXTURES, FLOORS, FOYER_A, FOYER_F, GATES, groundY, HALL, HEX, inside, JK, LAMPS, LANDING_OBSTACLES, LANDINGS, levelY, LINK, NODES, OBSTACLES, onStairs, queue, RECESS, segment, SERVICES, STAIRS, toRect, WAYS, type Amphi, type Fixture, type P2, type P3, type Point, type Rect } from './plan'
+import { AMPHIS, BASINS, BC, BENCHES, BOLLARDS, clear, BC_HIGH, DE, edge, FIXTURES, FLOORS, FOYER_A, FOYER_F, GATES, groundY, HALL, HEX, inside, JK, LAMPS, LANDING_OBSTACLES, LANDINGS, levelY, LINK, NODES, OBSTACLES, onStairs, queue, RECESS, segment, SERVICES, STAIRS, toRect, WAYS, type Amphi, type Fixture, type P2, type P3, type Point, type Rect, type Service } from './plan'
 import { ED_DOOR, ED_FROM_GATE, ED_FROM_STAIRS } from './campus'
 export * from './plan'
 
@@ -13,16 +13,16 @@ export type Seat = { at: P3; turn: number; posture: 1 | 2 | 3; way: P4[]; length
 export type P4 = [x: number, y: number, z: number, half: number]
 /** A room of the 3D model.  Its place inside the block is drawn by hand by the team or by us; its block and floor come from data/building.json.
  *  `p` is the outline: a rectangle, or one with a cut corner.  `out` points from the door into the corridor. */
-export type Cell = Rect & { label: string; room: number; kind: string; floor: number; block: 'bc' | 'de' | 'a' | 'f'; p: P2[]; cut: boolean; door: P2; side: Side; out: P2; hall: P2[]; need: number; front: Front; rows?: Rows; seats: Seat[]; chairs: number }
+export type Cell = Rect & { label: string; room: number; kind: string; floor: number; block: 'bc' | 'de' | 'a' | 'f'; p: P2[]; cut: boolean; door: P2; side: Side; out: P2; hall: P2[]; need: number; /** The floor inside its walls: the outline, extended to the outer wall of the block where nothing else lies between. */ region: P2[]; /** Where the wall with the board stands, if the outer wall lies further back. */ screen?: [P2, P2]; front: Front; rows?: Rows; seats: Seat[]; chairs: number }
 export const inCell = (c: Cell, x: number, z: number) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1 && (!c.cut || inside([x, z], c.p))
 
 type Strip = { along: 'x' | 'z'; from: number; to: number; a: number; b: number; side: Side; hall: (d: P2) => P2[] }
 // blocks D and E: strips of rooms next to a corridor; `side` is the wall with the doors
 const STRIPS: Strip[] = [
-  { along: 'x', from: 1, to: 36.2, a: 68, b: 78.4, side: 's', hall: d => [[40.5, 80], [d[0], 80]] },
-  { along: 'x', from: 7.2, to: 38, a: 81.6, b: 93, side: 'n', hall: d => [[40.5, 80], [d[0], 80]] },
-  { along: 'z', from: 96, to: 114, a: 28.8, b: 39, side: 'e', hall: d => [[40.5, 80], [40.5, d[1]]] },
-  { along: 'z', from: 84, to: 121, a: 42, b: 53, side: 'w', hall: d => [[40.5, 80], [40.5, d[1]]] },
+  { along: 'x', from: .24, to: 38, a: 67.9, b: 78.4, side: 's', hall: d => [[40.5, 80], [d[0], 80]] },
+  { along: 'x', from: 6.68, to: 38, a: 81.6, b: 93.6, side: 'n', hall: d => [[40.5, 80], [d[0], 80]] },
+  { along: 'z', from: 93.6, to: 114.1, a: 28.8, b: 39, side: 'e', hall: d => [[40.5, 80], [40.5, d[1]]] },
+  { along: 'z', from: 85, to: 121.2, a: 42, b: 52.7, side: 'w', hall: d => [[40.5, 80], [40.5, d[1]]] },
 ]
 const COUNTS: Record<string, number[]> = { 'de1': [9, 8, 4, 8], 'de0': [3, 2, 1, 2], 'de-1': [2, 2, 1, 2] }
 /** Blocks B and C, as corrected by the team on pictures of this model: name, x0, z0, x1, z1, wall with the door, place of the door on it.
@@ -31,12 +31,12 @@ type Plan = [name: string, x0: number, z0: number, x1: number, z1: number, side:
 const MEN = "Men's prayer room", WOMEN = "Women's prayer room", LIB = 'Small library'
 export const UNKNOWN = 'Room, number unknown'
 const BC_ROOMS: Record<number, Plan[]> = {
-  [-1]: [['S17', 150, 6, 160, 15.4, 'e', 14.6], ['S18', 150, 15.4, 160, 23.2, 'e', 16.7], ['S19', 150, 23.2, 160, 31, 'e', 24.5], ['S20', 150, 31, 160, 38.7, 'e', 32.3], [UNKNOWN, 160.1, 6.3, 174.75, 13.75, 's', 161.6], ['S23', 163, 13.9, 174.4, 20.9, 'w', 15.2], ['S25', 163, 20.9, 174.4, 27.9, 'w', 22.2], ['S26', 163, 27.9, 174.4, 34.85, 'w', 29.2],
-    [LIB, 167, 35, 176.4, 45, 's'], ['S31', 176.4, 35, 186, 45, 's', 177.7], ['S32', 186, 35, 192.1, 45, 's', 187.3], [MEN, 168.8, 48.6, 176, 58.6, 'n', 170.2], ['S60', 176, 48.6, 183, 58.6, 'n', 177.3], [UNKNOWN, 183, 48.6, 190.8, 58.6, 'n', 184.3], ['S30', 190.8, 48.6, 203.8, 58.6, 'n', 192.1]],
-  0: [['S-Sout', 150, 6, 161.4, 24.6, 'e', 22.9], ['S01', 150, 24.6, 161.4, 33.1, 'e', 31.6], ['S02', 150, 33.1, 161.4, 38.7, 'e', 37.1], ['S03', 169, 6.2, 174.75, 13.95, 'w', 11.6], ['S04', 169, 22.95, 174.75, 34.85, 'w', 28.7],
-    ['S06', 167.6, 35, 177.9, 45, 's'], ['S07', 177.9, 35, 185.5, 45, 's', 180.9], ['S05', 185.5, 35, 192.1, 45, 's', 188.4], [UNKNOWN, 196.5, 35, 203.8, 45, 's', 201.8], ['S09', 168.8, 48.6, 176.8, 58.6, 'n', 172.4], ['S10', 176.8, 48.6, 185.3, 58.6, 'n', 180.3], ['S16', 185.3, 48.6, 193.2, 58.6, 'n', 189], [UNKNOWN, 193.2, 48.6, 203.8, 58.6, 'n', 196.8]],
-  1: [['L01', 150, 6, 160, 13.6, 'e', 12.8], ['L02', 150, 13.6, 160, 18.6, 'e', 14.9], ['L03', 150, 18.6, 160, 23.6, 'e', 19.9], ['L04', 150, 23.6, 160, 28.6, 'e', 24.9], ['L05', 150, 28.6, 160, 33.6, 'e', 29.9], ['L07', 163, 13.9, 174.4, 20.9, 'w', 15.2], ['L08', 163, 20.9, 174.4, 27.9, 'w', 22.2], ['L09', 163, 27.9, 174.4, 34.85, 'w', 29.2],
-    ['L10', 167, 35, 173.6, 45, 's'], ['L11', 173.6, 35, 181.8, 45, 's', 174.9], ['L12', 181.8, 35, 192.1, 45, 's', 183.1], ['L13', 196.5, 35, 203.8, 45, 's', 197.8], [WOMEN, 168.8, 48.6, 175.6, 58.6, 'n', 170.2], ...['L15', 'L17', 'L25', 'L06', 'L14'].map((n, i): Plan => [n, 175.6 + i * 5.64, 48.6, 181.24 + i * 5.64, 58.6, 'n', 176.8 + i * 5.64])],
+  [-1]: [['S17', 150, 5.94, 160, 15.4, 'e', 14.6], ['S18', 150, 15.4, 160, 23.2, 'e', 16.7], ['S19', 150, 23.2, 160, 31, 'e', 24.5], ['S20', 150, 31, 160, 38.8, 'e', 32.3], [UNKNOWN, 160, 6.3, 174.6, 13.8, 's', 161.6], ['S23', 163, 13.8, 174.4, 20.9, 'w', 15.2], ['S25', 163, 20.9, 174.4, 27.9, 'w', 22.2], ['S26', 163, 27.9, 174.4, 35, 'w', 29.2],
+    [LIB, 167, 35, 176.4, 45, 's'], ['S31', 176.4, 35, 186, 45, 's', 177.7], ['S32', 186, 35, 192.1, 45, 's', 187.3], [MEN, 168.5, 48.6, 176, 58.6, 'n', 170.2], ['S60', 176, 48.6, 183, 58.6, 'n', 177.3], [UNKNOWN, 183, 48.6, 190.8, 58.6, 'n', 184.3], ['S30', 190.8, 48.6, 203.8, 58.6, 'n', 192.1]],
+  0: [['S-Sout', 150, 5.94, 161.4, 24.6, 'e', 22.9], ['S01', 150, 24.6, 161.4, 33.1, 'e', 31.6], ['S02', 150, 33.1, 161.4, 38.8, 'e', 37.1], ['S03', 169, 6.1, 174.75, 14, 'w', 11.6], ['S04', 169, 22.9, 174.75, 35, 'w', 28.7],
+    ['S06', 167.6, 35, 177.9, 45, 's'], ['S07', 177.9, 35, 185.5, 45, 's', 180.9], ['S05', 185.5, 35, 192.1, 45, 's', 188.4], [UNKNOWN, 196.4, 35, 203.8, 45, 's', 201.8], ['S09', 168.5, 48.6, 176.8, 58.6, 'n', 172.4], ['S10', 176.8, 48.6, 185.3, 58.6, 'n', 180.3], ['S16', 185.3, 48.6, 193.2, 58.6, 'n', 189], [UNKNOWN, 193.2, 48.6, 203.8, 58.6, 'n', 196.8]],
+  1: [['L01', 150, 5.94, 160, 13.6, 'e', 12.8], ['L02', 150, 13.6, 160, 18.6, 'e', 14.9], ['L03', 150, 18.6, 160, 23.6, 'e', 19.9], ['L04', 150, 23.6, 160, 28.6, 'e', 24.9], ['L05', 150, 28.6, 160, 33.6, 'e', 29.9], ['L07', 163, 13.9, 174.4, 20.9, 'w', 15.2], ['L08', 163, 20.9, 174.4, 27.9, 'w', 22.2], ['L09', 163, 27.9, 174.4, 35, 'w', 29.2],
+    ['L10', 167, 35, 175, 45, 's'], ['L11', 175, 35, 183, 45, 's', 176.3], ['L12', 183, 35, 192.1, 45, 's', 184.3], ['L13', 196.4, 35, 203.8, 45, 's', 197.7], [WOMEN, 168.5, 48.6, 175.6, 58.6, 'n', 170.2], ...['L15', 'L17', 'L25', 'L06', 'L14'].map((n, i): Plan => [n, 175.6 + i * 5.64, 48.6, 181.24 + i * 5.64, 58.6, 'n', 176.8 + i * 5.64])],
 }
 const CUT = 1.7, JUNCTION: Record<string, P2> = { bc: [161.5, 46.8], de: [40.5, 80] }
 /** Direction of Mecca from Setif, 103 degrees from the north, in the axes of the plan. */
@@ -103,7 +103,26 @@ export class Layout {
       if (i !== names.length) throw new Error(`de${n}: ${names.length} rooms for ${i} places`)
     }
     for (const a of AMPHIS) { const x = a.p.map(q => q[0]), z = a.p.map(q => q[1]); this.add({ ...about(a.label), block: a.block, floor: 0, p: a.p, cut: true, x0: Math.min(...x), x1: Math.max(...x), z0: Math.min(...z), z1: Math.max(...z), side: 's', out: a.out, door: a.door, hall: a.hall }, a) }
+    for (const c of this.cells) if ((c.block === 'bc' || c.block === 'de') && !c.cut) {
+      c.region = this.fill(c.p, c.floor, c.block); const f = c.front, t = c.region.map(q => local(f, q)); if (Math.min(...t.map(q => q[0])) > -.12) continue
+      const hit = t.flatMap(([a, v], i) => { const [b, w] = t[(i + 1) % t.length]; return a * b < 0 ? [v + (w - v) * a / (a - b)] : Math.abs(a) < 1e-9 ? [v] : [] }); c.screen = [at(f, 0, Math.min(...hit)), at(f, 0, Math.max(...hit))]
+    }
+    for (const s of SERVICES) if (['head', 'servers', 'clubs', 'labs', 'unknown', 'wc'].includes(s.kind)) this.regions.set(s, this.fill(s.p, s.floor, 'bc'))
     this.waiting()
+  }
+  /** The floors of the rooms that are not in the timetable. */
+  regions = new Map<Service, P2[]>()
+  /** Extends a rectangle on each side to the outer wall, if that is near and nothing else lies between, and cuts it with the outline of the block. */
+  private fill(p: P2[], floor: number, block: 'bc' | 'de'): P2[] {
+    const X = p.map(q => q[0]), Z = p.map(q => q[1]), r: Rect = { x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z) }, poly = block === 'de' ? DE : floor === 1 ? BC_HIGH.p : BC, R = 1.35, out = { ...r }
+    const others: Rect[] = [...this.cells.filter(c => c.floor === floor && c.block === block).map(c => c.p), ...SERVICES.filter(s => s.floor === floor && s.kind !== 'library').map(s => s.p), ...Object.values(STAIRS).filter(s => s.block === block).map(s => s.well)].filter(q => q !== p).map(q => ({ x0: Math.min(...q.map(v => v[0])), x1: Math.max(...q.map(v => v[0])), z0: Math.min(...q.map(v => v[1])), z1: Math.max(...q.map(v => v[1])) }))
+    for (const [k, s] of [['x0', -1], ['x1', 1], ['z0', -1], ['z1', 1]] as ['x0' | 'x1' | 'z0' | 'z1', number][]) {
+      const strip = { ...r }, inner = k === 'x0' ? 'x1' : k === 'x1' ? 'x0' : k === 'z0' ? 'z1' : 'z0'; strip[inner] = r[k]; strip[k] = r[k] + s * R; if (others.some(o => o.x0 < strip.x1 - .02 && o.x1 > strip.x0 + .02 && o.z0 < strip.z1 - .02 && o.z1 > strip.z0 + .02)) continue
+      const at = [.08, .5, .92].filter(t => !inside(k[0] === 'x' ? [strip[k], r.z0 + (r.z1 - r.z0) * t] : [r.x0 + (r.x1 - r.x0) * t, strip[k]], poly)); if (at.length < 2) continue
+      let far = 0; for (const t of [.15, .38, .62, .85]) for (let e = 0; e <= R; e += .02) { const d = r[k] + s * e; if (!inside(k[0] === 'x' ? [d, r.z0 + (r.z1 - r.z0) * t] : [r.x0 + (r.x1 - r.x0) * t, d], poly)) { far = Math.max(far, e); break } } out[k] = r[k] + s * Math.min(R, far + .25)
+    }
+    let q = poly; for (const [i, v, s] of [[0, out.x0, 1], [0, out.x1, -1], [1, out.z0, 1], [1, out.z1, -1]] as [0 | 1, number, number][]) { const n: P2[] = []; q.forEach((a, j) => { const b = q[(j + 1) % q.length], da = (a[i] - v) * s, db = (b[i] - v) * s; if (da >= 0) n.push(a); if (da * db < 0) { const t = da / (da - db); n.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) } }); q = n }
+    return q.filter((a, j) => Math.hypot(a[0] - q[(j + 1) % q.length][0], a[1] - q[(j + 1) % q.length][1]) > .01)
   }
   /** Most students that the timetable puts into a room at the same time. */
   private needs() {
@@ -111,9 +130,9 @@ export class Layout {
     for (const [k, plan] of Object.entries(this.f.plans)) for (const [d, s, , r] of plan) { const id = `${d}|${s}|${r}`, n = (sum.get(id) ?? 0) + (size.get(k.split('|')[0]) ?? 0); sum.set(id, n); out[r] = Math.max(out[r], n) }
     return out
   }
-  private add(q: Omit<Cell, 'front' | 'seats' | 'chairs'>, amphi?: Amphi) {
+  private add(q: Omit<Cell, 'front' | 'seats' | 'chairs' | 'region'>, amphi?: Amphi) {
     let front: Front; if (amphi) { const d = amphi.axis, half = amphi.wide ? 6 : RECESS; front = { o: amphi.front, d, r: [-d[1], d[0]], depth: 0, v0: -half, v1: half, board: [0, 4], turn: Math.atan2(d[0], d[1]) }; front.depth = Math.max(...amphi.p.map(p => local(front, p)[0])) } else front = frontOf(q)
-    const c: Cell = { ...q, front, rows: amphi && rowsOf(amphi, front), seats: [], chairs: 0 }, all = this.places(c); c.chairs = all[0].length; c.seats = all.flat()
+    const c: Cell = { ...q, region: AMPHIS.find(a => a.label === q.label)?.shell ?? q.p, front, rows: amphi && rowsOf(amphi, front), seats: [], chairs: 0 }, all = this.places(c); c.chairs = all[0].length; c.seats = all.flat()
     // people spread over the rows instead of filling them one by one, but the front fills first
     if (c.kind === 'amphi' || c.kind === 'classroom') { const n = c.chairs, r = (i: number) => { const v = Math.sin(i * 12.9898 + c.x0 * 7.3) * 43758.5453; return v - Math.floor(v) }, t = c.seats.map(s => local(c.front, [s.at[0], s.at[2]])[0]), k = c.kind === 'amphi' ? 9 : 2.5, o = c.seats.slice(0, n).map((_, i) => i).sort((a, b) => t[a] + r(a) * k - t[b] - r(b) * k); c.seats = [...o.map(i => c.seats[i]), ...c.seats.slice(n)] }
     this.cells.push(c); if (c.room >= 0) this.byRoom.set(c.room, c); if (!this.byLabel.has(c.label)) this.byLabel.set(c.label, c)
@@ -176,7 +195,7 @@ export class Layout {
       const y = levelY(n), l: Seat[] = [], own = this.cells.filter(c => c.block === b && c.floor === n), shut = SERVICES.filter(s => s.floor === n), fair = (x: number, z: number) => !onStairs(x, z, .45) && !own.some(c => inCell(c, x, z) || toRect(x, z, c) < .3 && c.cut) && !shut.some(s => inside([x, z], s.p) || edge(x, z, s.p) < .3 || s.door && Math.hypot(x - s.door[0], z - s.door[1]) < .8)
       for (const c of own) { if (c.cut) continue; const o = OUT[c.side], along = c.side === 'n' || c.side === 's', u0 = along ? c.x0 : c.z0, u1 = along ? c.x1 : c.z1, d = along ? c.door[0] : c.door[1], w = along ? c.door[1] : c.door[0]; let k = 0
         for (let u = u0 + .3; u < u1 - .25; u += .54) { if (Math.abs(u - d) < .85) continue; const off = w + (o[0] + o[1]) * .36, p: P2 = along ? [u, off] : [off, u], face = Math.atan2(-o[0], -o[1]), a = (k++ % 2 ? 1 : -1) * (along ? 1 : -1) * (o[0] + o[1]) * (.5 + wild(u, w) * .8); if (fair(...p) && l.every(q => Math.hypot(q.at[0] - p[0], q.at[2] - p[1]) > .5) && own.every(q => Math.hypot(p[0] - q.door[0], p[1] - q.door[1]) > .75)) l.push(seat(p[0], y, p[1], face + a)) } }
-      const lobby: P2[] = b === 'bc' ? [[150.6, 43.4], [159.8, 43.4], [159.8, 48.6], [168.4, 48.6], [168.4, 58.4], [161, 56.6], [154, 56.2], [152.4, 53.4], [150.6, 51]] : [[41.4, 68], [45.2, 68], [47, 70.2], [50.4, 72.6], [53.8, 73.4], [53.8, 78], [41.4, 78]]
+      const lobby: P2[] = b === 'bc' ? [[150.6, 43.4], [159.8, 43.4], [159.8, 48.6], [168.4, 48.6], [168.4, 58.4], [161, 56.6], [154, 56.2], [152.4, 53.4], [150.6, 51]] : [[38.3, 67.6], [44, 67.6], [44, 78], [53.8, 78], [53.8, 84.6], [42.2, 84.6], [42.2, 78], [38.3, 78]]
       this.groups(lobby, y, (x, z) => fair(x, z) && (n ? segment(x, z, [161.5, 46], [161.5, 60]) > 1 && segment(x, z, [161.5, 46.4], [150, 45.5]) > .9 && !(LANDING_OBSTACLES[b + n] ?? []).some(o => toRect(x, z, o) < .3) : lanes.every(([a, q, w]) => segment(x, z, a, q) > w) && !OBSTACLES.some(o => toRect(x, z, o) < .3)), l, seat, wild)
       if (n) for (const f of LANDINGS[b + n]) if (f.kind === 'bench') sitOn(f, y, l)
       this.slots.set(b + n, l)
@@ -205,7 +224,7 @@ export class Layout {
     let g = this.net.get(floor); if (!g) {
       const p: P2[] = []; const put = (q: P2) => { if (!p.some(o => Math.hypot(o[0] - q[0], o[1] - q[1]) < 1.6)) p.push(q) }
       if (!floor) for (const [k, w] of Object.entries(WAYS)) if (!k.startsWith('plaza')) { const [i, j] = k.split('-'); const q = [NODES[i], ...w, NODES[j]]; q.forEach((v, n) => { put([v[0], v[1]]); const e = q[n + 1]; if (e) { const L = Math.hypot(e[0] - v[0], e[1] - v[1]), m = Math.floor(L / 9); for (let s = 1; s <= m; s++) put([v[0] + (e[0] - v[0]) * s / (m + 1), v[1] + (e[1] - v[1]) * s / (m + 1)]) } }) }
-      for (const c of this.cells) if (c.floor === floor) for (const h of c.hall) put([h[0], h[1]]); put([161.5, 46.8]); put([161.5, 55]); put([40.5, 80]); for (const q of [[157.6, 45.5], [152.5, 45.3], [150.2, 45.5], [159.6, 53.6], [157.8, 52], [157.4, 48.8], [194.2, 46.8], [195.3, 43.6]] as P2[]) put(q); if (floor) { put([47, 80.6]); put([41.6, 76]); put([41.6, 73.7]); put([41.9, 71.6]); put([51.5, 76]); put([51.5, 81]) } else for (const q of [[109, 88], [116, 95], [116.6, 102.6], [104.6, 41], [102.6, 34], [100, 28], [96, 19.5], [105, 24], [109.4, 18.2], [111, 24], [104, 92], [103.6, 88], [103.5, 98], [97.6, 98], [100, 104], [106, 104], [112, 103], [158, 100], [164.5, 95.5], [176.3, 93.3], [164.6, 104.6], [172.5, 93], [172.4, 97.6]] as P2[]) put(q)
+      for (const c of this.cells) if (c.floor === floor) for (const h of c.hall) put([h[0], h[1]]); put([161.5, 46.8]); put([161.5, 55]); put([40.5, 80]); for (const q of [[157.6, 45.5], [152.5, 45.3], [150.2, 45.5], [159.6, 53.6], [157.8, 52], [157.4, 48.8], [194.2, 46.8], [195.3, 43.6]] as P2[]) put(q); if (floor) { for (const q of [[47, 80.6], [41, 77.4], [40.6, 74], [40.8, 70.8], [51.6, 78.8], [51.5, 81]] as P2[]) put(q) } else for (const q of [[109, 88], [116, 95], [116.6, 102.6], [104.6, 41], [102.6, 34], [100, 28], [96, 19.5], [105, 24], [109.4, 18.2], [111, 24], [104, 92], [103.6, 88], [103.5, 98], [97.6, 98], [100, 104], [106, 104], [112, 103], [158, 100], [164.5, 95.5], [176.3, 93.3], [164.6, 104.6], [172.5, 93], [172.4, 97.6]] as P2[]) put(q)
       const link: [number, number][][] = p.map(() => []); for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) { const d = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]); if (d < 22 && this.free(p[i], p[j], floor)) { link[i].push([j, d]); link[j].push([i, d]) } }
       this.net.set(floor, g = { p, link })
     }
@@ -306,7 +325,7 @@ export function path(l: Layout, B: Building, a: number, b: number, gate = false)
     if (n === 'garden') { const q = GATES[m]; push(node(m), 0); for (const v of q.way) push(v, 0); push([...q.door, .5], 0); push(q.out, 0); continue }
     if (m === n) {                                                                       // the stairs of the block that are shortest for this way
       const up = g.to[1] > g.from[1], y = levelY(Math.min(g.from[1], g.to[1])), last = i === legs.length - 1, [a1, b1] = [i ? undefined : from, last ? to : undefined].map(c => c && c.block === m ? c.hall[c.hall.length - 1] : [node(m)[0], node(m)[1]] as P2) as P2[]
-      let best: P4[] = [], least = Infinity, way: P2[][] = [[], []]; for (const s of Object.values(STAIRS)) if (s.block === m) for (const w of s.ways) { const p = w.map(([x, h, z, f]): P4 => [x, y + h, z, f]); if (!up) p.reverse(); const own = s.lead?.(w[0][0] > 155) ?? [], q = p[0], e = p[p.length - 1], L = lengthOf(p) + Math.hypot(q[0] - a1[0], q[2] - a1[1]) + Math.hypot(e[0] - b1[0], e[2] - b1[1]); if (L < least) { least = L; best = p; way = [own, [...own].reverse()] } }
+      let best: P4[] = [], least = Infinity, way: P2[][] = [[], []]; for (const s of Object.values(STAIRS)) if (s.block === m) for (const [wi, w] of s.ways.entries()) { const p = w.map(([x, h, z, f]): P4 => [x, y + h, z, f]); if (!up) p.reverse(); const own = s.leads[wi] ?? [], q = p[0], e = p[p.length - 1], L = lengthOf(p) + Math.hypot(q[0] - a1[0], q[2] - a1[1]) + Math.hypot(e[0] - b1[0], e[2] - b1[1]); if (L < least) { least = L; best = p; way = [own, [...own].reverse()] } }
       if (!(from && !i)) push(node(m), levelY(g.from[1])); for (const v of way[0]) push([...v, .5], levelY(g.from[1])); for (const v of best) push([v[0], v[2], v[3]], v[1]); for (const v of way[1]) push([...v, .5], levelY(g.to[1])); if (!last) push(node(m), levelY(g.to[1])); continue
     }
     const known = g.link === 'agronomy-street' ? m === 'street' ? ED_FROM_STAIRS : [...ED_FROM_STAIRS].reverse() : WAYS[`${m}-${n}`], via = known ?? [...(WAYS[`${n}-${m}`] ?? [])].reverse(), own = (c: Cell | undefined) => c && ['a', 'f'].includes(c.block)

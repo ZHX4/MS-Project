@@ -25,9 +25,11 @@ export class Walk {
   private free(x: number, z: number) { for (const s of this.grid.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) ?? []) { if (s[5] < this.feet + .5 || s[4] > this.feet + 1.7) continue; const ux = s[2] - s[0], uz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * ux + (z - s[1]) * uz) / (ux * ux + uz * uz))); if (Math.hypot(x - s[0] - t * ux, z - s[1] - t * uz) < .32) return false } return true }
   private place() { this.camera.position.set(this.p.x - ORIGIN[0], this.feet + 1.68, this.p.z - ORIGIN[1]); this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ') }
   update(dt: number) {
-    if (!this.on) return; const k = (a: string, ...b: string[]) => +[a, ...b].some(x => this.keys.has(x)), f = k('KeyW', 'KeyZ', 'ArrowUp') - k('KeyS', 'ArrowDown'), s = k('KeyD', 'ArrowRight') - k('KeyA', 'KeyQ', 'ArrowLeft')
+    if (!this.on) return; const k = (a: string, ...b: string[]) => +[a, ...b].some(x => this.keys.has(x)), f = k('KeyW', 'KeyZ', 'ArrowUp') - k('KeyS', 'ArrowDown'), s = k('KeyD') - k('KeyA', 'KeyQ'), turn = k('ArrowLeft') - k('ArrowRight'); this.yaw += turn * Math.min(dt, .05) * 1.9
     if (f || s) { const v = (k('ShiftLeft', 'ShiftRight') ? 9 : 4) * Math.min(dt, .05) / Math.hypot(f, s), c = Math.cos(this.yaw), n = Math.sin(this.yaw), dx = (-n * f + c * s) * v, dz = (-c * f - n * s) * v; if (this.free(this.p.x + dx, this.p.z)) this.p.x += dx; if (this.free(this.p.x, this.p.z + dz)) this.p.z += dz }
     const h = this.floor(this.p.x, this.p.z, this.feet); this.feet += (h - this.feet) * Math.min(1, dt * 12); this.place()
   }
+  /** Walks forward while a button on the screen is held. */
+  forward(on: boolean) { on ? this.keys.add('KeyW') : this.keys.delete('KeyW') }
   get where() { return { x: this.p.x, y: this.feet, z: this.p.z } }
 }

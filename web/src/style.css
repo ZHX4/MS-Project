@@ -132,6 +132,9 @@ figure { margin: 14px 0 0 } figcaption { font-size: 14px; color: var(--soft); ma
 .guide h2 { font-size: 22px; font-weight: 650 } .guide p { margin-top: 5px }
 .guide .row { justify-content: space-between; padding: 12px 0 0 }
 .hint { position: fixed; left: 50%; transform: translateX(-50%); top: 24px; padding: 9px 16px; font-weight: 540; text-align: center; z-index: 3 }
+.hint:not([hidden]) { display: flex; gap: 14px; align-items: center }
+.hint .touch { display: none; touch-action: none; user-select: none }
+@media (pointer: coarse) { .hint .keys { display: none } .hint .touch { display: inline-flex } .hint { max-width: calc(100vw - 24px) } }
 
 body.sheeted .lift, body.sheeted .tools, body.touring .tools, body.touring .lift, body.walking .lift, body.walking .tools, body.touring .card, body.walking nav, body.touring nav { display: none }
 @media (max-width: 900px) {
