@@ -1,5 +1,5 @@
 @echo off
-rem reproduce.bat        runs every experiment, then draws every figure and table (about 10 minutes)
+rem reproduce.bat        runs every experiment, then draws every figure and table (about 15 minutes)
 rem reproduce.bat test   runs the automatic tests
 cd /d "%~dp0"
 if not exist .venv\Scripts\python.exe (echo Run setup.bat first. & pause & exit /b 1)
