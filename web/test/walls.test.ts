@@ -3,7 +3,7 @@ import type { Faculty } from '../src/sim/types'
 import raw from '../src/data/faculty.json'
 // the painted textures need a canvas; here only the geometry counts
 const sheet: any = new Proxy({}, { get: (_, k) => k === 'canvas' ? { width: 512, height: 512 } : () => ({ addColorStop() {}, width: 10 }), set: () => true }); (globalThis as any).document = { createElement: () => ({ width: 1, height: 1, getContext: () => sheet }) }
-const { Layout, BC_O, BC_HIGH, DE_O, JK, FOYER_A, FOYER_F, LINK, HALL, FLOORS, FIXTURES, LANDINGS, SERVICES, OPENINGS, levelY, inside, edge } = await import('../src/three/layout'), { buildFaculty } = await import('../src/three/building'), { materials } = await import('../src/three/materials'), { segment } = await import('../src/three/plan')
+const { Layout, BC_O, BC_HIGH, DE_O, JK, FOYER_A, FOYER_F, LINK, HALL, FLOORS, FIXTURES, LANDINGS, SERVICES, OPENINGS, DESKS, SEATS, deskChair, levelY, inside, edge } = await import('../src/three/layout'), { buildFaculty } = await import('../src/three/building'), { materials } = await import('../src/three/materials'), { segment } = await import('../src/three/plan')
 type P2 = [number, number]
 const l = new Layout(raw as unknown as Faculty), m = materials(), model = buildFaculty(l, m), solid = model.solid
 /** A wall stands at this point at this height. */
@@ -38,4 +38,11 @@ test('benches and plants stand clear of the walls and of each other', () => {
     const [w, d] = f.kind === 'bench' ? [.86, .24] : [.27, .27], c = Math.cos(f.turn), s = Math.sin(f.turn), ring = Array.from({ length: 147 }, (_, k): P2 => { const u = w * ((k % 21) / 10 - 1), v = d * (Math.floor(k / 21) / 3 - 1); return [f.at[0] + u * c + v * s, f.at[1] - u * s + v * c] }); if (ring.some(q => stands(...q, y + .5, .07)) || !FLOORS.some(p => ring.every(q => inside(q, p)))) bad.push(`${k} ${f.kind} ${f.at}`)
     for (const g of list.slice(i + 1)) if (Math.hypot(g.at[0] - f.at[0], g.at[1] - f.at[1]) < (f.kind === 'bench' && g.kind === 'bench' ? 1.7 : .55) && f.turn === g.turn) bad.push(`${k} ${f.at} on ${g.at}`) })
   check('garden floor', 0, FIXTURES as never); for (const [k, q] of Object.entries(LANDINGS)) check(k, k.endsWith('-1') ? -4 : 4, q as never); expect(bad).toEqual([])
+})
+
+test('chairs of the offices stand free, and visitors look at the desk', () => {
+  const all = [...DESKS.map(d => [d.floor, ...deskChair(d), d.turn] as const), ...SEATS.map(([f, x, z, t]) => [f, x, z, t] as const)], bad: string[] = []
+  all.forEach(([f, x, z], i) => { if (stands(x, z, levelY(f) + .5, .33)) bad.push(`in a wall ${x},${z}`); all.forEach(([g, u, v], j) => { if (j > i && f === g && Math.hypot(u - x, v - z) < .55) bad.push(`too close ${x},${z} ${u},${v}`) }) })
+  for (const [f, x, z, t] of SEATS) { const d = DESKS.find(d => d.floor === f && Math.hypot(d.x - x, d.z - z) < 1.6); if (d && (d.x - x) * -Math.sin(t) + (d.z - z) * -Math.cos(t) < .6) bad.push(`turned away ${x},${z}`) }
+  expect(bad).toEqual([])
 })

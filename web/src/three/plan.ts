@@ -282,3 +282,16 @@ export const TREADS = Array.from({ length: TERRACE.n + 1 }, (_, i) => { const { 
 export function lift(x: number, z: number) { if (x < 141 || x > 151 || z < 78 || z > 91) return 0; const d = across2([x, z]); for (const [i, t] of TREADS.entries()) if (inside([x, z], t.p)) return i < TERRACE.n ? t.y0 : t.y0 * Math.max(0, 1 - (d - i * TERRACE.tread) / TERRACE.back); return 0 }
 export const LAMPS: P2[] = [[148.6, 134.6], [167.4, 135.4], [173.6, 136.4], [181, 134], [187, 127], [188.6, 117.5], [186.6, 108.6], [67.9, 43.3], [81.2, 60.3], [109.2, 60.2], [128.4, 62.7], [145.4, 84.8], [59, 73.1], [103, 73.1]]
 export const BOLLARDS: P2[] = [[66.9, 48], [70.4, 59.6], [80.9, 47], [133.4, 62.5], [146, 73.2], [134.5, 80.4], [127, 60.3], [108.8, 74.4]]
+
+/** Office desks: floor, place, turn, and the look of the person who works there, if one is drawn.  Whoever sits there looks along (-sin turn, -cos turn), over the screen towards the visitors. */
+export const DESKS: { floor: number; x: number; z: number; turn: number; who?: number }[] = [
+  { floor: 0, x: 73, z: 13.6, turn: -PI / 2, who: 2 }, { floor: 0, x: 172, z: 15.9, turn: PI, who: 3 }, { floor: 1, x: 151.5, z: 41.6, turn: -PI / 2, who: 7 },
+  { floor: 1, x: 171.6, z: 118.3, turn: 0 }, { floor: 1, x: 173.6, z: 118.3, turn: 0 }, { floor: 1, x: 178.8, z: 116, turn: PI / 2 }, { floor: 1, x: 178.8, z: 118.6, turn: PI / 2 },
+]
+/** The chair of a desk. */
+export const deskChair = (d: { x: number; z: number; turn: number }): P2 => [d.x + Math.sin(d.turn) * .62, d.z + Math.cos(d.turn) * .62]
+/** Chairs for visitors in front of the desks, side by side, and at the tables of the student clubs: floor, x, z, turn, look of the person on it. */
+export const SEATS: [floor: number, x: number, z: number, turn: number, who?: number][] = [
+  [0, 74.25, 13.2, PI / 2], [0, 74.25, 14, PI / 2], [0, 171.75, 17.15, 0], [0, 172.5, 17.15, 0], [1, 152.8, 41.2, PI / 2], [1, 152.8, 42, PI / 2],
+  [1, 161, 7.6, PI], [1, 162, 7.6, PI, 6], [1, 161, 9, 0], [1, 163, 9, 0, 8],
+]

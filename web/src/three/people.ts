@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Building } from '../sim/building'
 import { DOORWAY, SPOT, type Day, type Faculty } from '../sim/types'
 import type { FloorView } from './building'
-import { at, Garden, GARDEN, inside as insideOf, levelY, LIBRARY, lift, ORIGIN, path, queue, stageOf, type Cell, type Layout, type P2, type P4, type Seat } from './layout'
+import { at, deskChair, DESKS, Garden, GARDEN, inside as insideOf, levelY, LIBRARY, lift, ORIGIN, path, queue, SEATS, stageOf, type Cell, type Layout, type P2, type P4, type Seat } from './layout'
 import { CAST, dress, figures, KNEEL, SIT, STAND } from './figure'
 import { dice, prop, type Piece } from './mesher'
 
@@ -209,7 +209,7 @@ export class People {
     this.layout.cells.forEach((c, i) => { if (this.taught[i] < 3) return; const f = c.front, v = f.board[0] + Math.sin(t * .5 + i * 2) * f.board[1] * .3, q = at(f, .85, v); staff(q[0], c.kind === 'amphi' ? stageOf(c) + .18 : levelY(c.floor), q[1], f.turn + Math.PI, c.floor, 1, i * 7 + 3) })
     if (t > 470 && t < 1000) {
       const W = Math.PI / 2; staff(168.75, 0, 103.1, W, 0, 1, 1); staff(168.75, 0, 105.2, W, 0, 1, 5); staff(160.85, 0, 120.8, W, 0, 1, 9, -2); staff(160.85, 0, 122.3, W, 0, 1, 11, -2)                 // kiosk, and the agents at the reception desk
-      const c = this.layout.byLabel.get('Small library')!, q = LIBRARY(c).desk; staff((q.x0 + q.x1) / 2, levelY(-1), q.z0 - .55, Math.PI, -1, 1, 4); staff(72.3, 0, 13.6, -W, 0, 2, 2); staff(171.7, 0, 15.35, 0, 0, 2, 3); staff(151, levelY(1), 41.2, -W, 1, 2, 7); for (const [i, s] of [[0, 1], [1, 2]]) staff(163.4, levelY(1), 7.4 + i * 1.5, W, 1, 2, 6 + s)
+      const c = this.layout.byLabel.get('Small library')!, q = LIBRARY(c).desk; staff((q.x0 + q.x1) / 2, levelY(-1), q.z0 - .55, Math.PI, -1, 1, 4); for (const d of DESKS) if (d.who !== undefined) { const [x, z] = deskChair(d); staff(x, levelY(d.floor), z, d.turn, d.floor, 2, d.who) } for (const [f, x, z, t, who] of SEATS) if (who !== undefined) staff(x, levelY(f), z, t, f, 2, who)
     }
     near.push((g, k, sh, dx, dz) => { M[g][k * 16 + 12] += dx; M[g][k * 16 + 14] += dz; if (sh >= 0) { S[sh * 16 + 12] += dx; S[sh * 16 + 14] += dz } })
     this.meshes.forEach((m, g) => { m.count = n[g]; for (const a of [m.instanceMatrix, this.act[g], ...this.colors[g]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n[g] * a.itemSize); a.needsUpdate = true } }); this.shadow.count = shadows; this.shadow.instanceMatrix.clearUpdateRanges(); this.shadow.instanceMatrix.addUpdateRange(0, shadows * 16); this.shadow.instanceMatrix.needsUpdate = true
