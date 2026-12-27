@@ -85,7 +85,7 @@ def main():
            "| Room | Day | Slot | Sessions |", "|---|---|---|---|"]
     md += [f"| {r} | {d} | {sl} | {'; '.join(f'{x.programme} {x.type} ' + ('' if x.groups == '*' else x.groups + ' ') + str(x.subject) for x in v)} |"
            for (r, d, sl), v in sorted(twice, key=lambda t: (t[0][0], "Sun Mon Tue Wed Thu".split().index(t[0][1]), t[0][2]))]
-    (ROOT / "reports").mkdir(exist_ok=True); (ROOT / "reports/data_check.md").write_text("\n".join(md) + "\n")
+    (ROOT / "docs/data_check.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
 

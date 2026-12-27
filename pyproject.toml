@@ -1,8 +1,10 @@
 [project]
 name = "faculty-sim"
-version = "0.1.0"
+version = "1.0.0"
 description = "Simulation of the Faculty of Sciences, Université Ferhat Abbas Sétif 1"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
+readme = "README.md"
+authors = [{ name = "Abed Zakaria Seif Alislem" }, { name = "Bachtouti Faouzi" }, { name = "Derguine Hachem" }, { name = "Tali Abdelwadoud" }]
 [build-system]
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"

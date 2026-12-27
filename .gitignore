@@ -25,6 +25,9 @@ venv/
 *.snm
 *.vrb
 *.log
+
+# Website
 web/node_modules/
 web/dist/
 web/dev.html
+*.egg-info/

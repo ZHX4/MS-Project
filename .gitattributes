@@ -1,0 +1,10 @@
+# Windows scripts keep their line endings
+*.bat -text
+# Built or generated files: left out of the language statistics and collapsed in diffs
+site/index.html linguist-generated
+report/tables/*.tex linguist-generated
+report/numbers.tex linguist-generated
+results/*.json linguist-generated
+web/package-lock.json linguist-generated
+*.bin binary
+*.pdf binary

@@ -1,7 +1,6 @@
 # How it works
 
-Notes for the oral questions. Each part says what the code does, why, and what an examiner may ask.
-Every student must be able to explain every part.
+What each part of the code does, why it was built this way, and the questions it usually raises.
 
 ## The study in five sentences
 
@@ -14,7 +13,7 @@ Every student must be able to explain every part.
 ## Data: `scripts/parse_timetables.py`, `check_data.py`, `reconstruct_si.py`
 
 - The 13 PDFs have different layouts. Each has its own reader, which finds the day, slot, room and groups from the position of the words. D03, D05, D07 and D10 (and the lectures of D06) were transcribed into `data/manual/transcribed.txt`.
-- **How do you know the reading is right?** `check_timetables.py` reads the six grid documents a second time from the position of the room names only: 1,103 of 1,103 agree. The other seven were compared with the page images line by line. The printed timetables book 20 rooms twice; the list is in `reports/data_check.md`.
+- **How do you know the reading is right?** `check_timetables.py` reads the six grid documents a second time from the position of the room names only: 1,103 of 1,103 agree. The other seven were compared with the page images line by line. The printed timetables book 20 rooms twice; the list is in `docs/data_check.md`.
 - A session is one line: programme, day, slot, type (L, TD, TP), groups, rooms.
 - **Why rebuild two timetables?** L2-SI and L3-SI are 12.5% of the students. Leaving them out would lower every result.
 - **How?** Sessions are placed at random in free rooms, never two at once for a group, more often in slots that are popular in the real timetables. If one cannot be placed, everything starts again.
@@ -116,7 +115,7 @@ Every student must be able to explain every part.
 - **Where is the agronomy building (ED)?** At the end of the road south of the main entrance. Whoever has a class in the faculty first goes down the main stairs, over the road and along the edge of the Faculty of Economics. Whoever starts the day at ED comes through the green gate and over the crossing, and does not pass our entrance. The team drew both ways; roads and buildings there come from OpenStreetMap. We assume that students who go home from ED also use the green gate. The simulator counts 600 m, an estimate; the drawn way is about 500 m to the door. The drawing does not change the results.
 - To rebuild it: `make site` (needs Node.js).
 
-## Questions to expect
+## Common questions
 
 - *You measured nothing. Why should we believe you?* We agreed with the supervisor to build on existing data. The timetable, the groups and the headcounts are official, and the crowding comes from them. We changed lunch, prayer, kiosk and arrival habits by ±20% and the busiest corridor moved by less than 2%. Attendance does matter, so it is the first thing to measure.
 - *Where are the library and the cafeteria?* In Model B, because the brief asks for them. In the real faculty the large library is closed and there is no cafeteria, so Model D has only the small library.

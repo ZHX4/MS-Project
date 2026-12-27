@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+title: "Simulating the Faculty: a timetable-driven simulation of the Faculty of Sciences, Université Ferhat Abbas Sétif 1"
+type: software
+version: 1.0.0
+repository-code: https://github.com/ZHX4/MS-Project
+authors:
+  - {family-names: Abed, given-names: Zakaria Seif Alislem}
+  - {family-names: Bachtouti, given-names: Faouzi}
+  - {family-names: Derguine, given-names: Hachem}
+  - {family-names: Tali, given-names: Abdelwadoud}
+keywords: [discrete-event simulation, university timetable, queueing theory, Petri nets, indoor air quality]
