@@ -20,7 +20,7 @@ const TYPE: Record<string, string> = { L: 'Lecture', TD: 'Tutorial', TP: 'Lab se
 export const MEASURES: [string, string, number][] = [['peak_present', 'Most students inside', 0], ['link10', 'Busiest corridor, 10 min', 0], ['door10', 'Through the doors, 10 min', 0], ['late5', 'Students over 5 min late', 0], ['walk_m', 'Metres walked per student', 0], ['kiosk_wait', 'Mean wait at the kiosk, min', 1]]
 export const HOME: Shot = { eye: [104, 74, 226], at: [112, -6, 72] }, ABOVE: Shot = { eye: [102, 128, 158], at: [102, -4, 68] }
 export const PLACES: [string, Shot & { floor: FloorView }][] = [
-  ['Main entrance', { eye: [157, 3.4, 153], at: [161, 6.4, 122], floor: 'outside' }], ['Main hall and kiosk', { eye: [147, 15, 116], at: [167, -1, 95], floor: 0 }], ['Two big gates, garden and car park', { eye: [152, 17, 62], at: [165, 0, 82], floor: 0 }], ['Entrance hall and stairs to the administration', { eye: [160, 21, 140], at: [170.5, 0, 114], floor: 0 }], ['Garden and fountain', { eye: [58, 7, 30], at: [84, .5, 55], floor: 'outside' }],
+  ['Main entrance', { eye: [157, 3.4, 153], at: [161, 6.4, 122], floor: 'outside' }], ['Way to agronomy (ED)', { eye: [100, 26, 150], at: [138, -5, 206], floor: 'outside' }], ['Green gate and crossing', { eye: [128.6, 5, 262], at: [115, -4, 236], floor: 'outside' }], ['Main hall and kiosk', { eye: [147, 15, 116], at: [167, -1, 95], floor: 0 }], ['Two big gates, garden and car park', { eye: [152, 17, 62], at: [165, 0, 82], floor: 0 }], ['Entrance hall and stairs to the administration', { eye: [160, 21, 140], at: [170.5, 0, 114], floor: 0 }], ['Garden and fountain', { eye: [58, 7, 30], at: [84, .5, 55], floor: 'outside' }],
   ['Amphitheatres 1, 2 and 3', { eye: [100, 44, 58], at: [107, 0, 19], floor: 0 }], ['Computer labs, blocks B and C', { eye: [172, 40, 84], at: [172, 3, 36], floor: 1 }], ['Prayer room and small library', { eye: [166, 20, 74], at: [173, -5, 46], floor: -1 }], ['Old library and its yard', { eye: [205, 26, 8], at: [182, -4, 27], floor: -1 }], ['Curved stairs at the glass corner', { eye: [165, 7, 40], at: [151, 0, 53], floor: 0 }],
   ['Science labs, blocks D and E', { eye: [27, 44, 142], at: [27, 3, 94], floor: 1 }], ['Amphitheatres 4, 5 and 6', { eye: [112, 46, 70], at: [100, 0, 106], floor: 0 }], ['Inside amphitheatre 2', { eye: [110.5, 3.4, 27.8], at: [123, -1.6, 35.4], floor: 0 }], ['Doctor and toilets, corridors J and K', { eye: [62, 32, 44], at: [58, 0, 23], floor: 0 }], ['Courtyard beside block F', { eye: [133, 13, 140], at: [131, 0, 113], floor: 'outside' }],
 ]
@@ -36,7 +36,7 @@ export class App {
     const quality: Quality = asked ?? (/swiftshader|llvmpipe|basic render/i.test(name) ? 'low' : /intel.*(hd|uhd)|mali|adreno|powervr/i.test(name) ? 'medium' : 'high')
     this.world = new World(canvas, f, quality); this.runner = new Runner(f); const w = this.world
     this.people = new People(w.layout, new Building(f, f.options.agronomy), f, 6000); w.scene.add(this.people.group); this.tint = new Tint(w.model, w.layout.cells, f)
-    this.walk = new Walk(w.camera, canvas, w.model.solid, w.layout, () => this.endWalk()); w.controls.addEventListener('change', () => { this.dirty = 2 }); w.controls.addEventListener('start', () => w.stopFlight())
+    this.walk = new Walk(w.camera, canvas, [...w.model.solid, ...w.site.solid], w.layout, () => this.endWalk()); w.controls.addEventListener('change', () => { this.dirty = 2 }); w.controls.addEventListener('start', () => w.stopFlight())
     this.makeLabels(); this.build(); this.pointer(canvas)
     addEventListener('resize', () => { w.resize(); this.plates(); this.dirty = 2 }); this.plates(); this.ratio = w.renderer.getPixelRatio(); w.jump({ eye: [120, 40, 212], at: [150, 4, 104] })
   }
@@ -76,6 +76,8 @@ export class App {
   }
   private chase(dt: number) {
     const p = this.people.pose(this.follow, this.t); if (!p.shown) return; const c = this.world.controls, at = this.world.at([p.x, p.y + 1.2, p.z]), d = at.clone().sub(c.target); if (d.length() > 60) { c.object.position.add(d); c.target.copy(at) } else { const k = 1 - Math.exp(-dt * 7); d.multiplyScalar(k); c.target.add(d); this.world.camera.position.add(d) }
+    // on the way to the agronomy building the camera goes to the side of the road, away from the wall
+    const o = c.object.position.clone().sub(c.target); if (p.z > 160 && p.z < 440 && o.x > -5) c.object.position.add(new THREE.Vector3(-14, 9, -9).sub(o).multiplyScalar(1 - Math.exp(-dt * 2.5)))
     const cell = p.to < 0 ? this.world.layout.cellOf(p.spot) : undefined, v: FloorView = cell || p.z < 109 ? p.level as FloorView : 'outside'; if (v !== this.world.floor) this.setView(v, false)
   }
 
@@ -84,7 +86,7 @@ export class App {
     const cells = this.world.layout.cells, room = (n: number): Label[] => cells.filter(c => c.floor === n).map(c => ({ text: c.label === '?' || c.label === UNKNOWN ? 'Number unknown' : c.room < 0 ? c.label : /^A\d$/.test(c.label) ? `Amphi ${c.label[1]}` : c.label.replace(/^S-/, ''), at: [(c.x0 + c.x1) / 2, levelY(n) + (c.kind === 'amphi' ? 7.4 : 3.6), (c.z0 + c.z1) / 2] as P3, strong: c.kind === 'amphi' || c.kind === 'prayer' || c.kind === 'library' }))
     const middle = (p: P2[]): P2 => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length], other = (n: number): Label[] => SERVICES.filter(q => q.floor === n).map(q => { const [x, z] = middle(q.p); return { text: q.label, at: [x, levelY(n) + 4, z] as P3, strong: true } })
     const strong = (l: [string, number, number, number][]): Label[] => l.map(([text, x, y, z]) => ({ text, at: [x, y, z], strong: true })), all: Record<string, Label[]> = {
-      outside: strong([['Main entrance', 157, 8, 127], ['Amphis 1, 2, 3', 110, 8.6, 20], ['Blocks B and C', 172, 10, 40], ['Blocks D and E', 34, 10, 88], ['Amphis 4, 5, 6', 96, 8.6, 105], ['Garden', 112, 5.5, 60]]),
+      outside: strong([['Main entrance', 157, 8, 127], ['Amphis 1, 2, 3', 110, 8.6, 20], ['Blocks B and C', 172, 10, 40], ['Blocks D and E', 34, 10, 88], ['Amphis 4, 5, 6', 96, 8.6, 105], ['Garden', 112, 5.5, 60], ['Way to agronomy (ED)', 131, -1, 206], ['Green gate, first class at ED', 110.8, 0, 238.5], ['Agronomy building (ED)', 290, 9, 540]]),
       0: [...room(0), ...other(0), ...strong([['Main hall', 156, 4.6, 97], ['Kiosk', (KIOSK.x0 + KIOSK.x1) / 2, 4, (KIOSK.z0 + KIOSK.z1) / 2], ['Sitting area', 177, 4, 97], ['Reception', 160, 3, 121.5], ['Camera room', 169.3, 4, 118.5], ['Agents only', 180.2, 4, 109.5], ['Two big gates', 164.4, 4.6, 80.8], ['Courtyard', 132, 3, 115], ['Garden', 112, 5.5, 60]])], 1: [...room(1), ...other(1), ...strong([['Administration', 174, 8.4, 114]])], [-1]: [...room(-1), ...other(-1)],
     }
     for (const [k, l] of Object.entries(all)) { const x = new Labels(l); x.mesh.visible = k === 'outside'; this.labels[k] = x; this.world.overlay.add(x.mesh) }
@@ -104,7 +106,7 @@ export class App {
   }
   clear() { this.unfollow(); this.picked = undefined; this.ui.card.hidden = true; this.lastCard = '' }
   unfollow() { this.follow = -1; if (!this.picked) this.ui.card.hidden = true; this.lastCard = '' }
-  track(i: number) { this.picked = undefined; this.follow = i; this.lastCard = ''; const p = this.people.pose(i, this.t); if (p.shown) this.world.fly({ eye: [p.x + 9, p.y + 9, p.z + 12], at: [p.x, p.y + 1.2, p.z] }, 1); this.dirty = 2 }
+  track(i: number) { this.picked = undefined; this.follow = i; this.lastCard = ''; const p = this.people.pose(i, this.t); if (p.shown) this.world.fly({ eye: p.z > 160 && p.z < 440 ? [p.x - 14, p.y + 9, p.z - 9] : [p.x + 9, p.y + 9, p.z + 12], at: [p.x, p.y + 1.2, p.z] }, 1); this.dirty = 2 }
   /** Somebody with a full day: lecture, garden, another building. */
   someone() { const d = this.day; let best = 0, score = -1; for (let i = 0; i < d.students; i += 7) { const n = d.start[i + 1] - d.start[i]; let q = 0; for (let k = d.start[i]; k < d.start[i + 1]; k++) if (d.b[k] < 0) q += d.a[k] === SPOT.away || this.spotName(d.a[k]).includes('agronomy') ? -9 : d.a[k] === SPOT.library || d.a[k] === SPOT.prayer_men || d.a[k] === SPOT.prayer_women ? 5 : 1; if (n && q > score) { score = q; best = i } } return best }
   spotName(q: number): string {

@@ -1,6 +1,7 @@
 /** Ground plan of the 3D model, in the metres of data/faculty_outline.json (x to the east, z to the south).
  *  Blocks follow OpenStreetMap and the description by the team.  Garden, paths, palms and rounded corners are traced on
  *  aerial photographs that were fitted to the plan (13 control points, residuals below 2 m).  Pure geometry: no three.js here. */
+import { ED_DOOR, paved } from './campus'
 export type P2 = [x: number, z: number]
 export type P3 = [x: number, y: number, z: number]
 export type Rect = { x0: number; z0: number; x1: number; z1: number }
@@ -152,6 +153,7 @@ export function groundY(x: number, z: number) {
   if (z <= 125.6) return x > 145 && x < 171.6 ? 0 : SQUARE
   if (z <= 128.1) return x > 145 && x < 171.6 ? SQUARE * (z - 125.6) / 2.5 : SQUARE
   if (z <= 137) return SQUARE
+  if (z > 155.6) return paved(x, z) ? STREET : STREET - .13
   return z >= 152 ? STREET : SQUARE + (STREET - SQUARE) * (z - 137) / 15
 }
 
@@ -191,7 +193,7 @@ export const OBSTACLES: Rect[] = [...COLUMNS.map(([x, z]) => ({ x0: x - .32, z0:
 
 // ---- the ways that people take along the ring: points with the free width on each side
 export type Point = [x: number, z: number, half: number]
-export const NODES: Record<string, Point> = { street: [157, 154, 3], plaza: [158, 131, 1.6], hall: [157, 97, 1.7], bc: [161.5, 46.8, .8], a: [110, 41.7, 1.6], j: [70, 20.9, 1.4], k: [42.95, 45, 1.3], de: [47.4, 80, .9], f: [92, 81.5, 1.6] }
+export const NODES: Record<string, Point> = { agronomy: ED_DOOR, street: [157, 154, 3], plaza: [158, 131, 1.6], hall: [157, 97, 1.7], bc: [161.5, 46.8, .8], a: [110, 41.7, 1.6], j: [70, 20.9, 1.4], k: [42.95, 45, 1.3], de: [47.4, 80, .9], f: [92, 81.5, 1.6] }
 export const WAYS: Record<string, Point[]> = {
   'plaza-hall': [[DOOR, 128.1, 1.2], [DOOR, 125.6, 1.1], [DOOR, 123.5, 1.1], [157.2, 116, 1.4], [157, 107, 1.8]],
   'hall-bc': [[162.5, 85, 1.3], [162.5, 60, 1.3], [161.9, 52, 1.3]],

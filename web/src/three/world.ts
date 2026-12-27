@@ -59,7 +59,12 @@ export class World {
   get flying() { return !!this.flight }
   update(dt: number) {
     const f = this.flight; if (f) { f.t = Math.min(1, f.t + dt / f.d); const k = f.t < .5 ? 4 * f.t ** 3 : 1 - (-2 * f.t + 2) ** 3 / 2; this.camera.position.lerpVectors(f.e0, f.e1, k); this.camera.position.y += Math.sin(Math.PI * k) * f.e0.distanceTo(f.e1) * .1; this.controls.target.lerpVectors(f.a0, f.a1, k); if (f.t === 1) { this.flight = undefined; f.done?.() } }
-    if (this.controls.enabled) this.controls.update()
+    if (this.controls.enabled) this.controls.update(); this.shade()
+  }
+  /** The shadows cover 270 by 210 m; they go along when the view moves down the road to the agronomy building. */
+  private shade() {
+    const look = this.controls.enabled ? this.controls.target.z : this.camera.position.z, now = this.sun.target.position.z; if (Math.abs(Math.max(4, look - 30) - now) < 45) return
+    const z = Math.max(4, Math.min(450, 4 + Math.round((look - 30) / 40) * 40)); if (z === now) return; this.sun.position.z += z - now; this.sun.target.position.z = z; this.sun.target.updateMatrixWorld(); this.renderer.shadowMap.needsUpdate = true
   }
   render() {
     const r = this.renderer; r.info.reset(); if (this.post) this.post.render(r, this.scene, this.camera); else r.render(this.scene, this.camera)

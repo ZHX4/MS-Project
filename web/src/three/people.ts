@@ -117,7 +117,7 @@ export class People {
     for (let i = 0; i < day.students; i++) {
       let now = day.t0[day.start[i]]; for (let k = day.start[i]; k < day.start[i + 1]; k++) {
         this.T0[k] = now
-        if (day.b[k] >= 0) now += Math.max(day.t1[k] - day.t0[k], this.way(day.a[k], day.b[k]).length / BRISK)         // the drawn way can be longer than the simulated one: the time is taken from the next stay
+        if (day.b[k] >= 0) now += Math.max(day.t1[k] - day.t0[k], this.way(day.a[k], day.b[k], this.byGate(k, i)).length / BRISK)         // the drawn way can be longer than the simulated one: the time is taken from the next stay
         else {
           const m = day.b[k] < 0 && (this.place[k] || this.lineNo[k] >= 0) ? this.inside(k, i) : 0; let a = first[k] ? m / PACE : 0, b = last[k] ? (day.a[k] === SPOT.garden ? this.inside(k, i, true) : m) / PACE : 0; now = Math.max(now + .02 + (a + b) * .56, day.t1[k] + shift[k]); const room = (now - this.T0[k]) * .94; if (a + b > room) { a *= room / (a + b); b = room - a } this.go[k] = a; this.back[k] = Math.min(b, room)
         }
@@ -139,7 +139,9 @@ export class People {
     const c = this.layout.cellOf(d.a[k]) ?? this.layout.byLabel.get('A2')!, h = c.hall[c.hall.length - 1], y = levelY(c.floor), id = s.way.length ? s : `${c.label} ${s.at}`; let w = this.inner.get(id)
     if (!w) { const front: P4 = [h[0], y, h[1], .5]; const q = s.way.length ? [] : this.layout.around([h[0], h[1]], [s.at[0], s.at[2]], c.floor); this.inner.set(id, w = track(s.way.length ? [front, ...s.way] : [front, ...q.slice(1, -1).map((v): P4 => [v[0], y, v[1], .5]), [...s.at, 0]])) } return w
   }
-  private way(a: number, b: number): Way { const id = a * 1000 + b; let w = this.ways.get(id); if (!w) this.ways.set(id, w = track(path(this.layout, this.building, a, b))); return w }
+  private way(a: number, b: number, gate = false): Way { const id = (a * 1000 + b) * 2 + +gate; let w = this.ways.get(id); if (!w) this.ways.set(id, w = track(path(this.layout, this.building, a, b, gate))); return w }
+  /** Whoever comes to the agronomy building from outside, or goes home from it, uses the green gate and not our stairs. */
+  private byGate(k: number, i: number) { const d = this.day!; return d.a[k] === SPOT.street ? k === d.start[i] || d.a[k - 1] === SPOT.away && d.b[k - 1] < 0 : d.b[k] === SPOT.street && (k + 1 >= d.start[i + 1] || d.a[k + 1] === SPOT.away) }
 
   /** Place in the queue of the kiosk: moves up when somebody in front has been served. */
   private queued(no: number, t: number, o: Pose) {
@@ -162,14 +164,14 @@ export class People {
     const u = this.side[i], p = spotOn(w, s, u, back, A), f = spotOn(w, Math.min(w.length, s + .3), u, back, B_), g = spotOn(w, Math.max(0, s - .3), u, back, C_); let dx = f[0] - g[0], dz = f[2] - g[2]; if (back) { dx = -dx; dz = -dz }
     o.x = p[0]; o.y = p[1]; o.z = p[2]; o.posture = 0; o.phase = (s / 1.42 + u * 7) % 1; if (dx * dx + dz * dz > 1e-6) o.turn = Math.atan2(-dx, -dz); if (back) o.phase = 1 - o.phase
     if (end !== undefined && w.length - s < .6) { const k = 1 - (w.length - s) / .6, q = Math.atan2(Math.sin(end - o.turn), Math.cos(end - o.turn)); o.turn += q * k }
-    if (!o.y && o.x < 151) o.y = lift(o.x, o.z); o.level = o.z > 109.5 && o.x > 140 ? 0 : Math.round(o.y / 4)
+    if (!o.y && o.x < 151) o.y = lift(o.x, o.z); o.level = o.z > 109.5 && o.x > 140 || o.z > 140 ? 0 : Math.round(o.y / 4)
   }
   /** Position of student i at minute t. */
   pose(i: number, t: number, o: Pose = this.tmp): Pose {
     const d = this.day!, a = d.start[i], b = d.start[i + 1]; o.shown = false; o.level = 0; if (a === b) return o; let k = Math.min(Math.max(this.at[i], a), b - 1)
     while (k > a && this.T0[k] > t) k--; while (k < b - 1 && this.T1[k] <= t) k++; this.at[i] = k; if (t < this.T0[k] || t > this.T1[k] + .02) return o
     if (d.b[k] < 0) { this.stay(k, i, t, o); return o }
-    const w = this.way(d.a[k], d.b[k]); this.along(w, Math.min(1, (t - this.T0[k]) / Math.max(this.T1[k] - this.T0[k], 1e-6)) * w.length, i, o); o.spot = d.a[k]; o.to = d.b[k]; o.shown = o.z < 172; return o
+    const w = this.way(d.a[k], d.b[k], this.byGate(k, i)); this.along(w, Math.min(1, (t - this.T0[k]) / Math.max(this.T1[k] - this.T0[k], 1e-6)) * w.length, i, o); o.spot = d.a[k]; o.to = d.b[k]; o.shown = true; return o
   }
 
   /** Places everybody who can be seen from the chosen view. */
@@ -202,7 +204,7 @@ export class People {
     this.visible = n.reduce((s, v) => s + v, 0); this.total = visible
   }
   private seen(o: Pose, view: FloorView, inside: boolean) {
-    if (inside) return true; const ground = o.y < .5 && o.level === 0, square = ground && o.z > 109.5 && o.x > 145, garden = ground && o.x < 161 && o.z < 100 && o.z > 23 && insideOf([o.x, o.z], GARDEN)
+    if (inside) return true; const ground = o.y < .5 && o.level === 0, square = ground && (o.z > 109.5 && o.x > 145 || o.z > 140), garden = ground && o.x < 161 && o.z < 100 && o.z > 23 && insideOf([o.x, o.z], GARDEN)
     if (view === 'outside') return square || garden || (ground && o.x > 144 && o.z > 84 && o.z < 126)
     return o.level === view || square || (garden && view === 1)
   }

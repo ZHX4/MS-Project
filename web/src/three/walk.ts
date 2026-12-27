@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { COURT, BC, BC_HIGH, DE, FLOORS, GARDEN, groundY, inCell, inside, LEVEL, lift, onStairs, ORIGIN, Layout, STAIRS, T2, treads, type P2 } from './layout'
+import { paved } from './campus'
 import { terrainY } from './site'
 
 const PLAZA: P2[] = [[146, 105], [188, 106], [190, 118], [188, 128], [181, 136], [172, 138.4], [147.4, 138.4]]
@@ -19,7 +20,7 @@ export class Walk {
     const t = treads(x, z), tall = inside(q, T2), open = bc || de ? onStairs(x, z) : tall && inside(q, STAIRS.tower.well), hall = this.layout.cells.find(a => a.kind === 'amphi' && inCell(a, x, z)); if (hall) return Layout.step(hall, x, z)
     if (bc || de) c.push(-LEVEL, ...(open ? [] : [0, ...(de || inside(q, BC_HIGH.p) ? [LEVEL] : [])]), ...t); if (tall) c.push(0, ...(open ? [] : [LEVEL]), ...t); if (bc || de || tall) { const ok = c.filter(h => h <= y + .7); return ok.length ? Math.max(...ok) : Math.min(...c) }
     if (FLOORS.some(p => inside(q, p)) || inside(q, GARDEN) || inside(q, COURT)) c.push(lift(x, z)); if (inside(q, PLAZA)) c.push(groundY(x, z))
-    if (!c.length) c.push(x > 147 && x < 167 && z > 136 && z < 153 ? groundY(x, z) : terrainY(x, z)); const ok = c.filter(h => h <= y + .7); return ok.length ? Math.max(...ok) : Math.min(...c)
+    if (!c.length && z > 151.6 && paved(x, z)) c.push(groundY(x, z)); if (!c.length) c.push(x > 147 && x < 167 && z > 136 && z < 153 ? groundY(x, z) : terrainY(x, z)); const ok = c.filter(h => h <= y + .7); return ok.length ? Math.max(...ok) : Math.min(...c)
   }
   private free(x: number, z: number) { for (const s of this.grid.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) ?? []) { if (s[5] < this.feet + .5 || s[4] > this.feet + 1.7) continue; const ux = s[2] - s[0], uz = s[3] - s[1], t = Math.min(1, Math.max(0, ((x - s[0]) * ux + (z - s[1]) * uz) / (ux * ux + uz * uz))); if (Math.hypot(x - s[0] - t * ux, z - s[1] - t * uz) < .32) return false } return true }
   private place() { this.camera.position.set(this.p.x - ORIGIN[0], this.feet + 1.68, this.p.z - ORIGIN[1]); this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ') }

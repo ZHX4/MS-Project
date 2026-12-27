@@ -1,6 +1,7 @@
 import type { Building, Leg } from '../sim/building'
 import { DOORWAY, SPOT, type Faculty, type Place } from '../sim/types'
 import { AMPHIS, BASINS, BC, BENCHES, BOLLARDS, clear, DE, edge, FIXTURES, FLOORS, FOYER_A, FOYER_F, GATES, groundY, HALL, HEX, inside, JK, LAMPS, LANDING_OBSTACLES, LANDINGS, levelY, LINK, NODES, OBSTACLES, onStairs, queue, RECESS, segment, SERVICES, STAIRS, toRect, WAYS, type Amphi, type Fixture, type P2, type P3, type Point, type Rect } from './plan'
+import { ED_DOOR, ED_FROM_GATE, ED_FROM_STAIRS } from './campus'
 export * from './plan'
 
 export type Side = 'n' | 's' | 'e' | 'w'
@@ -285,18 +286,19 @@ export class Garden {
 
 /** The way between two spots in 3D, with the free width on each side.  It starts and ends in front of the doors of the rooms;
  *  the simulator decides how long it takes. */
-export function path(l: Layout, B: Building, a: number, b: number): P4[] {
+export function path(l: Layout, B: Building, a: number, b: number, gate = false): P4[] {
   const out: P4[] = [], from = l.cellOf(a), to = l.cellOf(b), pa = l.placeOf(a), pb = l.placeOf(b)
   // a way that comes back to a point it has passed leaves the loop out
   const push = (p: P2 | Point, y: number, h = p[2] ?? .8) => { const k = out.findIndex(q => Math.hypot(q[0] - p[0], q[1] - y, q[2] - p[1]) < .05); if (k >= 0) out.length = k + 1; else out.push([p[0], y, p[1], h]) }
   const hall = (h: P2[], y: number, back = false) => { for (const p of back ? [...h].reverse() : h) push([p[0], p[1], .8], y) }
-  const outside = (k: string) => ['street', 'plaza', 'agronomy'].includes(k), node = (k: string): Point => k === 'agronomy' ? [168, 760, 2] : NODES[k], floor = (k: string, p: P2 | Point) => outside(k) ? groundY(p[0], p[1]) : 0
+  const outside = (k: string) => ['street', 'plaza', 'agronomy'].includes(k), node = (k: string): Point => NODES[k], floor = (k: string, p: P2 | Point) => outside(k) ? groundY(p[0], p[1]) : 0
   if (from) hall(from.hall, levelY(from.floor), true)
   if (from && to && from.block === to.block && from.floor === to.floor) {
     const y = levelY(from.floor), h1 = from.hall[from.hall.length - 1], h2 = to.hall[to.hall.length - 1]
     if (JUNCTION[from.block] && (h1[0] === h2[0] || h1[1] === h2[1])) { out.length = 0; push([...h1, .8], y); push([...h2, .8], y) } else { hall(to.hall, y); straighten(out) } return out
   }
-  const legs: Leg[] = B.route(pa, pb).legs
+  if (gate && [pa[0], pb[0]].includes('agronomy')) { const w = [...ED_FROM_GATE, ED_DOOR]; if (pa[0] === 'agronomy') w.reverse(); return w.map((p): P4 => [p[0], groundY(p[0], p[1]), p[1], p[2]]) }     // first or last class of the day in the agronomy building: by the green gate
+  const legs: Leg[] = B.route(pa, pb).legs, short = legs.length > 1 && legs.some(g => g.link === 'agronomy-street')                      // straight from the stairs over the road
   if (!from && pa[0] !== 'garden') push(node(pa[0]), floor(pa[0], node(pa[0])))
   for (const [i, g] of legs.entries()) {
     const [m, n] = [g.from[0], g.to[0]]
@@ -307,11 +309,11 @@ export function path(l: Layout, B: Building, a: number, b: number): P4[] {
       let best: P4[] = [], least = Infinity, way: P2[][] = [[], []]; for (const s of Object.values(STAIRS)) if (s.block === m) for (const w of s.ways) { const p = w.map(([x, h, z, f]): P4 => [x, y + h, z, f]); if (!up) p.reverse(); const own = s.lead?.(w[0][0] > 155) ?? [], q = p[0], e = p[p.length - 1], L = lengthOf(p) + Math.hypot(q[0] - a1[0], q[2] - a1[1]) + Math.hypot(e[0] - b1[0], e[2] - b1[1]); if (L < least) { least = L; best = p; way = [own, [...own].reverse()] } }
       if (!(from && !i)) push(node(m), levelY(g.from[1])); for (const v of way[0]) push([...v, .5], levelY(g.from[1])); for (const v of best) push([v[0], v[2], v[3]], v[1]); for (const v of way[1]) push([...v, .5], levelY(g.to[1])); if (!last) push(node(m), levelY(g.to[1])); continue
     }
-    const known = WAYS[`${m}-${n}`], via = known ?? [...(WAYS[`${n}-${m}`] ?? [])].reverse(), own = (c: Cell | undefined) => c && ['a', 'f'].includes(c.block)
-    if (!(own(from) && i === 0)) push(node(m), floor(m, node(m)))
+    const known = g.link === 'agronomy-street' ? m === 'street' ? ED_FROM_STAIRS : [...ED_FROM_STAIRS].reverse() : WAYS[`${m}-${n}`], via = known ?? [...(WAYS[`${n}-${m}`] ?? [])].reverse(), own = (c: Cell | undefined) => c && ['a', 'f'].includes(c.block)
+    if (!(own(from) && i === 0) && !(short && m === 'street')) push(node(m), floor(m, node(m)))
     if (g.link === 'street-plaza') { const up = m === 'street', x = up ? 161.4 : 152.6; for (const z of up ? [152, 137] : [137, 152]) push([x, z, 2.6], groundY(x, z)) }  // one flight up, the other down
     for (const v of via) push(v, outside(m) || outside(n) ? groundY(v[0], v[1]) : 0)
-    if (!(own(to) && i === legs.length - 1)) push(node(n), floor(n, node(n)))
+    if (!(own(to) && i === legs.length - 1) && !(short && n === 'street')) push(node(n), floor(n, node(n)))
   }
   if (to) hall(to.hall, levelY(to.floor))
   return straighten(out)
