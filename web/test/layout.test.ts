@@ -97,7 +97,7 @@ it('garden, stairs and services follow the drawings of the team', () => {
   for (const q of BENCHES) { expect(inside([q[0], q[1]], [...BEDS[0]]) || paving(q[0], q[1]) < -.2, `${q}`).toBe(true); expect(clear(q[0], q[1]), `${q}`).toBeGreaterThan(0) }
   expect(Object.keys(GATES).sort().join()).toBe('a,bc,de,f,hall')
   const at0 = (n: string) => SERVICES.find(s => s.label === n)!; expect(at0("Women's toilets").p.every(q => q[1] < 19 && q[0] > 56)).toBe(true); expect(at0('Doctor').p.every(q => q[1] < 19 && q[0] > 69)).toBe(true); expect(at0("Men's toilets").p.every(q => q[0] < 41 && q[1] > 27)).toBe(true)
-  for (const [n, a] of [['Servers', 1], ['Labs manager', 1], ['Student clubs', 1], ['Head of the computer science department', 0], ['3 toilets, 2 basins', -1], ['Not a classroom', -1]] as const) expect(at0(n).floor, n).toBe(a)
+  for (const [n, a] of [['Servers', 1], ['Labs manager', 1], ['Student clubs', 1], ['Head of computer science', 0], ['3 toilets, 2 basins', -1], ['Not a classroom', -1]] as const) expect(at0(n).floor, n).toBe(a)
   expect([-1, 0, 1].map(n => l.cells.filter(c => c.floor === n && c.label === UNKNOWN).length)).toEqual([2, 2, 0]); expect(toRect(KIOSK.x0, KIOSK.z1, MACHINES[0])).toBeGreaterThan(5)
 })
 it('both stairs of blocks B and C climb one floor in even steps and land inside the block', () => {
