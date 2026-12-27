@@ -112,6 +112,9 @@ export const SERVICES: Service[] = [
 /** Foot of the tall tower: stairs up to the administration, the camera room, a room for the agents only. */
 export const TOWER_ROOMS = { cctv: { x0: 167.4, z0: 117, x1: 171.3, z1: 120, door: [170, 117] as P2 }, agents: { x0: 178.9, z0: 107.2, x1: 181.5, z1: 111.8, door: [178.9, 110.6] as P2 } }
 /** Reception desk of the agents, on the right behind the front door. */
+/** Wall between the entrance and the passage at its side: a wide opening beside the reception desk, and a cross wall at its end towards the hall, both as drawn by the team. */
+export const WALL_OPENING: [P2, P2, number, number][] = (() => { const at = (z: number): P2 => [161.5 - .3 * (z - 106) / 18.9, z]; return [[at(124.9), at(118.7), -5.6, LEVEL], [at(118.7), at(109.4), -5.6, 0], [at(118.7), at(109.4), 2.7, LEVEL], [at(109.4), at(106), -5.6, LEVEL]] })()
+export const END_WALL: [P2, P2] = [[163.5, 106], [160, 106]]
 export const RECEPTION: Rect = { x0: 159.7, z0: 120.1, x1: 160.35, z1: 123 }
 
 // ---- stairs
@@ -189,7 +192,7 @@ LANDINGS['de-1'] = LANDINGS.de1 = LANDINGS.de
 const footprint = (f: Fixture): Rect => { const [w, d] = f.kind === 'plant' ? [.3, .3] : Math.abs(Math.sin(f.turn)) > .7 ? [.28, .9] : [.9, .28]; return { x0: f.at[0] - w, z0: f.at[1] - d, x1: f.at[0] + w, z1: f.at[1] + d } }
 export const LANDING_OBSTACLES: Record<string, Rect[]> = Object.fromEntries(Object.entries(LANDINGS).map(([k, l]) => [k, l.map(footprint)]))
 /** Everything that people walk around on the level of the garden. */
-export const OBSTACLES: Rect[] = [...COLUMNS.map(([x, z]) => ({ x0: x - .32, z0: z - .32, x1: x + .32, z1: z + .32 })), KIOSK, ...MACHINES, RECEPTION, ...FIXTURES.map(footprint)]
+export const OBSTACLES: Rect[] = [...COLUMNS.map(([x, z]) => ({ x0: x - .32, z0: z - .32, x1: x + .32, z1: z + .32 })), KIOSK, ...MACHINES, RECEPTION, { x0: 160, z0: 105.8, x1: 163.5, z1: 106.2 }, ...FIXTURES.map(footprint)]
 
 // ---- the ways that people take along the ring: points with the free width on each side
 export type Point = [x: number, z: number, half: number]

@@ -28,7 +28,8 @@ export class Mesher {
     if (y1 - y0 > .8 && !this.open.has(m)) this.solid.push([...a, ...b, y0, y1])
     const nx = (b[1] - a[1]) / l * t / 2, nz = -(b[0] - a[0]) / l * t / 2, q = (p: P2, s: number, y: number): P3 => [p[0] + s * nx, y, p[1] + s * nz], uv = [0, y0, l, y0, l, y1, 0, y1]
     this.quad(m, q(b, 1, y0), q(a, 1, y0), q(a, 1, y1), q(b, 1, y1), uv); this.quad(inner, q(a, -1, y0), q(b, -1, y0), q(b, -1, y1), q(a, -1, y1), uv)
-    this.quad(top, q(a, -1, y1), q(b, -1, y1), q(b, 1, y1), q(a, 1, y1)); this.quad(m, q(a, .92, y0), q(a, -.92, y0), q(a, -.92, y1), q(a, .92, y1)); this.quad(m, q(b, -.92, y0), q(b, .92, y0), q(b, .92, y1), q(b, -.92, y1))              // the ends stay behind the faces, else they shine through as a line
+    this.quad(top, q(a, -1, y1), q(b, -1, y1), q(b, 1, y1), q(a, 1, y1)); this.quad(m, q(a, .992, y0), q(a, -.992, y0), q(a, -.992, y1), q(a, .992, y1)); this.quad(m, q(b, -.992, y0), q(b, .992, y0), q(b, .992, y1), q(b, -.992, y1))              // the ends stay behind the faces, else they shine through as a line
+    if (t > .08 && y0 > 1.5) this.quad(m, q(b, -1, y0), q(a, -1, y0), q(a, 1, y0), q(b, 1, y0))                       // the underside of a beam: without it the sky shows between a beam and the glass below it
   }
   /** Horizontal polygon with holes, facing up or down. */
   slab(m: THREE.Material, outline: P2[], y: number, holes: P2[][] = [], up = true) {

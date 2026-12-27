@@ -72,7 +72,7 @@ export class App {
     // fewer pixels when the computer cannot follow
     if (this.playing && !document.hidden) { this.slow = this.slow * .96 + dt * .04; if (this.slow > .034 && this.ratio <= 1 && w.post) { w.plain(); this.slow = .016 } else if (this.slow > .034 && this.ratio > .75) { this.ratio = Math.max(.75, this.ratio * .82); w.renderer.setPixelRatio(this.ratio); this.slow = .016 } }
     w.setTime(this.over.date ?? this.f.options.date, this.t); const m = Math.min(MINUTES - 1, Math.floor(this.t - START)); if (m !== this.tintNow) { this.tintNow = m; this.tint.update(this.paint, this.rooms, m) }
-    this.people.update(this.t, w.floor, w.camera.position, this.walk.on || (this.follow >= 0 && w.floor === 'outside'), this.follow, rate > .2 ? this.gait : -1); this.numbers(m); w.render()
+    this.people.update(this.t, w.floor, w.camera.position, this.walk.on || (this.follow >= 0 && w.floor === 'outside'), this.follow, rate > .2 ? this.gait : -1, w.frustum()); this.numbers(m); w.render()
   }
   private chase(dt: number) {
     const p = this.people.pose(this.follow, this.t); if (!p.shown) return; const c = this.world.controls, at = this.world.at([p.x, p.y + 1.2, p.z]), d = at.clone().sub(c.target); if (d.length() > 60) { c.object.position.add(d); c.target.copy(at) } else { const k = 1 - Math.exp(-dt * 7); d.multiplyScalar(k); c.target.add(d); this.world.camera.position.add(d) }

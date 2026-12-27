@@ -41,6 +41,9 @@ export class World {
     g.low.visible = v === -1; g.low2.visible = false; g.stairs.visible = v === -1 || v === 0; g.shaft.visible = v === 0; g.mid.visible = v !== -1; g.midRoof.visible = o || v === 1; g.high.visible = o || v === 1; g.highRoof.visible = o; g.tower.visible = o
     this.furnish(o ? 0 : v); this.renderer.shadowMap.needsUpdate = true
   }
+  private sight = new THREE.Frustum(); private toScreen = new THREE.Matrix4()
+  /** What the camera sees. */
+  frustum() { this.camera.updateMatrixWorld(); return this.sight.setFromProjectionMatrix(this.toScreen.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)) }
   /** Sun, sky and lamps for a time of the day. */
   setTime(date: string, minute: number) {
     const key = date + Math.round(minute / 6); if (key === this.sunKey) return; this.sunKey = key
