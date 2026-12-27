@@ -153,6 +153,14 @@ def leave_one_out(code, rng, runs=20):
                 faculty_err=float(np.abs(R - T).mean() / whole.mean()))
 
 
+def rhythm(groups):
+    """Shape of the week, mean over the groups: sessions a week, % of days with 3 or 4 and with 5 sessions, free slots between two
+    sessions of a day (per week), and % of the days with class that start at 08:00 and that end at 17:00."""
+    days = [sorted(g.day(d)) for g in groups for d in DAYS]; busy = [s for s in days if s]; n = len(groups)
+    return dict(week=sum(map(len, days)) / n, three_four=100 * np.mean([len(s) in (3, 4) for s in days]), five=100 * np.mean([len(s) == 5 for s in days]),
+                gaps=sum(s[-1] - s[0] + 1 - len(s) for s in busy) / n, first=100 * np.mean([s[0] == 1 for s in busy]), last=100 * np.mean([s[-1] == 6 for s in busy]))
+
+
 # ---------------------------------------------------------------- shifting half of the programmes
 def shift_clashes(shifted, sess=None):
     """Room-slots needed at the same time by a delayed session and the next session of a programme that is not delayed."""

@@ -34,6 +34,14 @@ num("LooFacMin", min(x["faculty_err"] for x in rec["leave_one_out"]) * 100, "{:.
 for k, n in (("peak_present", "Peak"), ("moves10", "Moves"), ("link10", "Link")): num("SdMember" + n, rec["sd_member"][k], "{:.0f}"); num("SdSeed" + n, rec["sd_seed"][k], "{:.0f}"); num("SdShare" + n, rec["sd_member"][k] / rec["mean"][k] * 100, "{:.1f}")
 table("loo", "lrrr", ["Hidden programme", "Students", "Error on it (\\%)", "Error on faculty (\\%)"], [[x["code"], x["students"], f"{x['mae_slot'] * 100:.0f}", f"{x['faculty_err'] * 100:.1f}"] for x in rec["leave_one_out"]])
 
+# ---- shape of the week: real second and third years with at least six groups, against the two rebuilt programmes
+REAL = ("L2-PHY", "L2-CHI", "L2-MAT", "L3-PHF", "L3-CHI", "L3-MAT"); ALL = [T.build_groups(m) for m in range(30)]
+one = {c: T.rhythm([g for g in ALL[0] if g.programme == c]) for c in REAL}; real = T.rhythm([g for g in ALL[0] if g.programme in REAL])
+built = {c: T.rhythm([g for G in ALL for g in G if g.programme == c]) for c in ("L2-SI", "L3-SI")}
+table("rhythm", "lrrrr", ["Per group", "Real, mean", "Real, range", "L2 SI, rebuilt", "L3 SI, rebuilt"],
+      [[n] + [f"{real[k]:.{d}f}", f"{min(x[k] for x in one.values()):.{d}f}--{max(x[k] for x in one.values()):.{d}f}"] + [f"{built[c][k]:.{d}f}" for c in built]
+       for n, k, d in (("Sessions a week", "week", 1), ("Days with 3 or 4 sessions (\\%)", "three_four", 0), ("Days with 5 sessions (\\%)", "five", 0), ("Free slots between classes, a week", "gaps", 1), ("Days that start at 8:00 (\\%)", "first", 0), ("Days that end at 17:00 (\\%)", "last", 0))])
+
 # ---- agreement between simulated and expected numbers of students in class, main building
 # (the count of the agronomy building also holds students who wait there between two classes)
 def in_class(m):

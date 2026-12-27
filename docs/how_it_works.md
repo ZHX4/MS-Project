@@ -18,7 +18,7 @@ Every student must be able to explain every part.
 - A session is one line: programme, day, slot, type (L, TD, TP), groups, rooms.
 - **Why rebuild two timetables?** L2-SI and L3-SI are 12.5% of the students. Leaving them out would lower every result.
 - **How?** Sessions are placed at random in free rooms, never two at once for a group, more often in slots that are popular in the real timetables. If one cannot be placed, everything starts again.
-- **How do you know it works?** Eight known programmes were hidden and rebuilt. The error on the whole faculty is 2 to 5%.
+- **How do you know it works?** Eight known programmes were hidden and rebuilt. The error on the whole faculty is 2 to 5%. The rebuilt weeks also look like real ones: same number of sessions a day, same free slots (`rhythm`, table in the report).
 
 ## Building: `data/building.json`, `building.py`
 

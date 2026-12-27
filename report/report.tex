@@ -1,5 +1,5 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\usepackage[hmargin=2.3cm,vmargin=2.1cm]{geometry}
 \usepackage{amsmath,amssymb,booktabs,array,graphicx,tikz,caption,microtype,enumitem,xcolor,pifont}
 \usepackage[hidelinks]{hyperref}
 \input{numbers.tex}\input{diagrams.tex}
@@ -66,7 +66,7 @@ The faculty is one long building around a garden of about \nGardenArea{} m$^2$ (
 The faculty lacks rooms, so \nRoomsFar{} of the \nRooms{} rooms of the timetable are in the agronomy building, with \nSessFarShare\% of the sessions. It is about 600~m away on foot, or \nAgroMinutes{} to 8 minutes.
 
 A small kiosk in the hall sells cakes, sweets, juice and water, and coffee comes from vending machines. Nobody serves lunch. Lectures take place in amphitheatres and also in normal classrooms: \nLectClass{} of the \nLectAll{} lectures of the official timetable are in classrooms. In free slots students rest or eat something in the garden. Many leave the faculty to eat when a class ends at 11:00 or 12:30, or at 14:00 after two classes in a row, and come back; few do so at 15:30. The large library, where students used to work, is closed for maintenance; the small one has about 20 places. Students pray Dhuhr and Asr at the faculty. We know these facts because we study there. They are marked \emph{reported} in the input table.
-\begin{figure}[!htb]\centering\includegraphics[width=.6\linewidth]{plan}\caption{The building. Outline: \copyright{} OpenStreetMap contributors. Blocks and floors: reported by the team. The garden was traced by hand from an aerial view and its area is approximate.}\label{fig:plan}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.52\linewidth]{plan}\caption{The building. Outline: \copyright{} OpenStreetMap contributors. Blocks and floors: reported by the team. The garden was traced by hand from an aerial view and its area is approximate.}\label{fig:plan}\end{figure}
 
 \subsection{Finite state machines}
 Figure~\ref{fig:fsm} gives the states of a teaching room and of a lab computer, with the event behind each change.
@@ -86,8 +86,10 @@ Checking one source against the other revealed problems worth reporting to the a
 \subsection{Two missing timetables}\label{sec:recon}
 The timetables of L2 and L3 Syst\`emes Informatiques were not published when we did this work. These programmes have \nMissingStudents{} students, \nMissingShare\% of the faculty, too many to ignore. We rebuilt them at random under the constraints that a real timetable obeys: one session at a time in a room, one session at a time for a group, lectures for the whole section in a free amphitheatre, at most five sessions a day, and only rooms left free by the official timetables. The numbers of lectures, tutorials and labs come from the Excel file, corrected for the error described above. We generated 30 different timetables, and replication $k$ of the simulator uses timetable $k$. The uncertainty of the missing data is therefore inside our confidence intervals.
 
-To test the method, we hid eight known timetables one at a time and rebuilt them. The number of students in class per slot is wrong by \nLooSlotMin{} to \nLooSlotMax\% for the hidden programme alone, but only by \nLooFacMin{} to \nLooFacMax\% for the whole faculty (Figure~\ref{fig:recon}). The reconstruction is therefore good enough for questions about the faculty, and not for questions about one group. If the official timetables appear, they replace the reconstruction without a change in the code.
-\begin{figure}[!htb]\centering\includegraphics[width=.93\linewidth]{reconstruction}\caption{Left: error when a known timetable is hidden and rebuilt. Right: students in class on Sunday for the 30 rebuilt timetables.}\label{fig:recon}\end{figure}
+To test the method, we hid eight known timetables one at a time and rebuilt them. The number of students in class per slot is wrong by \nLooSlotMin{} to \nLooSlotMax\% for the hidden programme alone, but only by \nLooFacMin{} to \nLooFacMax\% for the whole faculty (Figure~\ref{fig:recon}). The reconstruction is therefore good enough for questions about the faculty, and not for questions about one group. The rebuilt weeks also have the shape of real ones (Table~\ref{tab:rhythm}); only the days that start at 8:00 are fewer than average, within the range of the real programmes. If the official timetables appear, they replace the reconstruction without a change in the code.
+\begin{figure}[!htb]\centering\includegraphics[width=.8\linewidth]{reconstruction}\caption{Left: error when a known timetable is hidden and rebuilt. Right: students in class on Sunday for the 30 rebuilt timetables.}\label{fig:recon}\end{figure}
+
+\begin{table}[!htb]\centering\tab{rhythm}\caption{Shape of the week: the six real programmes of L2 and L3 with at least six groups, and the 30 rebuilt timetables.}\label{tab:rhythm}\end{table}
 
 \subsection{Data collection plan}\label{sec:plan}
 We could not measure on campus. Every value is therefore official, reported by the team, taken from the brief, or assumed; none is measured. The following plan is ready to be carried out, with recording sheets in \texttt{data/measurements/}.
@@ -118,7 +120,7 @@ The simplifying assumptions are the following.
 Without measurements, we show the fitting procedure on \emph{synthetic observations}: \nIaN{} interarrival times drawn with the brief's rate for 8:00--9:30 and \nSvN{} cafeteria service times recorded in Model~B. The procedure must recover the laws that produced the data, which checks our code and not reality. Real measurements can replace the two samples. The interarrival times have mean \nIaMean{} min and variance \nIaVar; the service times have mean \nSvMean{} min and variance \nSvVar. For an exponential law the variance equals the squared mean, which is close to what we see.
 
 We estimated the parameters of three laws by maximum likelihood (the normal variance without bias) and tested them at $\alpha=0.05$. Because the parameters are estimated from the same sample, the usual K--S table is too tolerant; we computed the $p$-values by simulation, as Lilliefors did \cite{lilliefors}.
-\begin{figure}[!htb]\centering\includegraphics[width=.8\linewidth]{fits}\caption{Synthetic observations and fitted exponential densities.}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.72\linewidth]{fits}\caption{Synthetic observations and fitted exponential densities.}\end{figure}
 \begin{table}[!htb]\centering\tab{fits}\caption{Goodness of fit at $\alpha=0.05$, 10 classes of equal probability. Only the exponential law is accepted.}\end{table}
 
 \subsection{Arrival rate}
@@ -252,12 +254,12 @@ Presence is highest on \nPeakDay, with \nPeakMax{} students in the main building
 \begin{figure}[!htb]\centering\includegraphics[width=.64\linewidth]{flows}\caption{Walks between places and people through the doors (both directions), mean of 30 days.}\label{fig:flows}\end{figure}
 
 \textbf{Corridors.} Inside the building, the busiest place is the corridor from the hall to blocks B and C (Figure~\ref{fig:corridors}). On Sunday \nLinkHbc{} people take it within ten minutes. The way from amphitheatres 4 to 6 to the hall comes next with \nLinkFh, then the stairs to the computer labs with \nLinkUbc. The corridors of J and K are quiet. We know the number of people but not the width of the corridors, so we do not compute a density.
-\begin{figure}[!htb]\centering\includegraphics[width=.95\linewidth]{corridors}\caption{People in each corridor and staircase in its busiest ten minutes on Sunday, mean of 30 days.}\label{fig:corridors}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.88\linewidth]{corridors}\caption{People in each corridor and staircase in its busiest ten minutes on Sunday, mean of 30 days.}\label{fig:corridors}\end{figure}
 
 \textbf{Late students.} Without a break, any walk makes a student a little late. More than 5 minutes happens mostly when the next class is in the other building: \nLateMin{} to \nLateMax{} students a day. The timetable already avoids most of these cases, since only \nCrossShare\% of the pairs of consecutive classes are in two buildings.
 
 \textbf{Garden, prayer and lunch.} The garden holds up to \nGardenMax{} students at once (\nGardenDay), and only \nGardenMin{} at most on \nGardenMinDay. Up to \nLunchMax{} students are out for lunch at the same time (Figure~\ref{fig:breaks}), and up to \nPrayerMax{} are in the two prayer rooms. These numbers depend on assumed probabilities. We do not know the size of the prayer rooms; \nPrayerMax{} people suggest that prayer happens in several rounds.
-\begin{figure}[!htb]\centering\includegraphics[width=.75\linewidth]{breaks}\caption{Students in the garden during free slots, and out of the faculty for lunch.}\label{fig:breaks}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.68\linewidth]{breaks}\caption{Students in the garden during free slots, and out of the faculty for lunch.}\label{fig:breaks}\end{figure}
 
 \textbf{Kiosk.} We know neither the number of sellers nor the number of customers. Table~\ref{tab:kiosk} therefore gives the wait for each combination instead of one result. It ranges from \nKioskLo{} to \nKioskHi{} minutes, so no conclusion about the kiosk is possible before someone counts for an hour.
 \begin{table}[!htb]\centering\tab{kiosk}\caption{Mean wait at the kiosk on Sunday (min), with half a minute per sale.}\label{tab:kiosk}\end{table}
@@ -280,7 +282,7 @@ Each scenario uses the same random streams as the base case, so we compare day b
 \end{itemize}
 
 \textbf{Closing computer labs.} In the real faculty a closed lab matters for classes. We closed the busiest labs and looked for a free computer lab in the same slot (Figure~\ref{fig:labs}). With one lab closed, \nLabsLostOne{} of its \nLabsOne{} weekly sessions find none (\nLabsLostShareOne\%). With four closed, \nLabsLostFour{} of \nLabsFour{} do not (\nLabsLostShareFour\%). The faculty can lose one lab at a small cost, and not four.
-\begin{figure}[!htb]\centering\includegraphics[width=.42\linewidth]{labs_closed}\caption{Sessions of closed computer labs that find another one in the same slot, mean of the 30 timetables. The percentage is the share left without a lab.}\label{fig:labs}\end{figure}
+\begin{figure}[!htb]\centering\includegraphics[width=.38\linewidth]{labs_closed}\caption{Sessions of closed computer labs that find another one in the same slot, mean of the 30 timetables. The percentage is the share left without a lab.}\label{fig:labs}\end{figure}
 
 \textbf{The brief's faculty.} The questions on the cafeteria and on the saturation of the labs need Model~B (Table~\ref{tab:briefstudy}). A fourth counter reduces the mean wait at noon from \nBsWaitBase{} to \nBsWaitFour{} minutes. With 20\% more students the wait rises to \nBsWaitPlus{} minutes, because three counters are then close to their limit. The labs are the weak point: \nBsLabBase\% of the moves towards a lab find all seats taken, and \nBsLabClosed\% when one lab is closed. No free-access user is refused in these runs: this stream has its own 90 computers, as in the default table, and uses about a quarter of them.
 \begin{table}[!htb]\centering\tab{briefstudy}\caption{Model~B: scenarios, and each input changed by $\mp20\%$. Mean of 200 days, 95\% interval. \emph{Labs full}: share of the students moving to a lab who find no seat; its interval is at most $\pm0.3$ points.}\label{tab:briefstudy}\end{table}
